@@ -1,0 +1,145 @@
+package com.sunny.service.impl;
+
+import com.sunny.dto.productdto.ProductCardDTO;
+import com.sunny.dto.productdto.ProductDetailDTO;
+import com.sunny.dto.productdto.ProductImageDTO;
+import com.sunny.dto.productdto.ProductVariantDTO;
+import com.sunny.entity.Product;
+import com.sunny.entity.ProductImage;
+import com.sunny.entity.ProductVariant;
+import com.sunny.repository.ProductRepository;
+import com.sunny.service.ProductService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class ProductServiceImpl implements ProductService {
+
+    private final ProductRepository productRepository;
+
+    @Override
+    public List<ProductCardDTO> getAllActiveProducts() {
+        return productRepository.findByIsActiveTrue().stream()
+                .map(this::mapToCardDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<ProductCardDTO> getFilteredProducts(List<Long> categoryIds, BigDecimal minPrice, BigDecimal maxPrice, String sortBy, String searchKeyword) {
+        // Normalize search keyword: trim whitespace, set to null if empty
+        String normalizedSearch = (searchKeyword != null && !searchKeyword.trim().isEmpty()) ? searchKeyword.trim() : null;
+        
+        List<Product> products = productRepository.findActiveProductsWithFilters(
+                categoryIds != null && !categoryIds.isEmpty() ? categoryIds : null,
+                minPrice,
+                maxPrice,
+                normalizedSearch
+        );
+
+        // Apply sorting on products before mapping to DTOs
+        if (sortBy != null && !sortBy.isEmpty()) {
+            switch (sortBy) {
+                case "newest":
+                    products.sort(Comparator.comparing(Product::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())));
+                    break;
+                case "price_asc":
+                    products.sort(Comparator.comparing(p -> {
+                        BigDecimal price = p.getSalePrice() != null ? p.getSalePrice() : p.getPrice();
+                        return price != null ? price : BigDecimal.ZERO;
+                    }));
+                    break;
+                case "price_desc":
+                    products.sort(Comparator.comparing(p -> {
+                        BigDecimal price = p.getSalePrice() != null ? p.getSalePrice() : p.getPrice();
+                        return price != null ? price : BigDecimal.ZERO;
+                    }, Comparator.reverseOrder()));
+                    break;
+                default:
+                    // Default: no sorting or keep original order
+                    break;
+            }
+        }
+
+        return products.stream()
+                .map(this::mapToCardDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public ProductDetailDTO getProductBySlug(String slug) {
+        Product product = productRepository.findBySlug(slug)
+                .orElseThrow(() -> new RuntimeException("Product not found"));
+        return mapToDetailDTO(product);
+    }
+
+    private ProductCardDTO mapToCardDTO(Product product) {
+        String imageUrl = product.getImages().stream()
+                .filter(img -> Boolean.TRUE.equals(img.getIsPrimary()))
+                .findFirst()
+                .map(ProductImage::getImageUrl)
+                .orElse(product.getImages().stream()
+                        .findFirst()
+                        .map(ProductImage::getImageUrl)
+                        .orElse(null));
+
+        return new ProductCardDTO(
+                product.getId(),
+                product.getName(),
+                product.getSlug(),
+                product.getPrice(),
+                product.getSalePrice(),
+                imageUrl,
+                product.getCategory() != null ? product.getCategory().getId() : null,
+                product.getCategory() != null ? product.getCategory().getName() : null
+        );
+    }
+
+    private ProductDetailDTO mapToDetailDTO(Product product) {
+        List<ProductImageDTO> imageDTOs = product.getImages().stream()
+                .sorted(Comparator.comparing(ProductImage::getSortOrder, Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(img -> new ProductImageDTO(
+                        img.getId(),
+                        img.getImageUrl(),
+                        img.getIsPrimary(),
+                        img.getSortOrder()
+                ))
+                .collect(Collectors.toList());
+
+        List<ProductVariantDTO> variantDTOs = product.getVariants().stream()
+                .map(var -> new ProductVariantDTO(
+                        var.getId(),
+                        var.getSku(),
+                        var.getName(),
+                        var.getSize(),
+                        var.getColor(),
+                        var.getPrice(),
+                        var.getSalePrice(),
+                        var.getStockQuantity()
+                ))
+                .collect(Collectors.toList());
+
+        return new ProductDetailDTO(
+                product.getId(),
+                product.getName(),
+                product.getSlug(),
+                product.getSku(),
+                product.getDescription(),
+                product.getShortDescription(),
+                product.getPrice(),
+                product.getSalePrice(),
+                product.getBrand(),
+                product.getWeight(),
+                product.getDimensions(),
+                imageDTOs,
+                variantDTOs
+        );
+    }
+}

@@ -1,0 +1,59 @@
+:root {
+  --sunny-primary: #FB8C00;
+  /* Yellow-Orange (Vàng Cam) */
+  --sunny-hover: #F57C00;
+  --sunny-text: #ffffff;
+  --sunny-orange: #ff9800;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #f8f9fa;
+  min-height: 100vh;
+  color: #f87015;
+}
+
+/* Custom Text Colors */
+.text-sunny {
+  color: var(--sunny-primary) !important;
+}
+
+.hover-text-sunny:hover {
+  color: var(--sunny-hover) !important;
+}
+
+/* Custom Buttons */
+.btn-sunny {
+  background-color: var(--sunny-primary);
+  border-color: var(--sunny-primary);
+  color: var(--sunny-text);
+}
+
+.btn-sunny:hover,
+.btn-sunny:active,
+.btn-sunny:focus {
+  background-color: var(--sunny-hover);
+  border-color: var(--sunny-hover);
+  color: var(--sunny-text);
+}
+
+.btn-outline-sunny {
+  color: var(--sunny-primary);
+  border-color: var(--sunny-primary);
+}
+
+.btn-outline-sunny:hover {
+  background-color: var(--sunny-primary);
+  color: var(--sunny-text);
+}
+
+/* Custom Badges */
+.badge-sunny {
+  background-color: var(--sunny-primary);
+  color: var(--sunny-text);
+}
+
+/* Bootstrap Overrides */
+a {
+  text-decoration: none;
+}

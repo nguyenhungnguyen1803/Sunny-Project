@@ -1,0 +1,14 @@
+package com.sunny.dto.productdto;
+
+import java.math.BigDecimal;
+
+public record ProductCardDTO(
+        Long id,
+        String name,
+        String slug,
+        BigDecimal price,
+        BigDecimal salePrice,
+        String imageUrl,
+        Long categoryId,
+        String categoryName
+) {}
