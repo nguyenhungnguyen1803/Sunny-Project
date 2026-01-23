@@ -72,7 +72,7 @@ const props = defineProps({
 
 const { wishlist, addToWishlist, removeFromWishlist, addToCart } = useStore();
 
-const isWishlisted = computed(() => wishlist.value.includes(props.product.id));
+const isWishlisted = computed(() => wishlist.value.some(item => item.id === props.product.id));
 
 const handleWishlistToggle = () => {
   if (isWishlisted.value) {
