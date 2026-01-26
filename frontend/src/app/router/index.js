@@ -54,7 +54,7 @@ const routes = [
             {
                 path: 'products',
                 name: 'AdminProducts',
-                component: () => import('../pages/admin/DashboardPage.vue'), // Placeholder
+                component: () => import('../pages/admin/AdminProductPage.vue'),
             },
             {
                 path: 'orders',
