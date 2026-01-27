@@ -49,6 +49,14 @@ public class AdminController {
         long totalProducts = productRepository.count();
         long totalOrders = orderRepository.count();
         long totalUsers = userRepository.count();
+        
+        // Count users by role
+        long totalCustomers = userRepository.findAll().stream()
+                .filter(user -> user.getRole() == User.Role.CUSTOMER)
+                .count();
+        long totalStaff = userRepository.findAll().stream()
+                .filter(user -> user.getRole() == User.Role.STAFF)
+                .count();
 
         // Simple revenue calculation
         Double revenue = orderRepository.findAll().stream()
@@ -58,6 +66,8 @@ public class AdminController {
         stats.put("totalProducts", totalProducts);
         stats.put("totalOrders", totalOrders);
         stats.put("totalUsers", totalUsers);
+        stats.put("totalCustomers", totalCustomers);
+        stats.put("totalStaff", totalStaff);
         stats.put("totalRevenue", revenue);
 
         return ResponseEntity.ok(stats);

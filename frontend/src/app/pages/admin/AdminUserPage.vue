@@ -225,21 +225,21 @@
           </template>
         </el-table-column>
 
-        <el-table-column prop="last_login_at" label="Đăng nhập cuối" width="160" sortable>
+        <el-table-column prop="lastLoginAt" label="Đăng nhập cuối" width="160" sortable>
           <template #default="scope">
-            <div v-if="scope.row.last_login_at" class="small">
-              <div>{{ formatDate(scope.row.last_login_at) }}</div>
-              <div class="text-muted">{{ formatTime(scope.row.last_login_at) }}</div>
+            <div v-if="scope.row.lastLoginAt" class="small">
+              <div>{{ formatDate(scope.row.lastLoginAt) }}</div>
+              <div class="text-muted">{{ formatTime(scope.row.lastLoginAt) }}</div>
             </div>
             <span v-else class="text-muted">Chưa đăng nhập</span>
           </template>
         </el-table-column>
 
-        <el-table-column prop="created_at" label="Ngày tạo" width="160" sortable>
+        <el-table-column prop="createdAt" label="Ngày tạo" width="160" sortable>
           <template #default="scope">
             <div class="small">
-              <div>{{ formatDate(scope.row.created_at) }}</div>
-              <div class="text-muted">{{ formatTime(scope.row.created_at) }}</div>
+              <div>{{ formatDate(scope.row.createdAt) }}</div>
+              <div class="text-muted">{{ formatTime(scope.row.createdAt) }}</div>
             </div>
           </template>
         </el-table-column>
@@ -339,16 +339,16 @@
             </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="Người tạo">
-            {{ selectedUser.created_by || 'Tự đăng ký' }}
+            {{ selectedUser.createdBy || 'Tự đăng ký' }}
           </el-descriptions-item>
           <el-descriptions-item label="Đăng nhập cuối" :span="2">
-            {{ selectedUser.last_login_at ? formatDateTime(selectedUser.last_login_at) : 'Chưa đăng nhập' }}
+            {{ selectedUser.lastLoginAt ? formatDateTime(selectedUser.lastLoginAt) : 'Chưa đăng nhập' }}
           </el-descriptions-item>
           <el-descriptions-item label="Ngày tạo" :span="2">
-            {{ formatDateTime(selectedUser.created_at) }}
+            {{ formatDateTime(selectedUser.createdAt) }}
           </el-descriptions-item>
           <el-descriptions-item label="Cập nhật cuối" :span="2">
-            {{ formatDateTime(selectedUser.updated_at) }}
+            {{ formatDateTime(selectedUser.updatedAt) }}
           </el-descriptions-item>
         </el-descriptions>
       </div>
@@ -646,16 +646,23 @@ const formatDate = (dateString) => {
   return date.toLocaleDateString('vi-VN');
 };
 
-const formatTime = (dateString) => {
-  if (!dateString) return '';
-  const date = new Date(dateString);
+const formatTime = (datetime) => {
+  if (!datetime) return '';
+  const date = new Date(datetime);
   return date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
 };
 
-const formatDateTime = (dateString) => {
-  if (!dateString) return '';
-  const date = new Date(dateString);
-  return date.toLocaleString('vi-VN');
+const formatDateTime = (datetime) => {
+  if (!datetime) return 'Chưa có thông tin';
+  const date = new Date(datetime);
+  return date.toLocaleString('vi-VN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  });
 };
 
 // Event handlers
@@ -789,6 +796,7 @@ onMounted(() => {
 
 .stats-card {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border-radius: 12px;
 }
 
 .stats-card:hover {
@@ -803,12 +811,12 @@ onMounted(() => {
 }
 
 .modern-table {
-  border-radius: 8px;
+  border-radius: 12px;
   overflow: hidden;
 }
 
 .modern-table :deep(.el-table__header) {
-  background-color: #f5f7fa;
+  background-color: #f8f9fa;
 }
 
 .modern-table :deep(.el-table__row):hover {
@@ -818,5 +826,178 @@ onMounted(() => {
 .user-detail :deep(.el-descriptions__label) {
   font-weight: 600;
   background-color: #f5f7fa;
+}
+
+/* Enhanced Avatar Styling */
+:deep(.el-avatar) {
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  flex-shrink: 0;
+}
+
+/* Table Enhancements */
+:deep(.el-table) {
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+:deep(.el-table th) {
+  background: linear-gradient(to bottom, #f8f9fa, #f1f3f5);
+  font-weight: 600;
+  color: #495057;
+  border-bottom: 2px solid #dee2e6;
+}
+
+:deep(.el-table td) {
+  border-bottom: 1px solid #f1f3f5;
+}
+
+:deep(.el-table tbody tr) {
+  transition: all 0.2s ease;
+}
+
+:deep(.el-table tbody tr:hover) {
+  background-color: #f8f9fa !important;
+  transform: scale(1.01);
+}
+
+/* Card Styling */
+:deep(.el-card) {
+  border-radius: 12px;
+  border: none;
+}
+
+:deep(.el-card__body) {
+  padding: 1.25rem;
+}
+
+/* Button Enhancements */
+:deep(.el-button) {
+  border-radius: 8px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+:deep(.el-button:hover) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Dialog Styling */
+:deep(.el-dialog) {
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+:deep(.el-dialog__header) {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 1.5rem;
+  margin: 0;
+}
+
+:deep(.el-dialog__title) {
+  color: white;
+  font-weight: 600;
+  font-size: 1.25rem;
+}
+
+:deep(.el-dialog__headerbtn .el-dialog__close) {
+  color: white;
+  font-size: 1.5rem;
+}
+
+:deep(.el-dialog__body) {
+  padding: 2rem;
+}
+
+/* Tag Enhancements */
+:deep(.el-tag) {
+  font-weight: 500;
+  padding: 0.375rem 0.875rem;
+  border-radius: 20px;
+}
+
+/* Input & Select */
+:deep(.el-input__wrapper) {
+  border-radius: 8px;
+}
+
+:deep(.el-select .el-input__wrapper) {
+  border-radius: 8px;
+}
+
+/* Pagination */
+:deep(.el-pagination) {
+  margin-top: 1.5rem;
+  display: flex;
+  justify-content: center;
+}
+
+:deep(.el-pagination button),
+:deep(.el-pager li) {
+  border-radius: 8px;
+  margin: 0 0.25rem;
+}
+
+/* Loading */
+:deep(.el-loading-mask) {
+  border-radius: 12px;
+}
+
+/* Description List in Detail Dialog */
+:deep(.el-descriptions) {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+:deep(.el-descriptions__body) {
+  background: white;
+}
+
+:deep(.el-descriptions__label) {
+  background-color: #f8f9fa !important;
+  font-weight: 600 !important;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .stats-card {
+    margin-bottom: 1rem;
+  }
+  
+  :deep(.el-table__fixed),
+  :deep(.el-table__fixed-right) {
+    display: none;
+  }
+}
+
+/* Animation */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stats-card {
+  animation: fadeIn 0.3s ease-out;
+}
+
+/* Ensure text doesn't overflow */
+.text-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Detail dialog avatar */
+.user-detail :deep(.el-avatar) {
+  border: 4px solid #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 </style>
