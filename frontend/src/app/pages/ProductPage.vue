@@ -253,9 +253,28 @@ watch(() => route.query.search, (newSearch) => {
   }
 });
 
+// Watch for category query changes (when navigating from HomePage categories)
+watch(() => route.query.category, (newCategory) => {
+  if (newCategory) {
+    const categoryId = parseInt(newCategory);
+    if (!isNaN(categoryId) && !selectedCategories.value.includes(categoryId)) {
+      selectedCategories.value = [categoryId];
+      applyFilters();
+    }
+  }
+});
+
 onMounted(async () => {
   // Initialize search keyword from URL query parameter
   searchKeyword.value = route.query.search || '';
+  
+  // Initialize category filter from URL query parameter
+  if (route.query.category) {
+    const categoryId = parseInt(route.query.category);
+    if (!isNaN(categoryId)) {
+      selectedCategories.value = [categoryId];
+    }
+  }
   
   // Fetch categories first, then products (to calculate max price)
   await fetchCategories();

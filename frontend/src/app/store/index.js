@@ -3,9 +3,37 @@ import router from '../router/index';
 import Swal from 'sweetalert2';
 import { authService } from '../../services/authService';
 
+// Get wishlist key for current user
+const getWishlistKey = () => {
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    return user ? `wishlist_user_${user.id}` : 'wishlist_guest';
+};
+
+// Load wishlist from localStorage for specific user
+const loadWishlistFromStorage = () => {
+    try {
+        const key = getWishlistKey();
+        const savedWishlist = localStorage.getItem(key);
+        return savedWishlist ? JSON.parse(savedWishlist) : [];
+    } catch (error) {
+        console.error('Error loading wishlist from localStorage:', error);
+        return [];
+    }
+};
+
+// Save wishlist to localStorage for specific user
+const saveWishlistToStorage = (wishlist) => {
+    try {
+        const key = getWishlistKey();
+        localStorage.setItem(key, JSON.stringify(wishlist));
+    } catch (error) {
+        console.error('Error saving wishlist to localStorage:', error);
+    }
+};
+
 const state = reactive({
     cart: [],
-    wishlist: [],
+    wishlist: loadWishlistFromStorage(),
     user: null
 });
 
@@ -60,22 +88,26 @@ const removeFromCart = (productId) => {
 const addToWishlist = (product) => {
     if (!checkAuth()) return false;
 
-    if (!state.wishlist.some(id => id === product.id)) {
-        state.wishlist.push(product.id);
-        console.log('Added to wishlist:', product.id);
+    if (!state.wishlist.some(item => item.id === product.id)) {
+        state.wishlist.push(product);
+        saveWishlistToStorage(state.wishlist);
+        console.log('Added to wishlist:', product);
     }
     return true;
 };
 
 const removeFromWishlist = (productId) => {
-    const index = state.wishlist.indexOf(productId);
+    const index = state.wishlist.findIndex(item => item.id === productId);
     if (index > -1) {
         state.wishlist.splice(index, 1);
+        saveWishlistToStorage(state.wishlist);
     }
 };
 
 const setUser = (userData) => {
     state.user = userData;
+    // Load wishlist for this user when they log in
+    state.wishlist = loadWishlistFromStorage();
 };
 
 const logout = async () => {
@@ -86,6 +118,7 @@ const logout = async () => {
         state.cart = [];
         state.wishlist = [];
         localStorage.removeItem('user');
+        // Keep wishlist in localStorage for when user logs back in
         router.push('/login');
     }
 };
