@@ -40,7 +40,7 @@
               <img src="https://images.unsplash.com/photo-1602810320073-1230c46d89d4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1080" class="card-img opacity-75 object-fit-cover h-100" alt="Áo">
               <div class="card-img-overlay d-flex flex-column justify-content-center align-items-center bg-dark-overlay">
                 <h3 class="card-title fw-bold">Áo</h3>
-                <button class="btn btn-outline-light btn-sm mt-2">Xem Ngay</button>
+                        <router-link to="/products?category=1" class="btn btn-outline-light btn-sm mt-2">Xem Ngay</router-link>
               </div>
             </div>
           </div>
@@ -51,7 +51,7 @@
               <img src="https://images.unsplash.com/photo-1714729382668-7bc3bb261662?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1080" class="card-img opacity-75 object-fit-cover h-100" alt="Quần">
               <div class="card-img-overlay d-flex flex-column justify-content-center align-items-center bg-dark-overlay">
                 <h3 class="card-title fw-bold">Quần</h3>
-                <button class="btn btn-outline-light btn-sm mt-2">Xem Ngay</button>
+                <router-link to="/products?category=2" class="btn btn-outline-light btn-sm mt-2">Xem Ngay</router-link>
               </div>
             </div>
           </div>
@@ -62,7 +62,7 @@
               <img src="https://images.unsplash.com/photo-1569388330292-79cc1ec67270?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1080" class="card-img opacity-75 object-fit-cover h-100" alt="Phụ Kiện">
               <div class="card-img-overlay d-flex flex-column justify-content-center align-items-center bg-dark-overlay">
                 <h3 class="card-title fw-bold">Phụ Kiện</h3>
-                <button class="btn btn-outline-light btn-sm mt-2">Xem Ngay</button>
+                <router-link to="/products?category=3" class="btn btn-outline-light btn-sm mt-2">Xem Ngay</router-link>
               </div>
             </div>
           </div>
@@ -181,6 +181,10 @@ const addToCart = (product) => {
 
 .category-card:hover .bg-dark-overlay {
   background: rgba(0, 0, 0, 0.5);
+}
+
+.category-card router-link {
+  text-decoration: none;
 }
 
 @media (max-width: 991.98px) {
