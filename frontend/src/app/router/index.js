@@ -5,26 +5,31 @@ const routes = [
         path: '/',
         name: 'Home',
         component: () => import('../pages/HomePage.vue'),
+        meta: { customerOnly: true },
     },
     {
         path: '/products',
         name: 'Products',
         component: () => import('../pages/ProductPage.vue'),
+        meta: { customerOnly: true },
     },
     {
         path: '/about',
         name: 'About',
         component: () => import('../pages/AboutPage.vue'),
+        meta: { customerOnly: true },
     },
     {
         path: '/wishlist',
         name: 'Wishlist',
         component: () => import('../pages/WishlistPage.vue'),
+        meta: { customerOnly: true },
     },
     {
         path: '/cart',
         name: 'Cart',
         component: () => import('../pages/CartPage.vue'),
+        meta: { customerOnly: true },
     },
     {
         path: '/login',
@@ -64,14 +69,14 @@ const routes = [
             {
                 path: 'users',
                 name: 'AdminUsers',
-                component: () => import('../pages/admin/DashboardPage.vue'), // Placeholder
+                component: () => import('../pages/admin/AdminUserPage.vue'),
             }
         ]
     },
     {
         path: '/account',
         component: () => import('../pages/AccountPage.vue'),
-        meta: { requiresAuth: true },
+        meta: { requiresAuth: true, customerOnly: true },
         children: [
             {
                 path: '',
@@ -102,7 +107,7 @@ const routes = [
     {
         path: '/profile',
         redirect: '/account',
-        meta: { requiresAuth: true }
+        meta: { requiresAuth: true, customerOnly: true }
     },
     {
         path: '/staff',
@@ -141,15 +146,33 @@ const router = createRouter({
 });
 
 router.beforeEach((to, from, next) => {
-    const user = JSON.parse(localStorage.getItem('user'));
+    const userStr = localStorage.getItem('user');
+    const user = userStr ? JSON.parse(userStr) : null;
 
+    // Check if route requires authentication
     if (to.meta.requiresAuth && !user) {
         next('/login');
-    } else if (to.meta.role && user?.role !== to.meta.role) {
-        next('/');
-    } else {
-        next();
+        return;
     }
+
+    // Check if route requires specific role (admin/staff routes)
+    if (to.meta.role && user?.role !== to.meta.role) {
+        next('/');
+        return;
+    }
+
+    // Check if route is customer-only and user is admin or staff
+    if (to.meta.customerOnly && user) {
+        if (user.role === 'ADMIN') {
+            next('/admin/dashboard');
+            return;
+        } else if (user.role === 'STAFF') {
+            next('/staff/orders');
+            return;
+        }
+    }
+
+    next();
 });
 
 export default router;

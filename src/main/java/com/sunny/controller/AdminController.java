@@ -1,5 +1,7 @@
 package com.sunny.controller;
 
+import com.sunny.dto.CreateStaffRequest;
+import com.sunny.dto.UserDTO;
 import com.sunny.dto.productdto.AdminProductDTO;
 import com.sunny.dto.productdto.CreateProductRequest;
 import com.sunny.dto.productdto.UpdateProductRequest;
@@ -7,6 +9,7 @@ import com.sunny.entity.Category;
 import com.sunny.entity.Product;
 import com.sunny.entity.ProductImage;
 import com.sunny.entity.ProductVariant;
+import com.sunny.entity.User;
 import com.sunny.dto.productdto.ProductVariantDTO;
 import com.sunny.repository.CategoryRepository;
 import com.sunny.repository.OrderRepository;
@@ -37,6 +40,7 @@ public class AdminController {
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
     private final ProductImageRepository productImageRepository;
+    private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
 
     @GetMapping("/dashboard/stats")
     public ResponseEntity<Map<String, Object>> getDashboardStats() {
@@ -72,6 +76,76 @@ public class AdminController {
         data.put("data", revenueData);
 
         return ResponseEntity.ok(data);
+    }
+
+    // ========== USER MANAGEMENT ==========
+
+    @GetMapping("/users")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<UserDTO>> getAllUsers() {
+        List<User> users = userRepository.findAll();
+        
+        List<UserDTO> userDTOs = users.stream()
+                .map(this::mapToUserDTO)
+                .collect(Collectors.toList());
+        
+        return ResponseEntity.ok(userDTOs);
+    }
+
+    @PostMapping("/users/staff")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> createStaff(
+            @Valid @RequestBody CreateStaffRequest request,
+            org.springframework.security.core.Authentication authentication) {
+        
+        // Check if email already exists
+        if (userRepository.findByEmail(request.email()).isPresent()) {
+            Map<String, String> error = new HashMap<>();
+            error.put("message", "Email đã tồn tại trong hệ thống");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+        }
+
+        // Get current admin user
+        String adminEmail = authentication.getName();
+        User adminUser = userRepository.findByEmail(adminEmail).orElse(null);
+
+        // Create new staff user
+        User staff = new User();
+        staff.setEmail(request.email());
+        staff.setUsername(request.email().split("@")[0]); // Use email prefix as username
+        staff.setFirstName(request.firstName());
+        staff.setLastName(request.lastName());
+        staff.setPhone(request.phone());
+        staff.setPassword(passwordEncoder.encode(request.password()));
+        staff.setRole(User.Role.STAFF);
+        staff.setProvider(User.AuthProvider.LOCAL);
+        staff.setIsActive(true);
+        staff.setMustChangePassword(true);
+        staff.setCreatedBy(adminUser);
+
+        staff = userRepository.save(staff);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(mapToUserDTO(staff));
+    }
+
+    @DeleteMapping("/users/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> deleteUser(@PathVariable Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Người dùng không tồn tại"));
+
+        // Prevent deleting admin accounts
+        if (user.getRole() == User.Role.ADMIN) {
+            Map<String, String> error = new HashMap<>();
+            error.put("message", "Không thể xóa tài khoản Admin");
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+        }
+
+        userRepository.delete(user);
+
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "Xóa người dùng thành công");
+        return ResponseEntity.ok(response);
     }
 
     // ========== PRODUCT MANAGEMENT ==========
@@ -378,5 +452,26 @@ public class AdminController {
         {
             product.getVariants().removeIf(v -> v.getId() != null && !processedVariantIds.contains(v.getId()));
         }
+    }
+
+    private UserDTO mapToUserDTO(User user) {
+        return new UserDTO(
+                user.getId(),
+                user.getUsername(),
+                user.getEmail(),
+                user.getFirstName(),
+                user.getLastName(),
+                user.getPhone(),
+                user.getAvatarUrl(),
+                user.getGoogleId(),
+                user.getProvider() != null ? user.getProvider().name() : null,
+                user.getRole() != null ? user.getRole().name() : null,
+                user.getIsActive(),
+                user.getMustChangePassword(),
+                user.getLastLoginAt(),
+                user.getCreatedBy() != null ? user.getCreatedBy().getId() : null,
+                user.getCreatedAt(),
+                user.getUpdatedAt()
+        );
     }
 }
