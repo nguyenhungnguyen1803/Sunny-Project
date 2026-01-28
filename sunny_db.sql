@@ -19,13 +19,12 @@ CREATE TABLE users (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(50) UNIQUE,
     email VARCHAR(100) UNIQUE NOT NULL,
-    password VARCHAR(255), -- nullable for OAuth users
+    password VARCHAR(255),
     first_name VARCHAR(50) NOT NULL,
     last_name VARCHAR(50) NOT NULL,
     phone VARCHAR(20),
-    avatar_url VARCHAR(255),
+    avatar_url LONGTEXT,
 
-    -- OAuth
     google_id VARCHAR(100) UNIQUE,
     provider VARCHAR(20) NOT NULL DEFAULT 'LOCAL',
 
@@ -41,6 +40,7 @@ CREATE TABLE users (
     FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
     INDEX idx_google_id (google_id)
 );
+
 
 -- =========================================
 -- 2. ADDRESSES

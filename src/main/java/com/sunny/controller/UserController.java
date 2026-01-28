@@ -78,6 +78,16 @@ public class UserController {
                 user.setLastName("");
             }
         }
+        
+        // Update phone
+        if (request.getPhone() != null) {
+            user.setPhone(request.getPhone().trim().isEmpty() ? null : request.getPhone().trim());
+        }
+        
+        // Update avatar URL
+        if (request.getAvatarUrl() != null) {
+            user.setAvatarUrl(request.getAvatarUrl().trim().isEmpty() ? null : request.getAvatarUrl().trim());
+        }
 
         userRepository.save(user);
 

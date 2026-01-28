@@ -9,10 +9,14 @@ const { user, setUser } = useStore();
 
 const isEditing = ref(false);
 const isLoading = ref(false);
+const avatarInput = ref(null);
+const avatarPreview = ref(null);
 
 const profileForm = reactive({
     fullName: '',
-    email: ''
+    email: '',
+    phone: '',
+    avatarUrl: ''
 });
 
 const originalData = ref({});
@@ -28,6 +32,9 @@ const loadProfile = () => {
         const lastName = user.value.lastName || '';
         profileForm.fullName = (firstName + ' ' + lastName).trim();
         profileForm.email = user.value.email || '';
+        profileForm.phone = user.value.phone || '';
+        profileForm.avatarUrl = user.value.avatarUrl || '';
+        avatarPreview.value = profileForm.avatarUrl;
         originalData.value = { ...profileForm };
     }
 };
@@ -40,7 +47,39 @@ const handleCancel = () => {
     // Restore original data
     profileForm.fullName = originalData.value.fullName;
     profileForm.email = originalData.value.email;
+    profileForm.phone = originalData.value.phone;
+    profileForm.avatarUrl = originalData.value.avatarUrl;
+    avatarPreview.value = profileForm.avatarUrl;
     isEditing.value = false;
+};
+
+const handleAvatarChange = (event) => {
+    const file = event.target.files[0];
+    if (file) {
+        // Validate file type
+        if (!file.type.startsWith('image/')) {
+            toast.error('Vui lòng chọn file ảnh!');
+            return;
+        }
+        
+        // Validate file size (max 5MB)
+        if (file.size > 5 * 1024 * 1024) {
+            toast.error('Kích thước ảnh không được vượt quá 5MB!');
+            return;
+        }
+        
+        // Create preview
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            avatarPreview.value = e.target.result;
+            profileForm.avatarUrl = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+};
+
+const triggerAvatarUpload = () => {
+    avatarInput.value.click();
 };
 
 const handleSave = async () => {
@@ -49,17 +88,35 @@ const handleSave = async () => {
         toast.error('Vui lòng nhập họ tên!');
         return;
     }
+    
+    // Validate phone number format (optional)
+    if (profileForm.phone && profileForm.phone.trim()) {
+        const phoneRegex = /^[0-9]{10,11}$/;
+        if (!phoneRegex.test(profileForm.phone.replace(/\s/g, ''))) {
+            toast.error('Số điện thoại không hợp lệ! (10-11 chữ số)');
+            return;
+        }
+    }
 
     isLoading.value = true;
 
     try {
-        const response = await userService.updateUserProfile({
-            fullName: profileForm.fullName.trim()
-        });
+        const updateData = {
+            fullName: profileForm.fullName.trim(),
+            phone: profileForm.phone ? profileForm.phone.trim() : null,
+            avatarUrl: profileForm.avatarUrl || null
+        };
+        
+        const response = await userService.updateUserProfile(updateData);
 
         if (response.success) {
             // Update user in store
-            const updatedUser = { ...user.value, fullName: profileForm.fullName.trim() };
+            const updatedUser = { 
+                ...user.value, 
+                fullName: profileForm.fullName.trim(),
+                phone: profileForm.phone ? profileForm.phone.trim() : '',
+                avatarUrl: profileForm.avatarUrl || ''
+            };
             setUser(updatedUser);
             localStorage.setItem('user', JSON.stringify(updatedUser));
             
@@ -92,6 +149,15 @@ const handleSave = async () => {
             <div class="card-body">
                 <!-- View Mode -->
                 <div v-if="!isEditing" class="view-mode">
+                    <div class="avatar-section">
+                        <div class="avatar-display">
+                            <img v-if="profileForm.avatarUrl" :src="profileForm.avatarUrl" alt="Avatar" class="avatar-img" />
+                            <div v-else class="avatar-placeholder">
+                                <i class="bi bi-person-circle"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
                     <div class="info-group">
                         <label class="info-label">Họ và tên</label>
                         <p class="info-value">{{ profileForm.fullName || 'Chưa cập nhật' }}</p>
@@ -100,6 +166,11 @@ const handleSave = async () => {
                     <div class="info-group">
                         <label class="info-label">Email</label>
                         <p class="info-value">{{ profileForm.email || 'Chưa cập nhật' }}</p>
+                    </div>
+                    
+                    <div class="info-group">
+                        <label class="info-label">Số điện thoại</label>
+                        <p class="info-value">{{ profileForm.phone || 'Chưa cập nhật' }}</p>
                     </div>
 
                     <div class="action-buttons">
@@ -112,6 +183,35 @@ const handleSave = async () => {
 
                 <!-- Edit Mode -->
                 <div v-else class="edit-mode">
+                    <!-- Avatar Upload Section -->
+                    <div class="avatar-upload-section mb-4">
+                        <label class="form-label">Ảnh đại diện</label>
+                        <div class="avatar-upload-wrapper">
+                            <div class="avatar-preview-container">
+                                <img v-if="avatarPreview" :src="avatarPreview" alt="Avatar Preview" class="avatar-preview" />
+                                <div v-else class="avatar-placeholder-edit">
+                                    <i class="bi bi-person-circle"></i>
+                                </div>
+                                <button 
+                                    type="button" 
+                                    @click="triggerAvatarUpload" 
+                                    class="btn-avatar-upload"
+                                    :disabled="isLoading"
+                                >
+                                    <i class="bi bi-camera"></i>
+                                </button>
+                            </div>
+                            <input 
+                                ref="avatarInput"
+                                type="file" 
+                                accept="image/*" 
+                                @change="handleAvatarChange"
+                                style="display: none;"
+                            />
+                        </div>
+                        <small class="text-muted">Chọn ảnh có kích thước tối đa 5MB</small>
+                    </div>
+                    
                     <div class="form-group mb-4">
                         <label for="fullName" class="form-label">
                             Họ và tên <span class="text-danger">*</span>
@@ -136,6 +236,18 @@ const handleSave = async () => {
                             disabled
                         />
                         <small class="text-muted">Email không thể thay đổi</small>
+                    </div>
+                    
+                    <div class="form-group mb-4">
+                        <label for="phone" class="form-label">Số điện thoại</label>
+                        <input 
+                            v-model="profileForm.phone"
+                            type="tel" 
+                            class="form-control form-control-lg"
+                            id="phone"
+                            placeholder="Nhập số điện thoại (10-11 chữ số)"
+                            :disabled="isLoading"
+                        />
                     </div>
 
                     <div class="action-buttons">
@@ -196,6 +308,105 @@ const handleSave = async () => {
     background: #f8f9fa;
     border-radius: 8px;
     padding: 1.5rem;
+}
+
+/* Avatar Section */
+.avatar-section {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 2px solid #e2e8f0;
+}
+
+.avatar-display {
+    position: relative;
+}
+
+.avatar-img {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 4px solid #667eea;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.avatar-placeholder {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e0 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 4rem;
+    color: #a0aec0;
+}
+
+/* Avatar Upload Section */
+.avatar-upload-section {
+    text-align: center;
+}
+
+.avatar-upload-wrapper {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 0.5rem;
+}
+
+.avatar-preview-container {
+    position: relative;
+    display: inline-block;
+}
+
+.avatar-preview {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 4px solid #667eea;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.avatar-placeholder-edit {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e0 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 4rem;
+    color: #a0aec0;
+}
+
+.btn-avatar-upload {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: 3px solid white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 1.2rem;
+}
+
+.btn-avatar-upload:hover {
+    transform: scale(1.1);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.5);
+}
+
+.btn-avatar-upload:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
 
 /* View Mode */
