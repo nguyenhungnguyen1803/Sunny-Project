@@ -12,6 +12,12 @@ const routes = [
         component: () => import('../pages/ProductPage.vue'),
     },
     {
+        path: '/products/:slug',
+        name: 'ProductDetail',
+        component: () => import('../pages/ProductDetailPage.vue'),
+        meta: { customerOnly: true },
+    },
+    {
         path: '/about',
         name: 'About',
         component: () => import('../pages/AboutPage.vue'),
