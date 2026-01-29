@@ -17,9 +17,16 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@RequestBody AuthRequest request) {
+    public ResponseEntity<AuthResponse> login(@RequestBody AuthRequest request,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
         AuthResponse response = authService.login(request);
         if (response.isSuccess()) {
+            // Persist security context to session
+            jakarta.servlet.http.HttpSession session = httpRequest.getSession(true);
+            session.setAttribute(
+                    org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+                    org.springframework.security.core.context.SecurityContextHolder.getContext());
+
             return ResponseEntity.ok(response);
         } else {
             return ResponseEntity.status(401).body(response);
@@ -52,7 +59,7 @@ public class AuthController {
         if (password == null || password.length() < 6) {
             return ResponseEntity.badRequest().body(AuthResponse.error("Mật khẩu không hợp lệ!"));
         }
-        
+
         AuthResponse response = authService.setPassword(password);
         if (response.isSuccess()) {
             return ResponseEntity.ok(response);

@@ -9,20 +9,17 @@
         >
       </router-link>
 
+
+
       <!-- Wishlist Button -->
       <button
         @click.prevent="handleWishlistToggle"
-        class="btn btn-light rounded-circle shadow-sm position-absolute top-0 end-0 m-3 p-2 d-flex align-items-center justify-content-center wishlist-btn-orange"
-        style="width: 40px; height: 40px; z-index: 2;"
+        class="btn btn-light rounded-circle shadow-sm position-absolute top-0 end-0 m-2 p-2 d-flex align-items-center justify-content-center wishlist-btn-orange"
+        style="width: 36px; height: 36px; z-index: 10;"
         title="Thêm vào yêu thích"
       >
         <i class="bi" :class="isWishlisted ? 'bi-heart-fill text-sunny' : 'bi-heart text-sunny'"></i>
       </button>
-
-       <!-- Sale Badge -->
-       <span v-if="product.salePrice" class="position-absolute top-0 start-0 m-3 badge bg-danger rounded-pill px-3">
-          Sale
-       </span>
     </div>
 
     <div class="card-body p-3 pt-4 d-flex flex-column">
@@ -33,10 +30,13 @@
       </router-link>
       
       <div class="d-flex align-items-end justify-content-between mt-auto">
-        <div>
-          <div v-if="product.salePrice" class="d-flex flex-column">
-            <span class="text-muted text-decoration-line-through small">{{ formatPrice(product.price) }}</span>
-            <span class="fw-bold text-danger fs-5">{{ formatPrice(product.salePrice) }}</span>
+        <div class="price-section">
+          <div v-if="product.salePrice">
+            <div class="mb-1">
+              <span class="text-muted text-decoration-line-through small me-2">{{ formatPrice(product.price) }}</span>
+              <span class="text-danger fw-bold small">-{{ calculateDiscount(product.price, product.salePrice) }}%</span>
+            </div>
+            <div class="fw-bold text-danger fs-5">{{ formatPrice(product.salePrice) }}</div>
           </div>
           <span v-else class="fw-bold text-sunny fs-5">{{ formatPrice(product.price) }}</span>
         </div>
@@ -72,7 +72,7 @@ const props = defineProps({
 
 const { wishlist, addToWishlist, removeFromWishlist, addToCart } = useStore();
 
-const isWishlisted = computed(() => wishlist.value.includes(props.product.id));
+const isWishlisted = computed(() => wishlist.value.some(item => item.id === props.product.id));
 
 const handleWishlistToggle = () => {
   if (isWishlisted.value) {
@@ -102,6 +102,13 @@ const formatPrice = (price) => {
   if (!price) return '0đ';
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
 };
+
+const calculateDiscount = (originalPrice, salePrice) => {
+  if (!originalPrice || !salePrice) return 0;
+  const discount = ((originalPrice - salePrice) / originalPrice) * 100;
+  return Math.round(discount);
+};
+
 </script>
 
 <style scoped>
@@ -121,4 +128,11 @@ const formatPrice = (price) => {
 .product-card:hover .card-img-top {
   transform: scale(1.05);
 }
+
+.price-section {
+  flex: 1;
+}
+
+
+
 </style>

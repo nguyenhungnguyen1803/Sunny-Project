@@ -34,4 +34,12 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             @Param("maxPrice") BigDecimal maxPrice,
             @Param("searchKeyword") String searchKeyword
     );
+    
+    @EntityGraph(attributePaths = {"images", "category"})
+    @Override
+    List<Product> findAll();
+    
+    @EntityGraph(attributePaths = {"images", "category"})
+    @Override
+    Optional<Product> findById(Long id);
 }

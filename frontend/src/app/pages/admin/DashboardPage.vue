@@ -3,7 +3,12 @@
     <!-- Stats Cards Grid -->
     <div class="row g-4 mb-4">
       <div class="col-12 col-sm-6 col-xl-3" v-for="card in statCards" :key="card.title">
-        <el-card shadow="hover" class="stats-card h-100 border-0 shadow-sm transition-hover">
+        <el-card 
+          shadow="hover" 
+          class="stats-card h-100 border-0 shadow-sm transition-hover"
+          :class="{ 'cursor-pointer': card.route }"
+          @click="handleCardClick(card)"
+        >
           <template #header>
             <div class="d-flex justify-content-between align-items-center mb-0">
               <span class="text-secondary fw-semibold">{{ card.title }}</span>
@@ -71,8 +76,12 @@
 
 <script setup>
 import { ref, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import axios from 'axios';
 import { Top, Bottom } from '@element-plus/icons-vue';
+import { ElMessage } from 'element-plus';
+
+const router = useRouter();
 
 const stats = ref({
   totalProducts: 0,
@@ -86,10 +95,10 @@ const formatPrice = (value) => {
 };
 
 const statCards = ref([
-  { title: 'Tổng doanh thu', value: '0đ', tag: 'Năm', tagType: 'success', trend: 'up', trendText: '+12% so với tháng trước' },
-  { title: 'Đơn hàng', value: '0', tag: 'Mới', tagType: '', trend: 'up', trendText: '5 đơn chờ xử lý' },
-  { title: 'Sản phẩm', value: '0', tag: 'Kho', tagType: 'warning', trend: 'down', trendText: '2 sản phẩm hết hàng' },
-  { title: 'Người dùng', value: '0', tag: 'Tổng', tagType: 'info', trend: 'up', trendText: 'Gia tăng ổn định' }
+  { title: 'Tổng doanh thu', value: '0đ', tag: 'Năm', tagType: 'success', trend: 'up', trendText: '+12% so với tháng trước', route: null },
+  { title: 'Đơn hàng', value: '0', tag: 'Mới', tagType: '', trend: 'up', trendText: '5 đơn chờ xử lý', route: null },
+  { title: 'Sản phẩm', value: '0', tag: 'Kho', tagType: 'warning', trend: 'down', trendText: '2 sản phẩm hết hàng', route: '/admin/products' },
+  { title: 'Người dùng', value: '0', tag: 'Tổng', tagType: 'info', trend: 'up', trendText: 'Gia tăng ổn định', route: '/admin/users' }
 ]);
 
 const recentOrders = ref([
@@ -109,16 +118,36 @@ const getStatusType = (status) => {
 
 const fetchData = async () => {
   try {
-    const res = await axios.get('http://localhost:8080/api/admin/dashboard/stats');
+    const res = await axios.get('http://localhost:8080/api/admin/dashboard/stats', {
+      withCredentials: true
+    });
     stats.value = res.data;
     
-    // Update cards
-    statCards.value[0].value = formatPrice(stats.value.totalRevenue);
+    // Update cards with real data
+    statCards.value[0].value = formatPrice(stats.value.totalRevenue || 0);
+    statCards.value[0].trendText = 'Doanh thu tạm thời (chưa có đơn hàng)';
+    
     statCards.value[1].value = stats.value.totalOrders.toString();
+    statCards.value[1].trendText = stats.value.totalOrders > 0 
+      ? `${stats.value.totalOrders} đơn hàng` 
+      : 'Chưa có đơn hàng';
+    
     statCards.value[2].value = stats.value.totalProducts.toString();
+    statCards.value[2].trendText = stats.value.totalProducts > 0
+      ? `${stats.value.totalProducts} sản phẩm trong kho`
+      : 'Chưa có sản phẩm';
+    
     statCards.value[3].value = stats.value.totalUsers.toString();
+    statCards.value[3].trendText = `${stats.value.totalCustomers || 0} khách hàng, ${stats.value.totalStaff || 0} nhân viên`;
   } catch (error) {
     console.error('Lỗi khi lấy dữ liệu dashboard:', error);
+    ElMessage.error('Không thể tải dữ liệu dashboard');
+  }
+};
+
+const handleCardClick = (card) => {
+  if (card.route) {
+    router.push(card.route);
   }
 };
 
@@ -128,6 +157,9 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.cursor-pointer {
+  cursor: pointer;
+}
 .transition-hover {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }

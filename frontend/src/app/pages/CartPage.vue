@@ -220,20 +220,8 @@
                   </div>
                 </transition>
 
-                <!-- Sample Vouchers -->
-                <div class="sample-vouchers" v-if="!voucherApplied">
-                  <p class="sample-title">Mã khuyến mãi có sẵn:</p>
-                  <div class="voucher-chips">
-                    <button 
-                      class="voucher-chip"
-                      v-for="(voucher, code) in validVouchers"
-                      :key="code"
-                      @click="voucherCode = code"
-                    >
-                      <i class="bi bi-tag-fill me-1"></i>{{ code }}
-                    </button>
-                  </div>
-                </div>
+                <!-- Sample Vouchers REMOVED -->
+
               </div>
 
               <div class="summary-divider"></div>
@@ -283,7 +271,7 @@
                 <span v-if="selectedItems.length > 0">
                   Thanh Toán ({{ selectedItems.length }} sản phẩm)
                 </span>
-                <span v-else>Chọn sản phẩm để thanh toán</span>
+                <span v-else>Mua ngay</span>
               </button>
 
               <router-link 
@@ -306,19 +294,18 @@ import useStore from '../store';
 export default {
   name: 'CartPage',
   setup() {
-    const { cart, removeFromCart } = useStore();
-    return { cart, removeFromCart };
+    const { cart, removeFromCart, updateCartQuantity } = useStore();
+    return { cart, removeFromCart, updateCartQuantity };
   },
   data() {
     return {
       selectedItems: [],
       selectAll: false,
-      shippingFee: 30000,
+      shippingFee: 0,
       voucherCode: '',
       voucherApplied: false,
       discount: 0,
       voucherError: '',
-      // Sample vouchers for demo
       validVouchers: {
         'SUNNY10': { type: 'percent', value: 10, description: 'Giảm 10%' },
         'SUNNY50K': { type: 'fixed', value: 50000, description: 'Giảm 50.000đ' },
@@ -361,17 +348,18 @@ export default {
       }
     },
     increaseQuantity(item) {
-      item.quantity++;
+      this.updateCartQuantity(item.id, item.quantity + 1, item.selectedSize, item.selectedColor);
     },
     decreaseQuantity(item) {
       if (item.quantity > 1) {
-        item.quantity--;
+        this.updateCartQuantity(item.id, item.quantity - 1, item.selectedSize, item.selectedColor);
       }
     },
     updateQuantity(item) {
       if (item.quantity < 1) {
         item.quantity = 1;
       }
+      this.updateCartQuantity(item.id, item.quantity, item.selectedSize, item.selectedColor);
     },
     removeItem(itemId) {
       if (confirm('Bạn có chắc muốn xóa sản phẩm này?')) {
