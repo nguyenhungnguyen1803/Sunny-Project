@@ -8,5 +8,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UpdateProfileRequest {
-    private String fullName;
+    private String fullName; // For backward compatibility
+    private String firstName;
+    private String lastName;
+    private String email;
+    private String phone;
 }

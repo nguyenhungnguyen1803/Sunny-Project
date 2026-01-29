@@ -155,6 +155,7 @@
             <div class="d-flex align-items-center">
               <el-avatar
                 :size="40"
+<<<<<<< HEAD
                 :src="scope.row.avatar_url"
                 class="me-3"
               >
@@ -162,6 +163,15 @@
               </el-avatar>
               <div>
                 <div class="fw-semibold">{{ scope.row.first_name }} {{ scope.row.last_name }}</div>
+=======
+                :src="scope.row.avatarUrl"
+                class="me-3"
+              >
+                {{ getInitials(scope.row.firstName, scope.row.lastName) }}
+              </el-avatar>
+              <div>
+                <div class="fw-semibold">{{ scope.row.firstName }} {{ scope.row.lastName }}</div>
+>>>>>>> e45b41f62522567dd962582b8e70b9b09f00ac90
                 <div class="text-muted small">@{{ scope.row.username || 'N/A' }}</div>
               </div>
             </div>
@@ -212,15 +222,26 @@
           </template>
         </el-table-column>
 
+<<<<<<< HEAD
         <el-table-column prop="is_active" label="Trạng thái" width="120" align="center" sortable>
           <template #default="scope">
             <el-tag
               :type="scope.row.is_active ? 'success' : 'danger'"
+=======
+        <el-table-column prop="isActive" label="Trạng thái" width="120" align="center" sortable>
+          <template #default="scope">
+            <el-tag
+              :type="scope.row.isActive ? 'success' : 'danger'"
+>>>>>>> e45b41f62522567dd962582b8e70b9b09f00ac90
               effect="plain"
               size="small"
               class="rounded-pill"
             >
+<<<<<<< HEAD
               {{ scope.row.is_active ? 'Hoạt động' : 'Ngưng' }}
+=======
+              {{ scope.row.isActive ? 'Hoạt động' : 'Ngưng' }}
+>>>>>>> e45b41f62522567dd962582b8e70b9b09f00ac90
             </el-tag>
           </template>
         </el-table-column>
@@ -256,7 +277,11 @@
                 <el-icon><View /></el-icon>
               </el-button>
               <el-button
+<<<<<<< HEAD
                 v-if="scope.row.role !== 'Admin'"
+=======
+                v-if="scope.row.role !== 'ADMIN'"
+>>>>>>> e45b41f62522567dd962582b8e70b9b09f00ac90
                 type="danger"
                 link
                 size="small"
@@ -297,16 +322,28 @@
       <div v-if="selectedUser" class="user-detail">
         <!-- Avatar and Basic Info -->
         <div class="text-center mb-4 pb-4 border-bottom">
+<<<<<<< HEAD
           <el-avatar :size="100" :src="selectedUser.avatar_url" class="mb-3">
             {{ getInitials(selectedUser.first_name, selectedUser.last_name) }}
           </el-avatar>
           <h4 class="fw-bold mb-2">{{ selectedUser.first_name }} {{ selectedUser.last_name }}</h4>
+=======
+          <el-avatar :size="100" :src="selectedUser.avatarUrl" class="mb-3">
+            {{ getInitials(selectedUser.firstName, selectedUser.lastName) }}
+          </el-avatar>
+          <h4 class="fw-bold mb-2">{{ selectedUser.firstName }} {{ selectedUser.lastName }}</h4>
+>>>>>>> e45b41f62522567dd962582b8e70b9b09f00ac90
           <div class="d-flex justify-content-center gap-2 mb-2">
             <el-tag :type="getRoleType(selectedUser.role)" effect="dark">
               {{ getRoleLabel(selectedUser.role) }}
             </el-tag>
+<<<<<<< HEAD
             <el-tag :type="selectedUser.is_active ? 'success' : 'danger'" effect="plain">
               {{ selectedUser.is_active ? 'Hoạt động' : 'Ngưng hoạt động' }}
+=======
+            <el-tag :type="selectedUser.isActive ? 'success' : 'danger'" effect="plain">
+              {{ selectedUser.isActive ? 'Hoạt động' : 'Ngưng hoạt động' }}
+>>>>>>> e45b41f62522567dd962582b8e70b9b09f00ac90
             </el-tag>
           </div>
         </div>
@@ -331,11 +368,19 @@
             </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="Google ID">
+<<<<<<< HEAD
             {{ selectedUser.google_id || 'N/A' }}
           </el-descriptions-item>
           <el-descriptions-item label="Đổi mật khẩu">
             <el-tag :type="selectedUser.must_change_password ? 'warning' : 'success'" size="small">
               {{ selectedUser.must_change_password ? 'Bắt buộc' : 'Không bắt buộc' }}
+=======
+            {{ selectedUser.googleId || 'N/A' }}
+          </el-descriptions-item>
+          <el-descriptions-item label="Đổi mật khẩu">
+            <el-tag :type="selectedUser.mustChangePassword ? 'warning' : 'success'" size="small">
+              {{ selectedUser.mustChangePassword ? 'Bắt buộc' : 'Không bắt buộc' }}
+>>>>>>> e45b41f62522567dd962582b8e70b9b09f00ac90
             </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="Người tạo">
@@ -478,7 +523,11 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 const users = ref([]);
 const loading = ref(false);
 const currentPage = ref(1);
+<<<<<<< HEAD
 const pageSize = ref(20);
+=======
+const pageSize = ref(10);
+>>>>>>> e45b41f62522567dd962582b8e70b9b09f00ac90
 const detailDialogVisible = ref(false);
 const selectedUser = ref(null);
 
@@ -551,6 +600,19 @@ const userStats = computed(() => {
   };
 });
 
+<<<<<<< HEAD
+=======
+// Check if any filter is active
+const hasActiveFilters = computed(() => {
+  return (
+    filters.value.search !== '' ||
+    filters.value.role !== '' ||
+    filters.value.provider !== '' ||
+    filters.value.status !== ''
+  );
+});
+
+>>>>>>> e45b41f62522567dd962582b8e70b9b09f00ac90
 // Filtered users
 const filteredUsers = computed(() => {
   let result = users.value;
@@ -562,9 +624,15 @@ const filteredUsers = computed(() => {
       return (
         user.email?.toLowerCase().includes(searchLower) ||
         user.username?.toLowerCase().includes(searchLower) ||
+<<<<<<< HEAD
         user.first_name?.toLowerCase().includes(searchLower) ||
         user.last_name?.toLowerCase().includes(searchLower) ||
         `${user.first_name} ${user.last_name}`.toLowerCase().includes(searchLower)
+=======
+        user.firstName?.toLowerCase().includes(searchLower) ||
+        user.lastName?.toLowerCase().includes(searchLower) ||
+        `${user.firstName} ${user.lastName}`.toLowerCase().includes(searchLower)
+>>>>>>> e45b41f62522567dd962582b8e70b9b09f00ac90
       );
     });
   }
@@ -581,14 +649,29 @@ const filteredUsers = computed(() => {
 
   // Status filter
   if (filters.value.status !== '') {
+<<<<<<< HEAD
     result = result.filter(user => user.is_active === filters.value.status);
+=======
+    result = result.filter(user => user.isActive === filters.value.status);
+>>>>>>> e45b41f62522567dd962582b8e70b9b09f00ac90
   }
 
   return result;
 });
 
+<<<<<<< HEAD
 // Paginated users
 const paginatedUsers = computed(() => {
+=======
+// Paginated users - skip pagination when filters are active
+const paginatedUsers = computed(() => {
+  // If any filter is active, show all results without pagination
+  if (hasActiveFilters.value) {
+    return filteredUsers.value;
+  }
+  
+  // Otherwise, apply pagination
+>>>>>>> e45b41f62522567dd962582b8e70b9b09f00ac90
   const start = (currentPage.value - 1) * pageSize.value;
   const end = start + pageSize.value;
   return filteredUsers.value.slice(start, end);

@@ -22,6 +22,10 @@
           <el-icon><Box /></el-icon>
           <span>Sản phẩm & Tồn kho</span>
         </el-menu-item>
+        <el-menu-item index="/staff/profile" class="rounded-pill mx-2 my-1">
+          <el-icon><Avatar /></el-icon>
+          <span>Hồ sơ cá nhân</span>
+        </el-menu-item>
         
         <el-divider class="my-2 bg-secondary opacity-25" />
         <el-menu-item @click="handleLogout" class="rounded-pill mx-2 my-1 text-danger">
@@ -55,7 +59,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { List, Box, SwitchButton, HomeFilled } from '@element-plus/icons-vue';
+import { List, Box, Avatar, SwitchButton, HomeFilled } from '@element-plus/icons-vue';
 import useStore from '../store/index';
 import Swal from 'sweetalert2';
 
@@ -67,6 +71,7 @@ const activeMenu = computed(() => route.path);
 const currentPageTitle = computed(() => {
   if (route.path.includes('orders')) return 'Hệ thống Quản lý Đơn hàng';
   if (route.path.includes('products')) return 'Hệ thống Kiểm kê Sản phẩm';
+  if (route.path.includes('profile')) return 'Hồ sơ cá nhân';
   return 'Trang Nhân viên';
 });
 

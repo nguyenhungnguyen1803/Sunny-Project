@@ -42,7 +42,7 @@
         </div>
 
         <button 
-          @click.prevent="handleAddToCart"
+          @click.prevent="showModal = true"
           class="btn btn-sunny btn-sm rounded-pill px-3 d-flex align-items-center gap-2 transition-colors"
         >
           <i class="bi bi-cart-plus"></i>
@@ -50,6 +50,14 @@
         </button>
       </div>
     </div>
+
+    <!-- Product Selection Modal -->
+    <ProductSelectionModal 
+      :productSlug="product.slug" 
+      :show="showModal" 
+      @close="showModal = false"
+      @added="handleAdded"
+    />
   </div>
 </template>
 
@@ -57,11 +65,10 @@
 import { computed, ref } from 'vue';
 import { useToast } from 'vue-toastification';
 import useStore from '../store/index';
+import ProductSelectionModal from './ProductSelectionModal.vue';
 
 const toast = useToast();
-const selectedSize = ref(null);
-const selectedColor = ref(null);
-const quantity = ref(1);
+const showModal = ref(false);
 
 const props = defineProps({
   product: {
@@ -70,7 +77,7 @@ const props = defineProps({
   }
 });
 
-const { wishlist, addToWishlist, removeFromWishlist, addToCart } = useStore();
+const { wishlist, addToWishlist, removeFromWishlist } = useStore();
 
 const isWishlisted = computed(() => wishlist.value.some(item => item.id === props.product.id));
 
@@ -86,16 +93,8 @@ const handleWishlistToggle = () => {
   }
 };
 
-const handleAddToCart = () => {
-  if (props.product.hasVariants && (!selectedSize.value || !selectedColor.value)) {
-    toast.error('Vui lòng chọn kích thước và màu sắc');
-    return;
-  }
-
-  const success = addToCart(props.product, quantity.value, selectedSize.value, selectedColor.value);
-  if (success) {
-    toast.success('Đã thêm vào giỏ hàng');
-  }
+const handleAdded = () => {
+  // Any additional logic after adding to cart
 };
 
 const formatPrice = (price) => {

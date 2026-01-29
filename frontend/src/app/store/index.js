@@ -9,6 +9,7 @@ const getWishlistKey = () => {
     return user ? `wishlist_user_${user.id}` : 'wishlist_guest';
 };
 
+<<<<<<< HEAD
 // Get cart key for current user
 const getCartKey = () => {
     const user = JSON.parse(localStorage.getItem('user') || 'null');
@@ -37,6 +38,8 @@ const saveCartToStorage = (cart) => {
     }
 };
 
+=======
+>>>>>>> e45b41f62522567dd962582b8e70b9b09f00ac90
 // Load wishlist from localStorage for specific user
 const loadWishlistFromStorage = () => {
     try {
@@ -60,9 +63,15 @@ const saveWishlistToStorage = (wishlist) => {
 };
 
 const state = reactive({
+<<<<<<< HEAD
     cart: loadCartFromStorage(),
     wishlist: loadWishlistFromStorage(),
     user: JSON.parse(localStorage.getItem('user') || 'null')
+=======
+    cart: [],
+    wishlist: loadWishlistFromStorage(),
+    user: null
+>>>>>>> e45b41f62522567dd962582b8e70b9b09f00ac90
 });
 
 const checkAuth = () => {
@@ -148,8 +157,12 @@ const removeFromWishlist = (productId) => {
 
 const setUser = (userData) => {
     state.user = userData;
+<<<<<<< HEAD
     // Load cart and wishlist for this user when they log in
     state.cart = loadCartFromStorage();
+=======
+    // Load wishlist for this user when they log in
+>>>>>>> e45b41f62522567dd962582b8e70b9b09f00ac90
     state.wishlist = loadWishlistFromStorage();
 };
 
@@ -163,6 +176,7 @@ const logout = async () => {
         state.cart = [];
         state.wishlist = [];
         localStorage.removeItem('user');
+        // Keep wishlist in localStorage for when user logs back in
         router.push('/login');
     }
 };
