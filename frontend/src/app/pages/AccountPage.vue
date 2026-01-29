@@ -31,7 +31,7 @@ import ProfileSidebar from '../components/profile/ProfileSidebar.vue';
 
 <style scoped>
 .account-page {
-    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    background: linear-gradient(135deg, #FFF8F0 0%, #FFE4CC 100%);
     min-height: 100vh;
 }
 
@@ -42,7 +42,7 @@ import ProfileSidebar from '../components/profile/ProfileSidebar.vue';
 .page-title {
     font-size: 2.5rem;
     font-weight: 800;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #FB8C00 0%, #F57C00 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;

@@ -13,4 +13,5 @@ public class UpdateProfileRequest {
     private String lastName;
     private String email;
     private String phone;
+    private String avatarUrl; // For avatar upload (base64 or URL)
 }

@@ -40,7 +40,7 @@ public class User {
     @Column(length = 20)
     private String phone;
 
-    @Column(name = "avatar_url")
+    @Column(name = "avatar_url", columnDefinition = "LONGTEXT")
     private String avatarUrl;
 
     @Column(name = "google_id", unique = true, length = 100)
