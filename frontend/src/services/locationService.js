@@ -1,22 +1,34 @@
 import axios from 'axios';
+import { getProvinces, getDistricts, getWards } from 'vietnam-provinces';
 
 /**
  * Location Service - Handles international address data
- * Uses public APIs for country, province, district data
+ * Uses vietnam-provinces package for complete Vietnamese location data
  */
 
-// REST Countries API for country data
-const COUNTRIES_API = 'https://restcountries.com/v3.1/all';
-
-// Vietnam Province API
-const VIETNAM_PROVINCES_API = 'https://provinces.open-api.vn/api/p/';
-const VIETNAM_DISTRICTS_API = 'https://provinces.open-api.vn/api/d/';
-const VIETNAM_WARDS_API = 'https://provinces.open-api.vn/api/w/';
+// Countries list
+const staticCountries = [
+    { name: 'Vietnam', code: 'VN', dialCode: '+84', flag: '🇻🇳' },
+    { name: 'United States', code: 'US', dialCode: '+1', flag: '🇺🇸' },
+    { name: 'United Kingdom', code: 'GB', dialCode: '+44', flag: '🇬🇧' },
+    { name: 'Canada', code: 'CA', dialCode: '+1', flag: '🇨🇦' },
+    { name: 'Australia', code: 'AU', dialCode: '+61', flag: '🇦🇺' },
+    { name: 'Singapore', code: 'SG', dialCode: '+65', flag: '🇸🇬' },
+    { name: 'Thailand', code: 'TH', dialCode: '+66', flag: '🇹🇭' },
+    { name: 'Japan', code: 'JP', dialCode: '+81', flag: '🇯🇵' },
+    { name: 'South Korea', code: 'KR', dialCode: '+82', flag: '🇰🇷' },
+    { name: 'China', code: 'CN', dialCode: '+86', flag: '🇨🇳' },
+    { name: 'Malaysia', code: 'MY', dialCode: '+60', flag: '🇲🇾' },
+    { name: 'Indonesia', code: 'ID', dialCode: '+62', flag: '🇮🇩' },
+    { name: 'Philippines', code: 'PH', dialCode: '+63', flag: '🇵🇭' },
+    { name: 'India', code: 'IN', dialCode: '+91', flag: '🇮🇳' },
+    { name: 'France', code: 'FR', dialCode: '+33', flag: '🇫🇷' },
+    { name: 'Germany', code: 'DE', dialCode: '+49', flag: '🇩🇪' }
+].sort((a, b) => a.name.localeCompare(b.name));
 
 class LocationService {
     constructor() {
-        this.countriesCache = null;
-        this.vietnamProvincesCache = null;
+        this.countriesCache = staticCountries;
     }
 
     /**
@@ -24,32 +36,7 @@ class LocationService {
      * @returns {Promise<Array>} List of countries with name, code, dialCode
      */
     async getCountries() {
-        if (this.countriesCache) {
-            return this.countriesCache;
-        }
-
-        try {
-            const response = await axios.get(COUNTRIES_API);
-            const countries = response.data.map(country => ({
-                name: country.name.common,
-                nativeName: country.name.official,
-                code: country.cca2, // ISO 2-letter code
-                code3: country.cca3, // ISO 3-letter code
-                dialCode: country.idd?.root ?
-                    `${country.idd.root}${country.idd.suffixes?.[0] || ''}` : '',
-                flag: country.flags?.svg || country.flags?.png || '',
-                currencies: country.currencies,
-                region: country.region,
-                subregion: country.subregion
-            })).sort((a, b) => a.name.localeCompare(b.name));
-
-            this.countriesCache = countries;
-            return countries;
-        } catch (error) {
-            console.error('Failed to fetch countries:', error);
-            // Return fallback list with common countries
-            return this.getFallbackCountries();
-        }
+        return this.countriesCache;
     }
 
     /**
@@ -61,53 +48,46 @@ class LocationService {
             return this.getVietnamProvinces();
         }
 
-        // For other countries, return empty array
-        // Can be extended with other country-specific APIs
         return [];
     }
 
     /**
-     * Get Vietnam provinces
+     * Get Vietnam provinces using vietnam-provinces package
      */
     async getVietnamProvinces() {
-        if (this.vietnamProvincesCache) {
-            return this.vietnamProvincesCache;
-        }
-
         try {
-            const response = await axios.get(VIETNAM_PROVINCES_API);
-            const provinces = response.data.map(p => ({
+            const provincesList = getProvinces();
+            return provincesList.map(p => ({
                 code: p.code,
                 name: p.name,
-                nameEn: p.name_en || p.name,
-                fullName: p.full_name || p.name,
-                type: p.code_name
+                nameEn: p.name,
+                fullName: p.name,
+                type: 'province'
             }));
-
-            this.vietnamProvincesCache = provinces;
-            return provinces;
         } catch (error) {
-            console.error('Failed to fetch Vietnam provinces:', error);
+            console.error('Failed to get provinces:', error);
             return [];
         }
     }
 
     /**
-     * Get districts for a province
+     * Get districts for a province using vietnam-provinces package
      */
     async getDistricts(provinceCode, countryCode = 'VN') {
         if (countryCode === 'VN' || countryCode === 'Vietnam') {
             try {
-                const response = await axios.get(`${VIETNAM_PROVINCES_API}${provinceCode}?depth=2`);
-                return response.data.districts.map(d => ({
+                // Ensure provinceCode is a string as expected by the package
+                const codeStr = String(provinceCode);
+                const districtsList = getDistricts(codeStr);
+                return districtsList.map(d => ({
                     code: d.code,
                     name: d.name,
-                    nameEn: d.name_en || d.name,
-                    fullName: d.full_name || d.name,
+                    nameEn: d.name,
+                    fullName: d.name,
                     provinceCode: provinceCode
                 }));
             } catch (error) {
-                console.error('Failed to fetch districts:', error);
+                console.error('Failed to get districts:', error);
                 return [];
             }
         }
@@ -116,27 +96,31 @@ class LocationService {
     }
 
     /**
-     * Get wards for a district
+     * Get wards for a district using vietnam-provinces package
      */
     async getWards(districtCode, countryCode = 'VN') {
         if (countryCode === 'VN' || countryCode === 'Vietnam') {
             try {
-                const response = await axios.get(`${VIETNAM_DISTRICTS_API}${districtCode}?depth=2`);
-                return response.data.wards.map(w => ({
+                // Ensure districtCode is a string as expected by the package
+                const codeStr = String(districtCode);
+                const wardsList = getWards(codeStr);
+                return wardsList.map(w => ({
                     code: w.code,
                     name: w.name,
-                    nameEn: w.name_en || w.name,
-                    fullName: w.full_name || w.name,
+                    nameEn: w.name,
+                    fullName: w.name,
                     districtCode: districtCode
                 }));
             } catch (error) {
-                console.error('Failed to fetch wards:', error);
+                console.error('Failed to get wards:', error);
                 return [];
             }
         }
 
         return [];
     }
+
+
 
     /**
      * Validate postal code based on country
