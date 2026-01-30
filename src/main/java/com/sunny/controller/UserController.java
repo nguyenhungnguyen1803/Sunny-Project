@@ -94,14 +94,14 @@ public class UserController {
         if (request.getEmail() != null && !request.getEmail().trim().isEmpty()) {
             String newEmail = request.getEmail().trim().toLowerCase();
             
-            // Prevent Google OAuth users from changing email
-            if (user.getProvider() == User.AuthProvider.GOOGLE) {
-                return ResponseEntity.badRequest()
-                    .body(AuthResponse.error("Tài khoản Google không thể thay đổi email!"));
-            }
-            
             // Check if email is different from current
             if (!newEmail.equals(user.getEmail())) {
+                // Prevent Google OAuth users from changing email
+                if (user.getProvider() == User.AuthProvider.GOOGLE) {
+                    return ResponseEntity.badRequest()
+                        .body(AuthResponse.error("Tài khoản Google không thể thay đổi email!"));
+                }
+                
                 // Check if email already exists
                 if (userRepository.findByEmail(newEmail).isPresent()) {
                     return ResponseEntity.badRequest()
@@ -114,6 +114,11 @@ public class UserController {
         // Update phone
         if (request.getPhone() != null) {
             user.setPhone(request.getPhone().trim().isEmpty() ? null : request.getPhone().trim());
+        }
+
+        // Update avatar (support both base64 and URL)
+        if (request.getAvatarUrl() != null && !request.getAvatarUrl().trim().isEmpty()) {
+            user.setAvatarUrl(request.getAvatarUrl().trim());
         }
 
         userRepository.save(user);

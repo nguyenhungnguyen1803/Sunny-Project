@@ -47,7 +47,11 @@ const userFullName = computed(() => {
         <!-- User Info Card -->
         <div class="user-info-card">
             <div class="avatar-wrapper">
-                <div class="user-avatar">
+                <div v-if="user?.avatarUrl" 
+                     class="user-avatar user-avatar-image"
+                     :style="{ backgroundImage: `url(${user.avatarUrl})` }">
+                </div>
+                <div v-else class="user-avatar">
                     {{ userInitials }}
                 </div>
             </div>
@@ -82,7 +86,7 @@ const userFullName = computed(() => {
 .user-info-card {
     padding: 2rem 1.5rem;
     text-align: center;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #FB8C00 0%, #F57C00 100%);
     color: white;
 }
 
@@ -106,6 +110,12 @@ const userFullName = computed(() => {
     color: white;
     border: 3px solid rgba(255, 255, 255, 0.5);
     text-transform: uppercase;
+}
+
+.user-avatar-image {
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
 }
 
 .user-name {
@@ -136,14 +146,14 @@ const userFullName = computed(() => {
 }
 
 .menu-item:hover {
-    background: #f7fafc;
-    color: #667eea;
+    background: #FFF8F0;
+    color: #FB8C00;
 }
 
 .menu-item.active {
-    background: linear-gradient(90deg, rgba(102, 126, 234, 0.1) 0%, transparent 100%);
-    color: #667eea;
-    border-left-color: #667eea;
+    background: linear-gradient(90deg, rgba(251, 140, 0, 0.1) 0%, transparent 100%);
+    color: #FB8C00;
+    border-left-color: #FB8C00;
     font-weight: 600;
 }
 

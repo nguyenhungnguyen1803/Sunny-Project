@@ -23,7 +23,7 @@ CREATE TABLE users (
     first_name VARCHAR(50) NOT NULL,
     last_name VARCHAR(50) NOT NULL,
     phone VARCHAR(20),
-    avatar_url VARCHAR(255),
+    avatar_url LONGTEXT,
 
     -- OAuth
     google_id VARCHAR(100) UNIQUE,
