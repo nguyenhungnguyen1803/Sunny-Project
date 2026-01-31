@@ -107,12 +107,9 @@ import useStore from '../store/index';
 import Swal from 'sweetalert2';
 
 const router = useRouter();
-const { cart, wishlist, user, logout } = useStore();
+const { cartCount, wishlistCount, user, logout } = useStore();
 
 const searchQuery = ref('');
-
-const cartCount = computed(() => cart.value.reduce((sum, item) => sum + item.quantity, 0));
-const wishlistCount = computed(() => wishlist.value.length);
 
 const handleSearch = () => {
   const query = searchQuery.value.trim();
