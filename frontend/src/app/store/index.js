@@ -31,10 +31,21 @@ const saveWishlistToStorage = (wishlist) => {
     }
 };
 
+// Load user from localStorage on app start
+const loadUserFromStorage = () => {
+    try {
+        const savedUser = localStorage.getItem('user');
+        return savedUser ? JSON.parse(savedUser) : null;
+    } catch (error) {
+        console.error('Error loading user from localStorage:', error);
+        return null;
+    }
+};
+
 const state = reactive({
     cart: [],
     wishlist: loadWishlistFromStorage(),
-    user: null
+    user: loadUserFromStorage() // Auto-load user on app start
 });
 
 const checkAuth = () => {

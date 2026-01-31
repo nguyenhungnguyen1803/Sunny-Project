@@ -1,140 +1,74 @@
 <template>
-  <div class="wishlist-page">
-    <div class="container py-5">
-      <!-- Header Section -->
-      <div class="header-section mb-5">
+  <div class="wishlist-lux-page">
+    <!-- Luxury Header -->
+    <section class="wishlist-hero py-5">
+      <div class="container py-4">
         <div class="row align-items-center">
-          <div class="col-md-8">
-            <div class="d-flex align-items-center mb-3">
-              <div class="icon-wrapper me-3">
-                <i class="bi bi-heart-fill"></i>
-              </div>
-              <div>
-                <h1 class="display-5 fw-bold text-dark mb-1">Danh Sách Yêu Thích</h1>
-                <p class="text-muted mb-0">Những sản phẩm bạn đã lưu để mua sau</p>
-              </div>
-            </div>
+          <div class="col-md-7 animate-fade-in">
+            <span class="text-uppercase ls-widest fw-bold text-accent mb-2 d-block small">BỘ SƯU TẬP CỦA BẠN</span>
+            <h1 class="display-4 fw-800 text-main mb-1">Mục Yêu Thích</h1>
+            <p class="text-muted lead-lux mb-0">Những thiết kế tinh tế đang chờ đón bạn</p>
           </div>
-          <div class="col-md-4 text-md-end">
-            <div class="stats-badge">
-              <i class="bi bi-heart-fill text-sunny me-2"></i>
-              <span class="fw-bold">{{ wishlist.length }}</span> sản phẩm
+          <div class="col-md-5 text-md-end mt-4 mt-md-0">
+            <div class="stats-badge-lux glass-effect">
+              <span class="fw-800 text-main h4 mb-0 me-2">{{ wishlist.length }}</span>
+              <span class="text-uppercase ls-wide smaller text-muted">SẢN PHẨM</span>
             </div>
           </div>
         </div>
+        <div class="divider-gold mt-4"></div>
       </div>
+    </section>
 
+    <!-- Main Content -->
+    <div class="container pb-5">
       <!-- Empty State -->
-      <div v-if="wishlist.length === 0" class="empty-state-wrapper">
-        <div class="empty-state">
-          <div class="empty-icon-wrapper mb-4">
+      <div v-if="wishlist.length === 0" class="empty-wishlist-lux animate-fade-in">
+        <div class="empty-box-lux glass-effect text-center p-5 rounded-5">
+          <div class="empty-icon-lux mb-4">
             <i class="bi bi-heart"></i>
           </div>
-          <h3 class="fw-bold mb-3">Danh sách yêu thích trống</h3>
-          <p class="text-muted mb-4">Thêm sản phẩm yêu thích để dễ dàng mua sắm sau này</p>
-          <router-link to="/products" class="btn btn-sunny btn-lg rounded-pill px-5 shadow-sm">
-            <i class="bi bi-shop me-2"></i>
-            Khám Phá Sản Phẩm
+          <h2 class="fw-800 text-main mb-3">Danh Sách Trống</h2>
+          <p class="text-muted mb-5 max-w-400 mx-auto">Hãy bắt đầu hành trình tìm kiếm phong cách riêng của bạn bằng cách thêm những sản phẩm yêu thích.</p>
+          <router-link to="/products" class="btn-luxury-gold px-5 py-3 text-decoration-none">
+            KHÁM PHÁ NGAY
           </router-link>
         </div>
       </div>
 
       <!-- Wishlist Grid -->
-      <div v-else>
+      <div v-else class="wishlist-grid animate-grid-in">
         <div class="row g-4">
           <div 
             v-for="product in wishlist" 
             :key="product.id" 
             class="col-12 col-sm-6 col-lg-4 col-xl-3"
           >
-            <div class="product-card h-100">
-              <!-- Product Image -->
-              <div class="product-image-wrapper">
-                <router-link :to="`/products/${product.slug}`">
-                  <img 
-                    :src="product.imageUrl || 'https://via.placeholder.com/400x400?text=No+Image'" 
-                    :alt="product.name"
-                    class="product-image"
-                  >
-                </router-link>
-
-                <!-- Remove Button -->
-                <button
-                  @click="handleRemoveFromWishlist(product.id)"
-                  class="btn-remove"
-                  title="Xóa khỏi yêu thích"
-                >
-                  <i class="bi bi-trash3"></i>
-                </button>
-
-                <!-- Sale Badge -->
-                <span v-if="product.salePrice" class="badge-sale">
-                  <i class="bi bi-lightning-fill me-1"></i>
-                  SALE
-                </span>
-
-                <!-- New Badge -->
-                <span v-if="product.isNew" class="badge-new">
-                  NEW
-                </span>
-              </div>
-
-              <!-- Product Info -->
-              <div class="product-body">
-                <router-link :to="`/products/${product.slug}`" class="text-decoration-none">
-                  <h6 class="product-title" :title="product.name">
-                    {{ product.name }}
-                  </h6>
-                </router-link>
-
-                <!-- Brand -->
-                <p v-if="product.brand" class="product-brand mb-2">
-                  <i class="bi bi-tag-fill me-1"></i>
-                  {{ product.brand }}
-                </p>
-
-                <!-- Price -->
-                <div class="price-wrapper mb-3">
-                  <div v-if="product.salePrice">
-                    <div class="price-original">{{ formatPrice(product.price) }}</div>
-                    <div class="price-sale">{{ formatPrice(product.salePrice) }}</div>
-                    <div class="price-discount">
-                      -{{ calculateDiscount(product.price, product.salePrice) }}%
-                    </div>
-                  </div>
-                  <div v-else class="price-regular">{{ formatPrice(product.price) }}</div>
-                </div>
-
-                <!-- Action Buttons -->
-                <div class="d-grid gap-2">
-                  <button 
-                    @click="handleAddToCart(product)"
-                    class="btn btn-sunny btn-add-cart"
-                  >
-                    <i class="bi bi-cart-plus me-2"></i>
-                    Thêm Vào Giỏ
-                  </button>
-                </div>
-              </div>
+            <div class="wish-card-wrapper position-relative">
+              <!-- Using redesigned ProductCard -->
+              <ProductCard :product="product" />
+              
+              <!-- Quick Remove Action (Overlay-like) -->
+              <button 
+                @click="handleRemoveFromWishlist(product.id)"
+                class="remove-wish-lux"
+                title="Xóa khỏi yêu thích"
+              >
+                <i class="bi bi-x-lg"></i>
+              </button>
             </div>
           </div>
         </div>
 
         <!-- Bottom Actions -->
-        <div class="bottom-actions mt-5">
-          <div class="row g-3">
-            <div class="col-md-6">
-              <div class="info-box">
-                <i class="bi bi-heart-fill text-sunny me-2"></i>
-                <span>Bạn có <strong class="text-sunny">{{ wishlist.length }}</strong> sản phẩm yêu thích</span>
-              </div>
-            </div>
-            <div class="col-md-6 text-md-end">
-              <router-link to="/products" class="btn btn-outline-sunny rounded-pill px-4">
-                <i class="bi bi-plus-circle me-2"></i>
-                Thêm Sản Phẩm Mới
-              </router-link>
-            </div>
+        <div class="bottom-actions-lux mt-5 p-4 rounded-4 glass-effect d-flex flex-column flex-md-row justify-content-between align-items-center gap-4">
+          <div class="info-text-lux d-flex align-items-center gap-3">
+            <div class="pulse-icon"><i class="bi bi-lightning-charge-fill text-accent"></i></div>
+            <span class="text-main fw-600">Bạn đã sẵn sàng để sở hữu những tuyệt tác này?</span>
+          </div>
+          <div class="action-btns-lux d-flex gap-3">
+            <router-link to="/products" class="btn-luxury-outline px-4 py-2">TIẾP TỤC XEM</router-link>
+            <router-link to="/cart" class="btn-luxury-gold px-4 py-2 text-decoration-none">XEM GIỎ HÀNG</router-link>
           </div>
         </div>
       </div>
@@ -146,345 +80,208 @@
 import { computed } from 'vue';
 import { useToast } from 'vue-toastification';
 import useStore from '../store/index';
+import ProductCard from '../components/ProductCard.vue';
 
 const toast = useToast();
-const { wishlist, removeFromWishlist, addToCart } = useStore();
+const { wishlist, removeFromWishlist } = useStore();
 
 const handleRemoveFromWishlist = (productId) => {
   removeFromWishlist(productId);
   toast.success('Đã xóa khỏi danh sách yêu thích', {
-    icon: '💔'
+    timeout: 2000,
+    closeOnClick: true,
+    pauseOnFocusLoss: false,
+    pauseOnHover: false,
+    draggable: true,
+    showCloseButtonOnHover: false,
+    hideProgressBar: true,
+    closeButton: "static",
+    icon: "✨",
+    rtl: false
   });
-};
-
-const handleAddToCart = (product) => {
-  const success = addToCart(product, 1);
-  if (success) {
-    toast.success('Đã thêm vào giỏ hàng', {
-      icon: '🛒'
-    });
-  }
 };
 
 const formatPrice = (price) => {
   if (!price) return '0đ';
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
 };
-
-const calculateDiscount = (originalPrice, salePrice) => {
-  if (!originalPrice || !salePrice) return 0;
-  const discount = ((originalPrice - salePrice) / originalPrice) * 100;
-  return Math.round(discount);
-};
 </script>
 
 <style scoped>
-/* Page Background */
-.wishlist-page {
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+.wishlist-lux-page {
+  --accent: #28a745;
+  --gold: #d4af37;
+  --text-main: #1a1a1a;
+  --bg-soft: #fcfcfc;
+  --transition: all 0.5s cubic-bezier(0.165, 0.84, 0.44, 1);
+  font-family: 'Plus Jakarta Sans', sans-serif;
   min-height: 100vh;
-  background: linear-gradient(135deg, #fff5f0 0%, #ffffff 100%);
+  background-color: var(--bg-soft);
 }
 
-/* Header Section */
-.header-section {
-  position: relative;
-}
+.fw-800 { font-weight: 800; }
+.ls-widest { letter-spacing: 0.25em; }
+.ls-wide { letter-spacing: 0.1em; }
+.smaller { font-size: 0.75rem; }
 
-.icon-wrapper {
-  width: 70px;
-  height: 70px;
-  background: linear-gradient(135deg, #FB8C00 0%, #F57C00 100%);
-  border-radius: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 8px 16px rgba(251, 140, 0, 0.3);
-}
-
-.icon-wrapper i {
-  font-size: 2rem;
-  color: white;
-}
-
-.stats-badge {
-  display: inline-block;
+/* Hero Section */
+.wishlist-hero {
   background: white;
-  padding: 1rem 2rem;
-  border-radius: 50px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-bottom: 1px solid rgba(0,0,0,0.05);
+}
+
+.lead-lux {
   font-size: 1.1rem;
+  opacity: 0.7;
+}
+
+.divider-gold {
+  width: 60px;
+  height: 3px;
+  background: var(--gold);
+}
+
+.stats-badge-lux {
+  display: inline-flex;
+  align-items: center;
+  padding: 15px 30px;
+  border-radius: 100px;
+  background: white;
+  border: 1px solid rgba(0,0,0,0.05);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.03);
 }
 
 /* Empty State */
-.empty-state-wrapper {
+.empty-wishlist-lux {
+  padding: 100px 0;
+  display: flex;
+  justify-content: center;
+}
+
+.empty-box-lux {
+  background: white;
+  max-width: 600px;
+  width: 100%;
+  border: 1px solid rgba(0,0,0,0.03);
+  box-shadow: 0 30px 60px rgba(0,0,0,0.05);
+}
+
+.empty-icon-lux {
+  font-size: 4rem;
+  color: var(--gold);
+  animation: heartPulse 2s infinite;
+}
+
+@keyframes heartPulse {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.1); opacity: 0.7; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Wishlist Grid */
+.wish-card-wrapper {
+  transition: var(--transition);
+}
+
+.remove-wish-lux {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  z-index: 10;
+  width: 36px;
+  height: 36px;
+  background: white;
+  border: none;
+  border-radius: 50%;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.1);
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 60vh;
+  font-size: 0.8rem;
+  color: #888;
+  opacity: 0;
+  transform: translateY(-5px);
+  transition: var(--transition);
 }
 
-.empty-state {
-  text-align: center;
-  max-width: 500px;
-  padding: 3rem 2rem;
-  background: white;
-  border-radius: 24px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+.wish-card-wrapper:hover .remove-wish-lux {
+  opacity: 1;
+  transform: translateY(0);
 }
 
-.empty-icon-wrapper {
-  width: 120px;
-  height: 120px;
-  background: linear-gradient(135deg, #FFE5D0 0%, #FFD4B0 100%);
+.remove-wish-lux:hover {
+  background: #dc3545;
+  color: white;
+}
+
+/* Bottom Actions */
+.bottom-actions-lux {
+  border: 1px solid rgba(0,0,0,0.05);
+}
+
+.pulse-icon {
+  width: 45px;
+  height: 45px;
+  background: rgba(40, 167, 69, 0.1);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto;
+  font-size: 1.2rem;
 }
 
-.empty-icon-wrapper i {
-  font-size: 3.5rem;
-  color: #FB8C00;
-}
-
-/* Product Card */
-.product-card {
-  background: white;
-  border-radius: 20px;
-  overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.product-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 12px 28px rgba(251, 140, 0, 0.2);
-}
-
-/* Product Image */
-.product-image-wrapper {
-  position: relative;
-  aspect-ratio: 1;
-  overflow: hidden;
-  background: #f8f9fa;
-}
-
-.product-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.4s ease;
-}
-
-.product-card:hover .product-image {
-  transform: scale(1.1);
-}
-
-/* Remove Button */
-.btn-remove {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 42px;
-  height: 42px;
-  background: white;
-  border: none;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  z-index: 10;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  transition: all 0.3s ease;
-}
-
-.btn-remove:hover {
-  background: #dc3545;
-  color: white;
-  transform: scale(1.1);
-}
-
-.btn-remove i {
-  font-size: 1.1rem;
-}
-
-/* Badges */
-.badge-sale {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
-  color: white;
-  padding: 6px 14px;
-  border-radius: 8px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  box-shadow: 0 4px 8px rgba(220, 53, 69, 0.3);
-  z-index: 5;
-}
-
-.badge-new {
-  position: absolute;
-  top: 60px;
-  left: 12px;
-  background: linear-gradient(135deg, #28a745 0%, #218838 100%);
-  color: white;
-  padding: 6px 14px;
-  border-radius: 8px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  box-shadow: 0 4px 8px rgba(40, 167, 69, 0.3);
-  z-index: 5;
-}
-
-/* Product Body */
-.product-body {
-  padding: 1.25rem;
-}
-
-.product-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: #2c3e50;
-  margin-bottom: 0.5rem;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  line-height: 1.4;
-  min-height: 2.8rem;
-  transition: color 0.2s ease;
-}
-
-.product-title:hover {
-  color: #FB8C00;
-}
-
-.product-brand {
-  font-size: 0.875rem;
-  color: #6c757d;
-  margin: 0;
-}
-
-/* Price */
-.price-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.price-regular {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #FB8C00;
-}
-
-.price-sale {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #dc3545;
-}
-
-.price-original {
-  font-size: 0.9rem;
-  color: #6c757d;
-  text-decoration: line-through;
-}
-
-.price-discount {
-  background: #dc3545;
-  color: white;
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-/* Buttons */
-.btn-sunny {
-  background: linear-gradient(135deg, #FB8C00 0%, #F57C00 100%);
+/* Generic Luxury Elements */
+.btn-luxury-gold {
+  background: var(--gold);
   color: white;
   border: none;
-  font-weight: 600;
-  transition: all 0.3s ease;
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 0.15em;
+  border-radius: 100px;
+  transition: var(--transition);
 }
 
-.btn-sunny:hover {
-  background: linear-gradient(135deg, #F57C00 0%, #EF6C00 100%);
-  color: white;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 16px rgba(251, 140, 0, 0.3);
+.btn-luxury-gold:hover {
+  background: #b8962d;
+  transform: translateY(-3px);
+  box-shadow: 0 10px 20px rgba(212, 175, 55, 0.3);
 }
 
-.btn-add-cart {
-  padding: 0.75rem;
-  border-radius: 12px;
-  font-size: 0.95rem;
-}
-
-.btn-outline-sunny {
-  border: 2px solid #FB8C00;
-  color: #FB8C00;
+.btn-luxury-outline {
   background: transparent;
-  font-weight: 600;
-  transition: all 0.3s ease;
+  border: 1.5px solid var(--text-main);
+  color: var(--text-main);
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 0.15em;
+  border-radius: 100px;
+  text-decoration: none;
+  transition: var(--transition);
 }
 
-.btn-outline-sunny:hover {
-  background: #FB8C00;
+.btn-luxury-outline:hover {
+  background: var(--text-main);
   color: white;
-  border-color: #FB8C00;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 16px rgba(251, 140, 0, 0.2);
 }
 
-/* Bottom Actions */
-.bottom-actions {
-  background: white;
-  padding: 1.5rem;
-  border-radius: 16px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+.glass-effect {
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(10px);
 }
 
-.info-box {
-  display: flex;
-  align-items: center;
-  font-size: 1.05rem;
+.animate-fade-in { animation: fadeIn 0.8s ease-out; }
+.animate-grid-in { animation: fadeIn 1s ease-out; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(15px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-/* Text Colors */
-.text-sunny {
-  color: #FB8C00;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-  .icon-wrapper {
-    width: 60px;
-    height: 60px;
-  }
-
-  .icon-wrapper i {
-    font-size: 1.5rem;
-  }
-
-  .stats-badge {
-    padding: 0.75rem 1.5rem;
-    font-size: 1rem;
-  }
-
-  .empty-icon-wrapper {
-    width: 100px;
-    height: 100px;
-  }
-
-  .empty-icon-wrapper i {
-    font-size: 3rem;
-  }
+@media (max-width: 767px) {
+  .stats-badge-lux { width: 100%; justify-content: center; }
+  .bottom-actions-lux { text-align: center; }
 }
 </style>

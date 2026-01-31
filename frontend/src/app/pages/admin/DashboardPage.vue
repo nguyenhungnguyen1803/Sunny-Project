@@ -1,87 +1,139 @@
 <template>
-  <div class="dashboard container-fluid py-4">
-    <!-- Stats Cards Grid -->
-    <div class="row g-4 mb-4">
-      <div class="col-12 col-sm-6 col-xl-3" v-for="card in statCards" :key="card.title">
-        <el-card 
-          shadow="hover" 
-          class="stats-card h-100 border-0 shadow-sm transition-hover"
-          :class="{ 'cursor-pointer': card.route }"
-          @click="handleCardClick(card)"
-        >
-          <template #header>
-            <div class="d-flex justify-content-between align-items-center mb-0">
-              <span class="text-secondary fw-semibold">{{ card.title }}</span>
-              <el-tag :type="card.tagType" effect="dark" size="small" class="rounded-pill">{{ card.tag }}</el-tag>
-            </div>
-          </template>
-          <div class="stats-value h3 mb-2 fw-bold text-dark">{{ card.value }}</div>
-          <div class="stats-footer d-flex align-items-center">
-            <span :class="['trend d-flex align-items-center gap-1 fw-medium', card.trend === 'up' ? 'text-success' : 'text-danger']">
-              <el-icon v-if="card.trend === 'up'"><Top /></el-icon>
-              <el-icon v-else><Bottom /></el-icon>
-              {{ card.trendText }}
-            </span>
+  <div class="dashboard-lux pt-2 animate-fade-in">
+    <!-- Welcome Header -->
+    <div class="dashboard-header mb-5">
+      <div class="row align-items-center">
+        <div class="col-md-7">
+          <h2 class="fw-800 text-main mb-1 ls-tight">Chào Buổi Sáng, Admin</h2>
+          <div class="d-flex align-items-center gap-3">
+            <span class="status-indicator active"></span>
+            <p class="text-muted smaller ls-wide text-uppercase mb-0">Hệ Thống Đang Hoạt Động Doanh Thu Tăng <span class="text-accent fw-800">12.5%</span></p>
           </div>
-        </el-card>
+        </div>
+        <div class="col-md-5 text-md-end mt-3 mt-md-0">
+          <div class="lux-date-pill shadow-sm">
+            <i class="bi bi-calendar3 me-2"></i>
+            <span>{{ currentDateTime }}</span>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- Main Content Grid -->
-    <div class="row g-4">
-      <div class="col-12 col-lg-8">
-        <el-card shadow="hover" class="border-0 shadow-sm h-100">
-          <template #header>
-            <div class="d-flex justify-content-between align-items-center">
-              <span class="fw-bold">Biểu đồ doanh thu</span>
-              <div class="btn-group btn-group-sm" role="group">
-                <button type="button" class="btn btn-outline-secondary">Tuần</button>
-                <button type="button" class="btn btn-primary">Tháng</button>
-                <button type="button" class="btn btn-outline-secondary">Năm</button>
+    <!-- Stats Cards Grid -->
+    <div class="row g-4 mb-5">
+      <div class="col-12 col-sm-6 col-xl-3" v-for="(card, index) in statCards" :key="card.title">
+        <div 
+          class="stats-card-lux" 
+          :style="{ animationDelay: (index * 100) + 'ms' }"
+          :class="{ 'clickable': card.route }"
+          @click="handleCardClick(card)"
+        >
+          <div class="card-glass-body p-4">
+            <div class="d-flex justify-content-between align-items-start mb-4">
+              <div class="stat-icon-wrap" :class="card.tagType">
+                <i :class="card.icon"></i>
+              </div>
+              <div class="trend-indicator-lux" :class="card.trend">
+                <i :class="card.trend === 'up' ? 'bi bi-arrow-up-short' : 'bi bi-arrow-down-short'"></i>
+                <span>{{ card.trendText }}</span>
               </div>
             </div>
-          </template>
-          <div class="chart-placeholder rounded-3 bg-light d-flex align-items-center justify-content-center" style="min-height: 400px;">
-             <el-empty description="Hệ thống đang đồng bộ dữ liệu biểu đồ..." />
-          </div>
-        </el-card>
-      </div>
-      <div class="col-12 col-lg-4">
-        <el-card shadow="hover" class="border-0 shadow-sm h-100">
-          <template #header>
-            <div class="d-flex justify-content-between align-items-center">
-              <span class="fw-bold">Đơn hàng gần đây</span>
-              <el-button link type="primary" size="small">Xem tất cả</el-button>
+            <div class="stat-content">
+              <span class="text-muted smaller fw-bold ls-widest text-uppercase d-block mb-1">{{ card.title }}</span>
+              <h3 class="fw-800 text-main mb-0 ls-tight">{{ card.value }}</h3>
             </div>
-          </template>
-          <div class="table-responsive">
-            <el-table :data="recentOrders" style="width: 100%" size="default" class="rounded-2">
-              <el-table-column prop="id" label="ID" width="70" />
-              <el-table-column prop="customer" label="Khách hàng" min-width="120" />
-              <el-table-column prop="amount" label="Tổng tiền" width="120" />
-              <el-table-column prop="status" label="Trạng thái" width="130">
-                  <template #default="scope">
-                      <el-tag :type="getStatusType(scope.row.status)" size="small" effect="plain" class="rounded-pill">
-                          {{ scope.row.status }}
-                      </el-tag>
-                  </template>
-              </el-table-column>
-            </el-table>
+            <div class="stat-progress-lux mt-4">
+              <div class="progress-track">
+                <div class="progress-bar-lux" :style="{ width: card.progress + '%' }" :class="card.tagType"></div>
+              </div>
+            </div>
           </div>
-        </el-card>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content Section -->
+    <div class="row g-4 mb-4">
+      <!-- Revenue Chart Polished -->
+      <div class="col-12 col-lg-8">
+        <div class="lux-data-card p-4 h-100">
+          <div class="card-header-lux d-flex justify-content-between align-items-center mb-5">
+            <div>
+              <h5 class="fw-800 text-main mb-1">BIỂU ĐỒ TĂNG TRƯỞNG</h5>
+              <p class="text-muted x-small ls-wide text-uppercase mb-0">Thống Kê Doanh Thu Hệ Thống Thời Gian Thực</p>
+            </div>
+            <div class="lux-btn-group">
+              <button class="lux-pill-btn active">TUẦN</button>
+              <button class="lux-pill-btn">THÁNG</button>
+              <button class="lux-pill-btn">NĂM</button>
+            </div>
+          </div>
+          <div class="chart-container-lux position-relative rounded-4 overflow-hidden border">
+            <div class="chart-visual-lux d-flex align-items-center justify-content-center bg-light-soft">
+              <div class="chart-overlay-text text-center">
+                <div class="spinner-grow text-accent opacity-25 mb-3" role="status"></div>
+                <p class="text-main fw-700 smaller ls-wide">ĐANG PHÂN TÍCH DỮ LIỆU THỊ TRƯỜNG...</p>
+                <span class="text-muted x-small">Kết nối với trung tâm dữ liệu Sunny.vn</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Orders Table Polished -->
+      <div class="col-12 col-lg-4">
+        <div class="lux-data-card p-4 h-100">
+          <div class="card-header-lux d-flex justify-content-between align-items-center mb-5">
+            <div>
+              <h5 class="fw-800 text-main mb-1">GIAO DỊCH MỚI</h5>
+              <p class="text-muted x-small ls-wide text-uppercase mb-0">Theo Dõi Đơn Hàng Vừa Khởi Tạo</p>
+            </div>
+            <router-link to="/staff/orders" class="text-accent fw-800 smaller ls-wide td-none hover-link">
+              XEM TẤT CẢ <i class="bi bi-arrow-right ms-1"></i>
+            </router-link>
+          </div>
+          
+          <div class="recent-list-lux px-1">
+            <div v-for="order in recentOrders" :key="order.id" class="order-item-lux d-flex align-items-center justify-content-between p-3 rounded-4 mb-3 border">
+              <div class="order-left-lux d-flex align-items-center gap-3">
+                <div class="order-avatar-lux" :class="getStatusClass(order.status)">
+                  {{ order.customer.charAt(0) }}
+                </div>
+                <div class="order-meta">
+                  <span class="d-block text-main fw-800 smaller ls-wide">#ORD-{{ order.id }}</span>
+                  <span class="text-muted x-small fw-600">{{ order.customer }}</span>
+                </div>
+              </div>
+              <div class="order-right-lux text-end">
+                <div class="text-main fw-800 small mb-1">{{ order.amount }}</div>
+                <span class="status-dot-lux" :class="getStatusClass(order.status)">
+                  {{ order.status }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import axios from 'axios';
-import { Top, Bottom } from '@element-plus/icons-vue';
+import api from '../../../services/axios';
 import { ElMessage } from 'element-plus';
 
 const router = useRouter();
+
+const currentDateTime = computed(() => {
+  return new Date().toLocaleString('vi-VN', { 
+    weekday: 'long', 
+    year: 'numeric', 
+    month: 'long', 
+    day: 'numeric' 
+  });
+});
 
 const stats = ref({
   totalProducts: 0,
@@ -90,88 +142,198 @@ const stats = ref({
   totalRevenue: 0
 });
 
-const formatPrice = (value) => {
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
-};
-
 const statCards = ref([
-  { title: 'Tổng doanh thu', value: '0đ', tag: 'Năm', tagType: 'success', trend: 'up', trendText: '+12% so với tháng trước', route: null },
-  { title: 'Đơn hàng', value: '0', tag: 'Mới', tagType: '', trend: 'up', trendText: '5 đơn chờ xử lý', route: null },
-  { title: 'Sản phẩm', value: '0', tag: 'Kho', tagType: 'warning', trend: 'down', trendText: '2 sản phẩm hết hàng', route: '/admin/products' },
-  { title: 'Người dùng', value: '0', tag: 'Tổng', tagType: 'info', trend: 'up', trendText: 'Gia tăng ổn định', route: '/admin/users' }
+  { 
+    title: 'Doanh Thu', 
+    value: '0đ', 
+    tagType: 'success', 
+    trend: 'up', 
+    trendText: '+12.5%', 
+    icon: 'bi bi-wallet2',
+    progress: 85,
+    route: null 
+  },
+  { 
+    title: 'Đơn Hàng', 
+    value: '0', 
+    tagType: 'primary', 
+    trend: 'up', 
+    trendText: '+5.2%', 
+    icon: 'bi bi-bag-check',
+    progress: 65,
+    route: '/staff/orders' 
+  },
+  { 
+    title: 'Sản Phẩm', 
+    value: '0', 
+    tagType: 'warning', 
+    trend: 'down', 
+    trendText: '-1.4%', 
+    icon: 'bi bi-box-seam',
+    progress: 92,
+    route: '/admin/products' 
+  },
+  { 
+    title: 'Thành Viên', 
+    value: '0', 
+    tagType: 'info', 
+    trend: 'up', 
+    trendText: '+2.1%', 
+    icon: 'bi bi-person-badge',
+    progress: 48,
+    route: '/admin/users' 
+  }
 ]);
 
 const recentOrders = ref([
-    { id: '1024', customer: 'Nguyễn Văn A', amount: '450.000đ', status: 'Đã giao' },
-    { id: '1025', customer: 'Trần Thị B', amount: '1.200.000đ', status: 'Đang xử lý' },
-    { id: '1026', customer: 'Lê Văn C', amount: '290.000đ', status: 'Chờ xác nhận' },
-    { id: '1027', customer: 'Phạm Minh D', amount: '850.000đ', status: 'Đã hủy' },
+    { id: '8910', customer: 'Hoàng Minh Quân', amount: '2.450.000đ', status: 'Đã giao' },
+    { id: '8911', customer: 'Lê Diễm Quỳnh', amount: '890.000đ', status: 'Đang xử lý' },
+    { id: '8912', customer: 'Phạm Gia Bảo', amount: '1.150.000đ', status: 'Chờ xác nhận' },
+    { id: '8913', customer: 'Nguyễn Thanh Tùng', amount: '350.000đ', status: 'Đã hủy' },
 ]);
 
-const getStatusType = (status) => {
-    if (status === 'Đã giao') return 'success';
-    if (status === 'Đang xử lý') return 'warning';
-    if (status === 'Chờ xác nhận') return 'info';
-    if (status === 'Đã hủy') return 'danger';
+const getStatusClass = (status) => {
+    if (status === 'Đã giao') return 'status-success';
+    if (status === 'Đang xử lý') return 'status-warning';
+    if (status === 'Chờ xác nhận') return 'status-info';
+    if (status === 'Đã hủy') return 'status-danger';
     return '';
+};
+
+const formatPrice = (value) => {
+  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value || 0);
 };
 
 const fetchData = async () => {
   try {
-    const res = await axios.get('http://localhost:8080/api/admin/dashboard/stats', {
-      withCredentials: true
-    });
+    const res = await api.get('/admin/dashboard/stats');
     stats.value = res.data;
     
-    // Update cards with real data
-    statCards.value[0].value = formatPrice(stats.value.totalRevenue || 0);
-    statCards.value[0].trendText = 'Doanh thu tạm thời (chưa có đơn hàng)';
-    
-    statCards.value[1].value = stats.value.totalOrders.toString();
-    statCards.value[1].trendText = stats.value.totalOrders > 0 
-      ? `${stats.value.totalOrders} đơn hàng` 
-      : 'Chưa có đơn hàng';
-    
-    statCards.value[2].value = stats.value.totalProducts.toString();
-    statCards.value[2].trendText = stats.value.totalProducts > 0
-      ? `${stats.value.totalProducts} sản phẩm trong kho`
-      : 'Chưa có sản phẩm';
-    
-    statCards.value[3].value = stats.value.totalUsers.toString();
-    statCards.value[3].trendText = `${stats.value.totalCustomers || 0} khách hàng, ${stats.value.totalStaff || 0} nhân viên`;
+    statCards.value[0].value = formatPrice(stats.value.totalRevenue);
+    statCards.value[1].value = stats.value.totalOrders.toLocaleString();
+    statCards.value[2].value = stats.value.totalProducts.toLocaleString();
+    statCards.value[3].value = stats.value.totalUsers.toLocaleString();
   } catch (error) {
-    console.error('Lỗi khi lấy dữ liệu dashboard:', error);
-    ElMessage.error('Không thể tải dữ liệu dashboard');
+    console.error('Error fetching dashboard stats');
   }
 };
 
 const handleCardClick = (card) => {
-  if (card.route) {
-    router.push(card.route);
-  }
+  if (card.route) router.push(card.route);
 };
 
-onMounted(() => {
-  fetchData();
-});
+onMounted(fetchData);
 </script>
 
 <style scoped>
-.cursor-pointer {
-  cursor: pointer;
+.dashboard-lux {
+  padding: 1.5rem 2rem;
+  background: #fdfdfd;
+  min-height: 100vh;
 }
-.transition-hover {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+.text-main { color: #1a1a1a; }
+.text-accent { color: #28a745; }
+.fw-800 { font-weight: 800; }
+.ls-widest { letter-spacing: 0.2em; }
+.ls-wide { letter-spacing: 0.05em; }
+.ls-tight { letter-spacing: -0.03em; }
+.smaller { font-size: 0.75rem; }
+.x-small { font-size: 0.65rem; }
+
+.status-indicator {
+  width: 10px; height: 10px; border-radius: 50%; display: inline-block;
 }
-.transition-hover:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
+.status-indicator.active { background: #28a745; box-shadow: 0 0 10px rgba(40,167,69,0.4); animation: pulse 2s infinite; }
+
+@keyframes pulse {
+  0% { transform: scale(0.95); opacity: 0.8; }
+  50% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(0.95); opacity: 0.8; }
 }
-.stats-card :deep(.el-card__header) {
-  padding: 1rem 1.25rem;
-  border-bottom: 0px;
+
+.lux-date-pill {
+  display: inline-flex; align-items: center; background: white; padding: 0.6rem 1.25rem;
+  border-radius: 100px; font-weight: 800; font-size: 0.75rem; color: #1a1a1a; border: 1px solid #eee;
 }
-.chart-placeholder {
-  border: 1px dashed #dee2e6;
+
+/* Stats Cards */
+.stats-card-lux {
+  background: white; border-radius: 24px; border: 1px solid rgba(0,0,0,0.04);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.02); transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+  overflow: hidden; position: relative;
 }
+
+.stats-card-lux.clickable { cursor: pointer; }
+
+.stats-card-lux:hover {
+  transform: translateY(-8px); box-shadow: 0 30px 60px rgba(0,0,0,0.06); border-color: rgba(0,0,0,0.1);
+}
+
+.stat-icon-wrap {
+  width: 52px; height: 52px; border-radius: 16px; 
+  display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
+}
+
+.stat-icon-wrap.success { background: rgba(40, 167, 69, 0.1); color: #28a745; }
+.stat-icon-wrap.primary { background: rgba(0, 123, 255, 0.1); color: #007bff; }
+.stat-icon-wrap.warning { background: rgba(255, 171, 0, 0.1); color: #ffab00; }
+.stat-icon-wrap.info { background: rgba(0, 184, 217, 0.1); color: #00b8d9; }
+
+.trend-indicator-lux {
+  font-size: 0.65rem; font-weight: 900; padding: 4px 10px; border-radius: 100px;
+  display: flex; align-items: center; gap: 2px;
+}
+.trend-indicator-lux.up { background: rgba(40, 167, 69, 0.1); color: #28a745; }
+.trend-indicator-lux.down { background: rgba(220, 53, 69, 0.1); color: #dc3545; }
+
+.progress-track { height: 5px; background: #f0f2f5; border-radius: 10px; overflow: hidden; }
+.progress-bar-lux { height: 100%; border-radius: 10px; transition: width 1s cubic-bezier(0.65, 0, 0.35, 1); }
+.progress-bar-lux.success { background: #28a745; }
+.progress-bar-lux.primary { background: #007bff; }
+.progress-bar-lux.warning { background: #ffab00; }
+.progress-bar-lux.info { background: #00b8d9; }
+
+/* Data Cards */
+.lux-data-card {
+  background: white; border-radius: 28px; border: 1px solid rgba(0,0,0,0.04);
+  box-shadow: 0 15px 45px rgba(0,0,0,0.03);
+}
+
+.bg-light-soft { background: #fcfdfe; }
+.chart-visual-lux { min-height: 420px; }
+
+.lux-btn-group { display: flex; background: #f1f3f5; padding: 4px; border-radius: 100px; }
+.lux-pill-btn {
+  border: none; background: transparent; padding: 7px 18px; border-radius: 100px;
+  font-size: 0.65rem; font-weight: 800; letter-spacing: 0.05em; color: #adb5bd; transition: all 0.3s ease;
+}
+.lux-pill-btn.active { background: white; color: #1a1a1a; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+
+/* Recent Transactions */
+.order-item-lux { border-color: rgba(0,0,0,0.03) !important; transition: all 0.3s ease; background: white; }
+.order-item-lux:hover { transform: translateX(5px); border-color: #1a1a1a !important; box-shadow: 0 5px 15px rgba(0,0,0,0.03); }
+
+.order-avatar-lux {
+  width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 1rem; color: white;
+}
+.order-avatar-lux.status-success { background: #28a745; }
+.order-avatar-lux.status-warning { background: #ffab00; }
+.order-avatar-lux.status-info { background: #007bff; }
+.order-avatar-lux.status-danger { background: #dc3545; }
+
+.status-dot-lux {
+  font-size: 0.6rem; font-weight: 800; letter-spacing: 0.05em; padding: 4px 12px; border-radius: 100px; text-transform: uppercase;
+}
+.status-success { background: rgba(40, 167, 69, 0.1); color: #28a745; }
+.status-warning { background: rgba(255, 171, 0, 0.1); color: #ffab00; }
+.status-info { background: rgba(0, 123, 255, 0.1); color: #007bff; }
+.status-danger { background: rgba(220, 53, 69, 0.1); color: #dc3545; }
+
+.td-none { text-decoration: none; }
+.hover-link:hover { opacity: 0.7; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+.animate-fade-in { animation: fadeIn 0.8s cubic-bezier(0.165, 0.84, 0.44, 1); }
 </style>

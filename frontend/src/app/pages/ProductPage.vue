@@ -1,117 +1,161 @@
 <template>
-  <div class="container py-5">
-    <h1 class="mb-4 text-center fw-bold">Sản Phẩm</h1>
+  <div class="product-listing-page bg-white min-vh-100 pb-5">
+    <!-- Premium Hero Header -->
+    <div class="header-luxury-bg mb-5">
+      <div class="container py-5">
+        <nav aria-label="breadcrumb" class="mb-4">
+          <ol class="breadcrumb-minimal">
+            <li><router-link to="/">Trang chủ</router-link></li>
+            <li class="separator">/</li>
+            <li class="active">Bộ sưu tập sản phẩm</li>
+          </ol>
+        </nav>
+        <div class="hero-content">
+          <h1 class="display-4 fw-800 text-main mb-3">Tất Cả Sản Phẩm</h1>
+          <p class="text-muted fs-5 max-w-600">Khám phá những thiết kế mới nhất và tinh tế nhất từ Sunny Collection.</p>
+        </div>
+      </div>
+    </div>
 
-    <div class="row">
-      <!-- Sidebar Filters -->
-      <div class="col-lg-3 mb-4">
-        <div class="filter-sidebar">
-          <!-- Title -->
-          <h5 class="filter-title mb-4">Bộ Lọc</h5>
-          
-          <!-- Categories Filter -->
-          <div class="mb-4">
-            <h6 class="filter-section-title mb-3">Danh Mục</h6>
-            <div v-if="categoriesLoading" class="text-center py-2">
-              <div class="spinner-border spinner-border-sm text-primary" role="status">
-                <span class="visually-hidden">Loading...</span>
+    <div class="container">
+      <div class="row g-4 lg-g-5">
+        <!-- Premium Sidebar Filters -->
+        <div class="col-lg-3">
+          <div class="filter-sidebar-luxury sticky-top" style="top: 100px;">
+            <div class="filter-card glass-effect rounded-4 p-4 p-xl-5">
+              <div class="d-flex align-items-center justify-content-between mb-4">
+                <h5 class="filter-main-title mb-0">BỘ LỌC</h5>
+                <button @click="resetFilters" class="btn-reset-link p-0 border-0 bg-transparent">Thiết lập lại</button>
+              </div>
+              
+              <!-- Categories Filter -->
+              <div class="filter-section mb-5">
+                <h6 class="filter-section-label mb-4">DANH MỤC</h6>
+                <div v-if="categoriesLoading" class="luxury-loader-sm text-center py-3">
+                  <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+                </div>
+                <div v-else class="category-grid">
+                  <div 
+                    v-for="category in categories" 
+                    :key="category.id"
+                    class="category-tick-item mb-3"
+                  >
+                    <label class="tick-container">
+                      <input
+                        type="checkbox"
+                        :value="category.id"
+                        v-model="selectedCategories"
+                        @change="applyFilters"
+                      />
+                      <span class="tick-mark"></span>
+                      <span class="tick-label">{{ category.name }}</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Price Range Filter -->
+              <div class="filter-section">
+                <h6 class="filter-section-label mb-4">MỨC GIÁ</h6>
+                <div class="price-slider-wrapper">
+                  <el-slider
+                    v-model="priceRange"
+                    :min="0"
+                    :max="maxPrice"
+                    :step="50000"
+                    range
+                    @change="onPriceRangeChange"
+                    :format-tooltip="formatPriceTooltip"
+                  />
+                  <div class="d-flex justify-content-between mt-3">
+                    <div class="price-pill">{{ formatPrice(priceRange[0]) }}</div>
+                    <div class="price-pill">{{ formatPrice(priceRange[1]) }}</div>
+                  </div>
+                </div>
               </div>
             </div>
-            <div v-else>
-              <div v-if="categories.length === 0" class="text-muted small">
-                Không có danh mục nào
-              </div>
-              <div v-else class="category-list">
-                <div class="category-item" v-for="category in categories" :key="category.id">
-                  <input
-                    class="category-checkbox"
-                    type="checkbox"
-                    :value="category.id"
-                    :id="`category-${category.id}`"
-                    v-model="selectedCategories"
-                    @change="applyFilters"
-                  />
-                  <label class="category-label" :for="`category-${category.id}`">
-                    {{ category.name }}
-                  </label>
+
+            <!-- Trust Badge Sidebar -->
+            <div class="trust-badge-mini glass-effect rounded-4 p-4 mt-4 d-none d-lg-block">
+              <div class="d-flex align-items-center gap-3">
+                <i class="bi bi-shield-check fs-3 text-accent"></i>
+                <div>
+                  <div class="fw-bold small">Mua sắm an toàn</div>
+                  <div class="text-muted smaller">Bảo mật thanh toán 100%</div>
                 </div>
               </div>
             </div>
           </div>
+        </div>
 
-          <!-- Price Range Filter -->
-          <div class="mb-4">
-            <h6 class="filter-section-title mb-3">Khoảng giá</h6>
-            <div class="mb-3">
-              <el-slider
-                v-model="priceRange"
-                :min="0"
-                :max="maxPrice"
-                :step="10000"
-                range
-                @change="onPriceRangeChange"
-                :format-tooltip="formatPriceTooltip"
-              />
+        <!-- Products Main Area -->
+        <div class="col-lg-9">
+          <!-- Refined Controls -->
+          <div class="listing-controls glass-effect rounded-4 p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="result-info">
+              <span v-if="loading" class="text-muted smaller">Đang tìm kiếm...</span>
+              <span v-else class="text-muted smaller">Tìm thấy <span class="fw-bold text-dark">{{ filteredProducts.length }}</span> thiết kế</span>
             </div>
-            <div class="d-flex justify-content-between align-items-center">
-              <span class="small text-muted">{{ formatPrice(priceRange[0]) }}</span>
-              <span class="small text-muted">{{ formatPrice(priceRange[1]) }}</span>
+            
+            <div class="d-flex align-items-center gap-3">
+              <div class="sort-selector">
+                <select
+                  id="sortSelect"
+                  class="luxury-select"
+                  v-model="sortBy"
+                  @change="applyFilters"
+                >
+                  <option value="">Sắp xếp mặc định</option>
+                  <option value="newest">Thiết kế mới nhất</option>
+                  <option value="price_asc">Giá: Thấp đến Cao</option>
+                  <option value="price_desc">Giá: Cao đến Thấp</option>
+                </select>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
 
-      <!-- Products Area -->
-      <div class="col-lg-9">
-        <!-- Info Bar -->
-        <div class="d-flex justify-content-between align-items-center mb-4">
-          <div>
-            <span class="text-muted">Hiển thị <strong>{{ products.length }}</strong> sản phẩm</span>
+          <!-- Grid States -->
+          <div v-if="loading" class="py-5 text-center">
+            <div class="luxury-loader">
+              <div class="loader-dot"></div><div class="loader-dot"></div><div class="loader-dot"></div>
+            </div>
           </div>
-          <div class="d-flex align-items-center gap-2">
-            <label for="sortSelect" class="small text-muted mb-0">Sắp xếp:</label>
-            <select
-              id="sortSelect"
-              class="form-select form-select-sm"
-              style="width: auto;"
-              v-model="sortBy"
-              @change="applyFilters"
-            >
-              <option value="">Mặc định</option>
-              <option value="newest">Mới nhất</option>
-              <option value="price_asc">Giá tăng dần</option>
-              <option value="price_desc">Giá giảm dần</option>
-            </select>
+
+          <div v-else-if="error" class="error-stage text-center py-5">
+            <div class="error-circle mb-4 mx-auto"><i class="bi bi-cloud-slash"></i></div>
+            <h4 class="fw-bold">Ồ! Có lỗi xảy ra</h4>
+            <p class="text-muted">{{ error }}</p>
+            <button @click="fetchProducts" class="btn-premium-sm px-4">Thử lại ngay</button>
           </div>
-        </div>
 
-        <!-- Loading State -->
-        <div v-if="loading" class="text-center py-5">
-          <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading...</span>
+          <!-- Empty Result -->
+          <div v-else-if="products.length === 0" class="empty-stage text-center py-5">
+            <div class="empty-icon-lux mb-4"><i class="bi bi-search"></i></div>
+            <h4 class="fw-bold">Không tìm thấy sản phẩm</h4>
+            <p class="text-muted">Chúng tôi chưa tìm thấy sản phẩm nào phù hợp với bộ lọc này.</p>
+            <button @click="resetFilters" class="btn-luxury-outline rounded-pill px-4 mt-2">Xóa tất cả bộ lọc</button>
           </div>
-        </div>
 
-        <!-- Error State -->
-        <div v-else-if="error" class="alert alert-danger text-center" role="alert">
-          {{ error }}
-          <div class="mt-2">
-            <button @click="fetchProducts" class="btn btn-outline-danger btn-sm">Thử lại</button>
+          <!-- Refined Grid -->
+          <div v-else class="row g-4 row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-3 animate-grid">
+            <div class="col" v-for="product in paginatedProducts" :key="product.id">
+              <div class="product-card-wrapper">
+                <ProductCard :product="product" />
+              </div>
+            </div>
           </div>
-        </div>
 
-        <!-- Empty State -->
-        <div v-else-if="products.length === 0" class="text-center py-5">
-          <p class="fs-4 text-muted">
-            {{ searchKeyword ? 'Không tìm thấy sản phẩm phù hợp' : 'Không tìm thấy sản phẩm nào.' }}
-          </p>
-          <button @click="resetFilters" class="btn btn-outline-primary btn-sm mt-2">Xóa bộ lọc</button>
-        </div>
-
-        <!-- Products Grid -->
-        <div v-else class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
-          <div class="col" v-for="product in products" :key="product.id">
-            <ProductCard :product="product" />
+          <!-- Pagination -->
+          <div v-if="!loading && filteredProducts.length > pageSize" class="pagination-stack mt-5 d-flex justify-content-center">
+            <el-pagination
+              v-model:current-page="currentPage"
+              :page-size="pageSize"
+              layout="prev, pager, next"
+              :total="filteredProducts.length"
+              @current-change="handlePageChange"
+              background
+              class="luxury-pagination"
+            />
           </div>
         </div>
       </div>
@@ -139,6 +183,23 @@ const priceRange = ref([0, 2000000]);
 const maxPrice = ref(2000000);
 const sortBy = ref('');
 const searchKeyword = ref('');
+
+// Pagination
+const currentPage = ref(1);
+const pageSize = ref(12);
+
+const filteredProducts = computed(() => products.value);
+
+const paginatedProducts = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value;
+  const end = start + pageSize.value;
+  return filteredProducts.value.slice(start, end);
+});
+
+const handlePageChange = (page) => {
+  currentPage.value = page;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
 
 const formatPrice = (price) => {
   if (!price) return '0đ';
@@ -229,6 +290,7 @@ const onPriceRangeChange = () => {
 };
 
 const applyFilters = () => {
+  currentPage.value = 1;
   fetchProducts(false);
 };
 
@@ -283,67 +345,143 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.filter-sidebar {
-  background: white;
-  padding: 0;
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+.product-listing-page {
+  --accent-color: #28a745;
+  --text-main: #1a1a1a;
+  --text-muted: #666666;
+  --bg-soft: #f8f9fa;
+  --glass-bg: rgba(255, 255, 255, 0.9);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.12);
+  --transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+  font-family: 'Plus Jakarta Sans', sans-serif;
 }
 
-.filter-title {
-  font-weight: bold;
-  color: #333;
-  font-size: 1.1rem;
-  margin: 0;
+/* Hero Section */
+.header-luxury-bg {
+  background: linear-gradient(135deg, #fdfdfd 0%, #f5f7f6 100%);
+  border-bottom: 1px solid #eee;
 }
 
-.filter-section-title {
-  font-weight: bold;
-  color: #333;
-  font-size: 0.95rem;
-  margin: 0;
-}
-
-.category-list {
+.breadcrumb-minimal {
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 700;
 }
 
-.category-item {
+.breadcrumb-minimal a {
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color 0.3s;
+}
+
+.breadcrumb-minimal a:hover {
+  color: var(--accent-color);
+}
+
+.breadcrumb-minimal .separator {
+  margin: 0 10px;
+  color: #ddd;
+}
+
+.breadcrumb-minimal .active {
+  color: var(--text-main);
+}
+
+.fw-800 { font-weight: 800; }
+.ls-widest { letter-spacing: 0.2em; }
+.max-w-600 { max-width: 600px; }
+
+/* Sidebar & Cards */
+.glass-effect {
+  background: var(--glass-bg);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-sm);
+}
+
+.filter-main-title {
+  font-weight: 800;
+  font-size: 1rem;
+  letter-spacing: 0.05em;
+  color: var(--text-main);
+}
+
+.btn-reset-link {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent-color);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.filter-section-label {
+  font-weight: 800;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  letter-spacing: 0.15em;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 15px;
+}
+
+/* Custom Checkboxes (Tick Containers) */
+.tick-container {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-}
-
-.category-checkbox {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  cursor: pointer;
-  flex-shrink: 0;
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  border: 1px solid #ccc;
-  border-radius: 3px;
-  background-color: #fff;
   position: relative;
-  transition: all 0.2s ease;
+  padding-left: 30px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  color: var(--text-main);
+  user-select: none;
+  transition: transform 0.2s;
 }
 
-.category-checkbox:hover {
-  border-color: #999;
+.tick-container:hover {
+  transform: translateX(5px);
 }
 
-.category-checkbox:checked {
-  background-color: #333;
-  border-color: #333;
-}
-
-.category-checkbox:checked::after {
-  content: '';
+.tick-container input {
   position: absolute;
+  opacity: 0;
+  cursor: pointer;
+  height: 0;
+  width: 0;
+}
+
+.tick-mark {
+  position: absolute;
+  left: 0;
+  height: 18px;
+  width: 18px;
+  background-color: #fff;
+  border: 1.5px solid #ddd;
+  border-radius: 4px;
+  transition: all 0.3s;
+}
+
+.tick-container:hover input ~ .tick-mark {
+  border-color: var(--accent-color);
+}
+
+.tick-container input:checked ~ .tick-mark {
+  background-color: var(--text-main);
+  border-color: var(--text-main);
+}
+
+.tick-mark:after {
+  content: "";
+  position: absolute;
+  display: none;
   left: 5px;
-  top: 2px;
+  top: 1px;
   width: 5px;
   height: 10px;
   border: solid white;
@@ -351,20 +489,151 @@ onMounted(async () => {
   transform: rotate(45deg);
 }
 
-.category-label {
-  color: #333;
-  font-size: 0.95rem;
+.tick-container input:checked ~ .tick-mark:after {
+  display: block;
+}
+
+.price-pill {
+  background: var(--bg-soft);
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-main);
+  border: 1px solid #eee;
+}
+
+/* Listing Controls */
+.luxury-select {
+  border: none;
+  background: transparent;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--text-main);
   cursor: pointer;
-  margin: 0;
-  user-select: none;
-  flex: 1;
+  padding-right: 15px;
+  outline: none;
 }
 
-.category-label:hover {
-  color: #000;
+.text-small { font-size: 0.85rem; }
+.smaller { font-size: 0.75rem; }
+
+/* Loaders & States */
+.luxury-loader {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
 }
 
-.el-slider {
-  margin: 20px 0;
+.loader-dot {
+  width: 12px;
+  height: 12px;
+  background: var(--text-main);
+  border-radius: 50%;
+  animation: dot-pulse 1.5s infinite ease-in-out;
+}
+
+.loader-dot:nth-child(2) { animation-delay: 0.2s; }
+.loader-dot:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes dot-pulse {
+  0%, 80%, 100% { transform: scale(0); opacity: 0.3; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+.luxury-loader-sm .dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 2px;
+  background: var(--accent-color);
+  border-radius: 50%;
+  animation: dot-pulse 1.2s infinite;
+}
+
+/* Animations */
+.animate-grid {
+  animation: fadeInUp 0.8s ease-out;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.error-circle, .empty-icon-lux {
+  width: 80px;
+  height: 80px;
+  background: var(--bg-soft);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  color: var(--text-muted);
+  margin-bottom: 24px;
+}
+
+.btn-premium-sm {
+  background: var(--text-main);
+  color: white;
+  border: none;
+  border-radius: 100px;
+  padding: 10px 24px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  transition: var(--transition);
+}
+
+.btn-premium-sm:hover {
+  background: #000;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-luxury-outline {
+  border: 1.5px solid var(--text-main);
+  background: transparent;
+  color: var(--text-main);
+  font-weight: 700;
+  font-size: 0.85rem;
+  transition: var(--transition);
+}
+
+.btn-luxury-outline:hover {
+  background: var(--text-main);
+  color: white;
+}
+
+.product-card-wrapper {
+  transition: var(--transition);
+}
+
+.product-card-wrapper:hover {
+  transform: translateY(-5px);
+}
+
+/* Pagination Styling */
+:deep(.luxury-pagination.is-background .el-pager li:not(.is-disabled).is-active) {
+  background-color: var(--text-main) !important;
+  color: white !important;
+}
+
+:deep(.luxury-pagination.is-background .el-pager li:not(.is-disabled):hover) {
+  color: var(--accent-color) !important;
+}
+
+:deep(.luxury-pagination .el-pager li) {
+  border-radius: 8px;
+  font-weight: 700;
+  transition: var(--transition);
+}
+
+/* Slider Overrides */
+:deep(.el-slider__bar) {
+  background-color: var(--text-main);
+}
+:deep(.el-slider__button) {
+  border-color: var(--text-main);
 }
 </style>

@@ -15,7 +15,7 @@ public record UpdateProductRequest(
         String description,
         String shortDescription,
         String brand,
-        String imageUrl,
+        java.util.List<String> imageUrls,
         @PositiveOrZero(message = "Mức tồn kho tối thiểu phải >= 0") Integer minStockLevel,
         @Positive(message = "Khối lượng phải lớn hơn 0") BigDecimal weight,
         String dimensions,
