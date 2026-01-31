@@ -1,13 +1,11 @@
 <template>
-  <div class="luxury-card h-100">
+  <div class="luxury-card h-100" @click="goToDetail">
     <div class="card-image-wrapper">
-      <router-link :to="`/products/${product.slug}`">
-        <img 
-          :src="product.imageUrl || 'https://via.placeholder.com/600x600?text=Sunny+Collection'" 
-          :alt="product.name"
-          class="card-main-img"
-        >
-      </router-link>
+      <img 
+        :src="product.imageUrl || 'https://via.placeholder.com/600x600?text=Sunny+Collection'" 
+        :alt="product.name"
+        class="card-main-img"
+      >
       
       <!-- Premium Badges -->
       <div class="badge-stack" v-if="product.salePrice">
@@ -17,26 +15,18 @@
       <!-- Action Overlay -->
       <div class="image-overlay">
         <button
-          @click.prevent="handleWishlistToggle"
+          @click.stop="handleWishlistToggle"
           class="overlay-btn wishlist-btn"
           :class="{ 'is-active': isWishlisted }"
         >
           <i class="bi" :class="isWishlisted ? 'bi-heart-fill' : 'bi-heart'"></i>
-        </button>
-        <button 
-          @click.prevent="handleQuickView"
-          class="overlay-btn quickview-btn"
-        >
-          <i class="bi bi-eye"></i>
         </button>
       </div>
     </div>
 
     <div class="card-details">
       <div class="brand-name">{{ product.brand || 'Sunny Collection' }}</div>
-      <router-link :to="`/products/${product.slug}`" class="product-link">
-        <h3 class="product-name">{{ product.name }}</h3>
-      </router-link>
+      <h3 class="product-name">{{ product.name }}</h3>
       
       <div class="price-stack">
         <div v-if="product.salePrice" class="price-row">
@@ -49,7 +39,7 @@
       </div>
 
       <button 
-        @click.prevent="handleAddToCart"
+        @click.stop="handleAddToCart"
         class="add-to-cart-minimal"
       >
         <i class="bi bi-cart-plus me-2"></i>THÊM
@@ -81,6 +71,10 @@ const { wishlist, addToWishlist, removeFromWishlist, addToCart } = useStore();
 
 const isWishlisted = computed(() => wishlist.value.some(item => item.id === props.product.id));
 
+const goToDetail = () => {
+  router.push(`/products/${props.product.slug}`);
+};
+
 const handleWishlistToggle = () => {
   if (isWishlisted.value) {
     removeFromWishlist(props.product.id);
@@ -96,7 +90,7 @@ const handleWishlistToggle = () => {
 const handleAddToCart = () => {
   // If product has variants, redirect to detail page instead of simple add
   if (props.product.hasVariants || (props.product.variants && props.product.variants.length > 0)) {
-    router.push(`/products/${props.product.slug}`);
+    goToDetail();
     return;
   }
 
@@ -104,10 +98,6 @@ const handleAddToCart = () => {
   if (success) {
     toast.success('Đã thêm vào giỏ hàng');
   }
-};
-
-const handleQuickView = () => {
-  router.push(`/products/${props.product.slug}`);
 };
 
 const formatPrice = (price) => {
@@ -133,6 +123,7 @@ const calculateDiscount = (originalPrice, salePrice) => {
   flex-direction: column;
   position: relative;
   transition: var(--transition);
+  cursor: pointer;
 }
 
 .card-image-wrapper {
@@ -238,11 +229,6 @@ const calculateDiscount = (originalPrice, salePrice) => {
   margin-bottom: 6px;
 }
 
-.product-link {
-  text-decoration: none;
-  color: inherit;
-}
-
 .product-name {
   font-size: 1rem;
   font-weight: 700;
@@ -251,6 +237,7 @@ const calculateDiscount = (originalPrice, salePrice) => {
   line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   height: 2.8em;

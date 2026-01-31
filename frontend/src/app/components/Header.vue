@@ -68,9 +68,15 @@
               <!-- User Profile -->
               <div v-if="user" class="dropdown">
                 <button class="user-avatar-btn dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                  <div class="avatar-circle">
-                    {{ user.username?.charAt(0).toUpperCase() }}
+                  <div class="avatar-circle" v-if="!user?.avatarUrl">
+                    {{ user.username?.charAt(0).toUpperCase() || user.firstName?.charAt(0).toUpperCase() || 'U' }}
                   </div>
+                  <img 
+                    v-else 
+                    :src="user.avatarUrl" 
+                    :alt="user.username || 'Avatar'"
+                    class="avatar-image"
+                  />
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end luxury-dropdown animate-on-show" aria-labelledby="userDropdown">
                   <li class="px-3 py-2 border-bottom mb-2">
@@ -286,6 +292,20 @@ const handleLogout = async () => {
 
 .user-avatar-btn:hover .avatar-circle {
   transform: rotate(15deg);
+}
+
+.avatar-image {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #1a1a1a;
+  transition: transform 0.3s ease, border-color 0.3s ease;
+}
+
+.user-avatar-btn:hover .avatar-image {
+  transform: scale(1.1);
+  border-color: var(--sunny-primary, #28a745);
 }
 
 .btn-login-lux {
