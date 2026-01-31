@@ -8,10 +8,13 @@ import com.sunny.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Optional;
 
 @Service
@@ -22,7 +25,8 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
 
     public AuthResponse login(AuthRequest request) {
-        Optional<User> userOptional = userRepository.findByUsernameOrEmail(request.getUsername(), request.getUsername());
+        Optional<User> userOptional = userRepository.findByUsernameOrEmail(request.getUsername(),
+                request.getUsername());
 
         if (userOptional.isEmpty()) {
             return AuthResponse.error("Username hoặc Email không tồn tại!");
@@ -32,9 +36,10 @@ public class AuthService {
 
         // Manual password verification for default accounts or BCrypt for others
         boolean passwordMatches;
-        if (user.getUsername().equals("admin") || user.getUsername().equals("customer") || user.getUsername().equals("staff")) {
-            passwordMatches = user.getPassword().equals(request.getPassword()) || 
-                             passwordEncoder.matches(request.getPassword(), user.getPassword());
+        if (user.getUsername().equals("admin") || user.getUsername().equals("customer")
+                || user.getUsername().equals("staff")) {
+            passwordMatches = user.getPassword().equals(request.getPassword()) ||
+                    passwordEncoder.matches(request.getPassword(), user.getPassword());
         } else {
             passwordMatches = passwordEncoder.matches(request.getPassword(), user.getPassword());
         }
@@ -43,8 +48,16 @@ public class AuthService {
             return AuthResponse.error("Mật khẩu không chính xác!");
         }
 
-        // Set authentication in security context
-        Authentication authentication = new UsernamePasswordAuthenticationToken(user.getUsername(), null, null);
+        // Create authorities with ROLE_ prefix (same as CustomUserDetailsService)
+        String authority = "ROLE_" + user.getRole().name();
+        Collection<GrantedAuthority> authorities = Collections.singletonList(
+                new org.springframework.security.core.authority.SimpleGrantedAuthority(authority));
+
+        // Set authentication in security context with authorities
+        Authentication authentication = new UsernamePasswordAuthenticationToken(
+                user.getUsername(),
+                user.getPassword(),
+                authorities);
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
         return AuthResponse.success("Đăng nhập thành công!", user);
@@ -80,18 +93,18 @@ public class AuthService {
         }
 
         User user = null;
-        
+
         // Strategy 1: If OAuth2User, prioritize finding by email from attributes
         if (auth.getPrincipal() instanceof org.springframework.security.oauth2.core.user.OAuth2User) {
-            org.springframework.security.oauth2.core.user.OAuth2User oAuth2User = 
-                (org.springframework.security.oauth2.core.user.OAuth2User) auth.getPrincipal();
+            org.springframework.security.oauth2.core.user.OAuth2User oAuth2User = (org.springframework.security.oauth2.core.user.OAuth2User) auth
+                    .getPrincipal();
             String email = oAuth2User.getAttribute("email");
             System.out.println("GetCurrentUser (OAuth) - Email: " + email);
             if (email != null) {
                 user = userRepository.findByEmail(email).orElse(null);
             }
         }
-        
+
         // Strategy 2: Use identifier lookup
         if (user == null) {
             String identifier = auth.getName();
@@ -105,7 +118,8 @@ public class AuthService {
         if (user != null) {
             // Force re-fetch from DB to ensure we have latest data
             user = userRepository.findById(user.getId()).orElse(user);
-            System.out.println("User found: " + user.getEmail() + ", Password present: " + (user.getPassword() != null && !user.getPassword().isEmpty()));
+            System.out.println("User found: " + user.getEmail() + ", Password present: "
+                    + (user.getPassword() != null && !user.getPassword().isEmpty()));
             return AuthResponse.success("Lấy thông tin thành công!", user);
         }
 
@@ -120,16 +134,16 @@ public class AuthService {
         }
 
         User user = null;
-        
+
         if (auth.getPrincipal() instanceof org.springframework.security.oauth2.core.user.OAuth2User) {
-            org.springframework.security.oauth2.core.user.OAuth2User oAuth2User = 
-                (org.springframework.security.oauth2.core.user.OAuth2User) auth.getPrincipal();
+            org.springframework.security.oauth2.core.user.OAuth2User oAuth2User = (org.springframework.security.oauth2.core.user.OAuth2User) auth
+                    .getPrincipal();
             String email = oAuth2User.getAttribute("email");
             if (email != null) {
                 user = userRepository.findByEmail(email).orElse(null);
             }
         }
-        
+
         if (user == null) {
             String identifier = auth.getName();
             user = userRepository.findByUsername(identifier)

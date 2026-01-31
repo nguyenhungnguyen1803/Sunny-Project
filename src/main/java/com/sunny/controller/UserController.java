@@ -68,8 +68,19 @@ public class UserController {
             return ResponseEntity.status(404).body(AuthResponse.error("Không tìm thấy người dùng!"));
         }
 
-        // Parse fullName into firstName and lastName
-        if (request.getFullName() != null && !request.getFullName().trim().isEmpty()) {
+        // Update firstName and lastName
+        if (request.getFirstName() != null && !request.getFirstName().trim().isEmpty()) {
+            user.setFirstName(request.getFirstName().trim());
+        }
+        
+        if (request.getLastName() != null && !request.getLastName().trim().isEmpty()) {
+            user.setLastName(request.getLastName().trim());
+        }
+
+        // Fallback: Parse fullName into firstName and lastName if individual fields not provided
+        if ((request.getFirstName() == null || request.getFirstName().trim().isEmpty()) &&
+            (request.getLastName() == null || request.getLastName().trim().isEmpty()) &&
+            request.getFullName() != null && !request.getFullName().trim().isEmpty()) {
             String[] nameParts = request.getFullName().trim().split("\\s+", 2);
             user.setFirstName(nameParts[0]);
             if (nameParts.length > 1) {
@@ -77,6 +88,37 @@ public class UserController {
             } else {
                 user.setLastName("");
             }
+        }
+
+        // Update email with validation
+        if (request.getEmail() != null && !request.getEmail().trim().isEmpty()) {
+            String newEmail = request.getEmail().trim().toLowerCase();
+            
+            // Check if email is different from current
+            if (!newEmail.equals(user.getEmail())) {
+                // Prevent Google OAuth users from changing email
+                if (user.getProvider() == User.AuthProvider.GOOGLE) {
+                    return ResponseEntity.badRequest()
+                        .body(AuthResponse.error("Tài khoản Google không thể thay đổi email!"));
+                }
+                
+                // Check if email already exists
+                if (userRepository.findByEmail(newEmail).isPresent()) {
+                    return ResponseEntity.badRequest()
+                        .body(AuthResponse.error("Email đã được sử dụng bởi tài khoản khác!"));
+                }
+                user.setEmail(newEmail);
+            }
+        }
+
+        // Update phone
+        if (request.getPhone() != null) {
+            user.setPhone(request.getPhone().trim().isEmpty() ? null : request.getPhone().trim());
+        }
+
+        // Update avatar (support both base64 and URL)
+        if (request.getAvatarUrl() != null && !request.getAvatarUrl().trim().isEmpty()) {
+            user.setAvatarUrl(request.getAvatarUrl().trim());
         }
 
         userRepository.save(user);

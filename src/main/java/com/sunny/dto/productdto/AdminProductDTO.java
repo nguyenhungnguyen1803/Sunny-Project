@@ -1,0 +1,27 @@
+package com.sunny.dto.productdto;
+
+import java.math.BigDecimal;
+
+public record AdminProductDTO(
+        Long id,
+        String name,
+        String slug,
+        String sku,
+        BigDecimal price,
+        BigDecimal salePrice,
+        Integer stockQuantity,
+        String imageUrl,
+        String status, // "In Stock" or "Out of Stock"
+        Boolean isActive,
+        Long categoryId,
+        String categoryName,
+        String description,
+        String shortDescription,
+        String brand,
+        Integer minStockLevel,
+        BigDecimal weight,
+        String dimensions,
+        java.util.List<ProductVariantDTO> variants,
+        Boolean isFeatured,
+        Boolean isNew) {
+}
