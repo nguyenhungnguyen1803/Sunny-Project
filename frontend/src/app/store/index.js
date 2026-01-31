@@ -1,61 +1,75 @@
-import { reactive, computed } from 'vue';
+import { ref, computed, readonly } from 'vue';
 import router from '../router/index';
 import Swal from 'sweetalert2';
 import { authService } from '../../services/authService';
+import cartService from '../../services/cartService';
+
+// State as refs to ensure better reactivity and simpler replacement
+const _cart = ref([]);
+const _user = ref(JSON.parse(localStorage.getItem('user') || 'null'));
 
 // Get wishlist key for current user
 const getWishlistKey = () => {
-    const user = JSON.parse(localStorage.getItem('user') || 'null');
-    return user ? `wishlist_user_${user.id}` : 'wishlist_guest';
+    return _user.value ? `wishlist_user_${_user.value.id}` : 'wishlist_guest';
 };
 
-// Load wishlist from localStorage for specific user
+// Load wishlist from localStorage
 const loadWishlistFromStorage = () => {
     try {
         const key = getWishlistKey();
         const savedWishlist = localStorage.getItem(key);
         return savedWishlist ? JSON.parse(savedWishlist) : [];
     } catch (error) {
-        console.error('Error loading wishlist from localStorage:', error);
+        console.error('Error loading wishlist:', error);
         return [];
     }
 };
 
-// Save wishlist to localStorage for specific user
+const _wishlist = ref(loadWishlistFromStorage());
+
+// Save wishlist to localStorage
 const saveWishlistToStorage = (wishlist) => {
     try {
         const key = getWishlistKey();
         localStorage.setItem(key, JSON.stringify(wishlist));
     } catch (error) {
-        console.error('Error saving wishlist to localStorage:', error);
+        console.error('Error saving wishlist:', error);
     }
 };
 
-// Load user from localStorage on app start
-const loadUserFromStorage = () => {
+// Computed properties (singletons)
+const cart = computed(() => _cart.value);
+const wishlist = computed(() => _wishlist.value);
+const user = computed(() => _user.value);
+const cartCount = computed(() => _cart.value.reduce((sum, item) => sum + item.quantity, 0));
+const wishlistCount = computed(() => _wishlist.value.length);
+
+const loadCart = async () => {
+    if (!_user.value) {
+        _cart.value = [];
+        return;
+    }
     try {
-        const savedUser = localStorage.getItem('user');
-        return savedUser ? JSON.parse(savedUser) : null;
+        const response = await cartService.getCart();
+        if (response.data.success) {
+            _cart.value = response.data.cart || [];
+        }
     } catch (error) {
-        console.error('Error loading user from localStorage:', error);
-        return null;
+        console.error('Error loading cart:', error);
     }
 };
-
-const state = reactive({
-    cart: [],
-    wishlist: loadWishlistFromStorage(),
-    user: loadUserFromStorage() // Auto-load user on app start
-});
 
 const checkAuth = () => {
-    if (!state.user) {
+    if (!_user.value) {
         Swal.fire({
             title: 'Chưa đăng nhập!',
             text: 'Bạn cần đăng nhập để thực hiện hành động này.',
             icon: 'warning',
-            confirmButtonColor: '#8B4513',
-            confirmButtonText: 'Đăng nhập ngay'
+            showCancelButton: true,
+            confirmButtonColor: '#d4af37',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Đăng nhập ngay',
+            cancelButtonText: 'Hủy'
         }).then((result) => {
             if (result.isConfirmed) {
                 router.push('/login');
@@ -66,81 +80,141 @@ const checkAuth = () => {
     return true;
 };
 
-const addToCart = (product, quantity = 1, size = null, color = null) => {
+const addToCart = async (product, quantity = 1, size = null, color = null) => {
     if (!checkAuth()) return false;
 
-    const existingItem = state.cart.find(item =>
-        item.id === product.id &&
-        item.selectedSize === size &&
-        item.selectedColor === color
-    );
+    try {
+        if ((product.hasVariants || (product.variants && product.variants.length > 0)) && (!size || !color)) {
+            Swal.fire({
+                title: 'Thiếu thông tin!',
+                text: 'Vui lòng chọn màu sắc và kích thước.',
+                icon: 'info',
+                confirmButtonColor: '#d4af37'
+            });
+            return false;
+        }
 
-    if (existingItem) {
-        existingItem.quantity += quantity;
-    } else {
-        state.cart.push({
-            ...product,
-            quantity,
-            selectedSize: size,
-            selectedColor: color
+        const variantId = product.variants?.find(v => v.size === size && v.color === color)?.id || product.variant?.id;
+
+        const response = await cartService.addToCart(product.id, variantId, quantity);
+        if (response.data.success) {
+            await loadCart();
+            return true;
+        }
+    } catch (error) {
+        Swal.fire({
+            title: 'Lỗi!',
+            text: error.response?.data?.message || 'Không thể thêm vào giỏ hàng.',
+            icon: 'error',
+            confirmButtonColor: '#d4af37'
         });
+        return false;
     }
-    console.log('Cart updated:', state.cart);
-    return true;
+    return false;
 };
 
-const removeFromCart = (productId) => {
-    const index = state.cart.findIndex(item => item.id === productId);
-    if (index > -1) {
-        state.cart.splice(index, 1);
+const removeFromCart = async (cartItemId) => {
+    try {
+        const response = await cartService.removeFromCart(cartItemId);
+        if (response.data.success) {
+            await loadCart();
+            return true;
+        }
+    } catch (error) {
+        console.error('Error removing from cart:', error);
     }
+    return false;
+};
+
+const updateQuantity = async (cartItemId, quantity) => {
+    try {
+        const response = await cartService.updateQuantity(cartItemId, quantity);
+        if (response.data.success) {
+            await loadCart();
+            return true;
+        }
+    } catch (error) {
+        Swal.fire({
+            title: 'Hết hàng!',
+            text: error.response?.data?.message || 'Không thể cập nhật số lượng.',
+            icon: 'warning',
+            confirmButtonColor: '#d4af37'
+        });
+        return false;
+    }
+    return false;
+};
+
+const clearCart = async () => {
+    try {
+        const response = await cartService.clearCart();
+        if (response.data.success) {
+            _cart.value = [];
+            return true;
+        }
+    } catch (error) {
+        console.error('Error clearing cart:', error);
+    }
+    return false;
 };
 
 const addToWishlist = (product) => {
     if (!checkAuth()) return false;
 
-    if (!state.wishlist.some(item => item.id === product.id)) {
-        state.wishlist.push(product);
-        saveWishlistToStorage(state.wishlist);
-        console.log('Added to wishlist:', product);
+    if (!_wishlist.value.some(item => item.id === product.id)) {
+        _wishlist.value.push(product);
+        saveWishlistToStorage(_wishlist.value);
     }
     return true;
 };
 
 const removeFromWishlist = (productId) => {
-    const index = state.wishlist.findIndex(item => item.id === productId);
+    const index = _wishlist.value.findIndex(item => item.id === productId);
     if (index > -1) {
-        state.wishlist.splice(index, 1);
-        saveWishlistToStorage(state.wishlist);
+        _wishlist.value.splice(index, 1);
+        saveWishlistToStorage(_wishlist.value);
     }
 };
 
 const setUser = (userData) => {
-    state.user = userData;
-    // Load wishlist for this user when they log in
-    state.wishlist = loadWishlistFromStorage();
+    _user.value = userData;
+    _wishlist.value = loadWishlistFromStorage();
+    if (userData) {
+        loadCart();
+    } else {
+        _cart.value = [];
+    }
 };
 
 const logout = async () => {
     try {
         await authService.logout();
     } finally {
-        state.user = null;
-        state.cart = [];
-        state.wishlist = [];
+        _user.value = null;
+        _cart.value = [];
+        _wishlist.value = [];
         localStorage.removeItem('user');
-        // Keep wishlist in localStorage for when user logs back in
         router.push('/login');
     }
 };
 
+// Initial load
+if (_user.value) {
+    loadCart();
+}
+
 const useStore = () => {
     return {
-        cart: computed(() => state.cart),
-        wishlist: computed(() => state.wishlist),
-        user: computed(() => state.user),
+        cart,
+        wishlist,
+        user,
+        cartCount,
+        wishlistCount,
         addToCart,
         removeFromCart,
+        updateQuantity,
+        loadCart,
+        clearCart,
         addToWishlist,
         removeFromWishlist,
         setUser,
@@ -149,3 +223,4 @@ const useStore = () => {
 };
 
 export default useStore;
+

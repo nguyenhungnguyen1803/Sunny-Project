@@ -533,34 +533,19 @@ const validateSelection = () => {
   return true;
 };
 
-const handleAddToCart = () => {
+const handleAddToCart = async () => {
   if (!validateSelection()) return;
 
-  const productToAdd = {
-    ...product.value,
-    selectedSize: selectedSize.value,
-    selectedColor: selectedColor.value,
-    variant: currentVariant.value
-  };
-
-  const success = addToCart(productToAdd, quantity.value, selectedSize.value, selectedColor.value);
+  const success = await addToCart(product.value, quantity.value, selectedSize.value, selectedColor.value);
   if (success) {
     toast.success('Đã thêm vào giỏ hàng');
   }
 };
 
-const handleBuyNow = () => {
+const handleBuyNow = async () => {
   if (!validateSelection()) return;
   
-  // Add to cart first
-  const productToAdd = {
-    ...product.value,
-    selectedSize: selectedSize.value,
-    selectedColor: selectedColor.value,
-    variant: currentVariant.value
-  };
-  
-  const success = addToCart(productToAdd, quantity.value, selectedSize.value, selectedColor.value);
+  const success = await addToCart(product.value, quantity.value, selectedSize.value, selectedColor.value);
   if (success) {
     router.push('/cart');
   }
