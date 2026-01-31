@@ -1,47 +1,56 @@
 <template>
-  <div class="admin-products">
-    <!-- Page Header Card -->
-    <div class="card border-0 shadow-sm mb-4">
-      <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-          <div>
-            <h2 class="mb-1 fw-bold text-dark">
-              <i class="bi bi-box-seam me-2 text-primary"></i>
-              Quản lý sản phẩm
-            </h2>
-            <p class="text-muted mb-0 small">Quản lý và theo dõi tất cả sản phẩm trong hệ thống</p>
+  <div class="admin-products-lux animate-fade-in">
+    <!-- Page Header Cluster -->
+    <div class="header-cluster-lux mb-5">
+      <div class="d-flex justify-content-between align-items-end flex-wrap gap-4">
+        <div class="header-titles">
+          <div class="d-flex align-items-center gap-3 mb-2">
+            <div class="title-icon-lux bg-accent-soft">
+              <i class="bi bi-box-seam text-accent"></i>
+            </div>
+            <h2 class="fw-800 text-main mb-0 ls-tight">Kho Sản Phẩm</h2>
           </div>
-          <el-button type="primary" @click="openAddDialog" size="large" class="rounded-pill px-4 add-product-btn">
-            <i class="bi bi-plus-circle-fill me-2"></i>
-            Thêm sản phẩm mới
+          <p class="text-muted smaller ls-wide text-uppercase mb-0">Quản Lý & Theo Dõi Tồn Kho Hệ Thống</p>
+        </div>
+        
+        <div class="header-actions">
+          <el-button type="primary" @click="openAddDialog" class="lux-action-btn pulse">
+            <i class="bi bi-plus-lg me-2"></i>
+            THÊM SẢN PHẨM MỚI
           </el-button>
         </div>
       </div>
     </div>
 
-    <!-- Search and Filter Card -->
-    <div class="card border-0 shadow-sm mb-4">
-      <div class="card-body">
-        <div class="row g-3 align-items-end">
-          <div class="col-md-6 col-lg-4">
-            <label class="form-label fw-semibold text-dark mb-2">
-              <i class="bi bi-search me-2"></i>Tìm kiếm sản phẩm
-            </label>
-            <el-input
-              v-model="searchQuery"
-              placeholder="Nhập tên, SKU hoặc mô tả..."
-              :prefix-icon="Search"
-              clearable
-              size="large"
-              class="rounded-pill"
-              @input="handleSearch"
-            />
+    <!-- Search & Filter Area -->
+    <div class="filter-cluster-lux mb-4">
+      <div class="lux-data-card p-4">
+        <div class="row g-4 align-items-center">
+          <div class="col-md-5">
+            <div class="search-input-lux">
+              <i class="bi bi-search search-icon"></i>
+              <input 
+                v-model="searchQuery" 
+                type="text" 
+                placeholder="Tìm sản phẩm theo tên, SKU..." 
+                @input="handleSearch"
+                class="lux-input-field"
+              >
+            </div>
           </div>
-          <div class="col-md-6 col-lg-4">
-            <div class="d-flex align-items-center h-100">
-              <div class="badge bg-light text-dark px-3 py-2 rounded-pill">
-                <i class="bi bi-list-ul me-2"></i>
-                Tổng số: <strong>{{ products.length }}</strong> sản phẩm
+          <div class="col-md-7">
+            <div class="filter-pills d-flex gap-3 justify-content-md-end">
+              <div class="stat-pill-lux info">
+                <span class="label">TỔNG CỘNG</span>
+                <span class="value">{{ products.length }}</span>
+              </div>
+              <div class="stat-pill-lux success">
+                <span class="label">SẴN SÀNG</span>
+                <span class="value">{{ products.filter(p => p.stockQuantity > 0).length }}</span>
+              </div>
+              <div class="stat-pill-lux danger">
+                <span class="label">HẾT HÀNG</span>
+                <span class="value">{{ products.filter(p => !p.stockQuantity).length }}</span>
               </div>
             </div>
           </div>
@@ -49,106 +58,84 @@
       </div>
     </div>
 
-    <!-- Products Table Card -->
-    <div class="card border-0 shadow-sm">
-      <div class="card-header bg-white border-bottom py-3">
-        <h5 class="mb-0 fw-bold text-dark">
-          <i class="bi bi-table me-2"></i>
-          Danh sách sản phẩm
-        </h5>
-      </div>
-      <div class="card-body p-0">
+    <!-- Main Table Section -->
+    <div class="table-container-lux">
+      <div class="lux-data-card overflow-hidden">
         <el-table
           :data="products"
           v-loading="loading"
-          stripe
           style="width: 100%"
           :empty-text="'Không tìm thấy sản phẩm nào'"
-          class="products-table"
+          class="lux-premium-table"
         >
-          <el-table-column label="HÌNH ẢNH" width="100" align="center">
+          <el-table-column label="THÔNG TIN CHI TIẾT" min-width="350">
             <template #default="scope">
-              <div class="product-image-wrapper">
-                <el-avatar
-                  :size="70"
-                  shape="square"
-                  :src="scope.row.imageUrl"
-                  :icon="Picture"
-                  class="border shadow-sm"
-                />
-              </div>
-            </template>
-          </el-table-column>
-
-          <el-table-column label="TÊN SẢN PHẨM" min-width="250">
-            <template #default="scope">
-              <div class="product-info">
-                <div class="fw-bold text-dark mb-1">{{ scope.row.name }}</div>
-                <div class="text-secondary small">
-                  <i class="bi bi-upc-scan me-1"></i>
-                  SKU: <span class="fw-semibold">{{ scope.row.sku }}</span>
+              <div class="product-cell-lux d-flex align-items-center gap-4 py-2">
+                <div class="product-img-wrap-lux">
+                  <img :src="scope.row.imageUrl || '/placeholder.png'" class="product-img" alt="product" />
+                  <div class="img-overlay"></div>
+                </div>
+                <div class="product-meta-lux">
+                  <span class="sku-tag-lux mb-1">{{ scope.row.sku }}</span>
+                  <h6 class="fw-800 text-main mb-1">{{ scope.row.name }}</h6>
+                  <span class="text-muted x-small ls-wide text-uppercase">{{ scope.row.brand || 'No Brand' }}</span>
                 </div>
               </div>
             </template>
           </el-table-column>
 
-          <el-table-column label="GIÁ" width="150" align="right">
+          <el-table-column label="PHÂN LOẠI" width="180">
             <template #default="scope">
-              <div class="price-info">
-                <div class="fw-bold text-dark fs-6">
-                  {{ formatPrice(scope.row.price) }}
-                </div>
-                <div v-if="scope.row.salePrice" class="text-danger small mt-1">
-                  <i class="bi bi-tag-fill me-1"></i>
-                  Giảm: {{ formatPrice(scope.row.salePrice) }}
-                </div>
-              </div>
-            </template>
-          </el-table-column>
-
-          <el-table-column label="TỒN KHO" width="120" align="center">
-            <template #default="scope">
-              <span class="badge bg-info-subtle text-info-emphasis px-3 py-2 rounded-pill fw-semibold">
-                <i class="bi bi-box-seam me-1"></i>
-                {{ scope.row.stockQuantity || 0 }}
+              <span class="category-tag-lux">
+                {{ getCategoryName(scope.row.categoryId) }}
               </span>
             </template>
           </el-table-column>
 
-          <el-table-column label="TRẠNG THÁI" width="160" align="center">
+          <el-table-column label="GIÁ NIÊM YẾT" width="180" align="right">
             <template #default="scope">
-              <el-tag
-                :type="getProductStatus(scope.row).type"
-                effect="dark"
-                class="rounded-pill px-3"
-              >
-                <i :class="getProductStatus(scope.row).icon + ' me-1'"></i>
-                {{ getProductStatus(scope.row).text }}
-              </el-tag>
+              <div class="price-cell-lux text-end">
+                <div class="fw-800 text-main">{{ formatPrice(scope.row.price) }}</div>
+                <div v-if="scope.row.salePrice" class="sale-indicator text-accent x-small fw-bold">
+                  SALE: {{ formatPrice(scope.row.salePrice) }}
+                </div>
+              </div>
             </template>
           </el-table-column>
 
-          <el-table-column label="THAO TÁC" width="130" align="center" fixed="right">
+          <el-table-column label="TỒN KHO" width="150" align="center">
+            <template #default="scope">
+              <div class="stock-cell-lux">
+                <span class="fw-800 text-main d-block">{{ scope.row.stockQuantity || 0 }}</span>
+                <div class="stock-progress-lux">
+                  <div class="progress-bar" :style="{ width: Math.min(scope.row.stockQuantity, 100) + '%', background: scope.row.stockQuantity < 10 ? '#ff4d4f' : '#28a745' }"></div>
+                </div>
+              </div>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="TRẠNG THÁI" width="180" align="center">
+            <template #default="scope">
+              <span class="lux-status-badge" :class="getProductStatus(scope.row).type">
+                <i :class="getProductStatus(scope.row).icon"></i>
+                {{ getProductStatus(scope.row).text }}
+              </span>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="HÀNH ĐỘNG" width="140" align="center" fixed="right">
             <template #default="scope">
               <div class="d-flex gap-2 justify-content-center">
-                <el-button
-                  type="primary"
-                  :icon="Edit"
-                  circle
-                  size="small"
-                  @click="openEditDialog(scope.row)"
-                  title="Chỉnh sửa"
-                  class="action-btn"
-                />
-                <el-button
-                  type="danger"
-                  :icon="Delete"
-                  circle
-                  size="small"
-                  @click="handleDelete(scope.row)"
-                  title="Xóa"
-                  class="action-btn"
-                />
+                <el-tooltip content="Chỉnh sửa" placement="top" effect="dark">
+                  <button class="lux-icon-btn primary" @click="openEditDialog(scope.row)">
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+                </el-tooltip>
+                <el-tooltip content="Xóa" placement="top" effect="dark">
+                  <button class="lux-icon-btn danger" @click="handleDelete(scope.row)">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                </el-tooltip>
               </div>
             </template>
           </el-table-column>
@@ -159,378 +146,193 @@
     <!-- Add/Edit Product Dialog -->
     <el-dialog
       v-model="dialogVisible"
-      :title="isEditMode ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm mới'"
-      width="800px"
-      :close-on-click-modal="false"
-      class="product-dialog"
+      :title="isEditMode ? 'CẬP NHẬT SẢN PHẨM' : 'TẠO SẢN PHẨM MỚI'"
+      width="1000px"
+      class="lux-premium-dialog"
+      :show-close="true"
+      destroy-on-close
     >
-      <div class="dialog-header-icon mb-3 text-center">
-        <div class="icon-wrapper bg-primary bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width: 60px; height: 60px;">
-          <i :class="isEditMode ? 'bi bi-pencil-square text-primary' : 'bi bi-plus-circle text-primary'" style="font-size: 28px;"></i>
-        </div>
+      <div class="dialog-scroll-area p-2">
+        <el-form
+          :model="productForm"
+          :rules="formRules"
+          ref="productFormRef"
+          label-position="top"
+          class="lux-form-grid"
+        >
+          <div class="row g-4">
+            <!-- Left Panel: Content -->
+            <div class="col-lg-8">
+              <div class="form-section-lux mb-4">
+                <div class="section-header-lux mb-3">
+                  <h6 class="fw-800 text-main mb-1">THÔNG TIN CƠ BẢN</h6>
+                  <p class="text-muted x-small ls-wide">Tên sản phẩm, mã định danh và mô tả</p>
+                </div>
+                
+                <el-form-item label="Tên sản phẩm" prop="name" class="lux-form-item">
+                  <el-input v-model="productForm.name" placeholder="Ví dụ: Luxury Silk Shirt v2..." />
+                </el-form-item>
+
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <el-form-item label="Mã SKU" prop="sku" class="lux-form-item">
+                      <el-input v-model="productForm.sku" placeholder="SUNNY-XXX-XX" />
+                    </el-form-item>
+                  </div>
+                  <div class="col-md-6">
+                    <el-form-item label="Danh mục" prop="categoryId" class="lux-form-item">
+                      <el-select v-model="productForm.categoryId" style="width: 100%">
+                        <el-option
+                          v-for="cat in categories"
+                          :key="cat.id"
+                          :label="cat.name"
+                          :value="cat.id"
+                        />
+                      </el-select>
+                    </el-form-item>
+                  </div>
+                </div>
+
+                <el-form-item label="Mô tả chi tiết" class="lux-form-item">
+                  <el-input
+                    v-model="productForm.description"
+                    type="textarea"
+                    rows="6"
+                    placeholder="Viết mô tả cuốn hút cho sản phẩm này..."
+                  />
+                </el-form-item>
+              </div>
+
+              <div class="form-section-lux mb-4">
+                <div class="section-header-lux mb-3">
+                  <h6 class="fw-800 text-main mb-1">GIÁ & TỒN KHO</h6>
+                  <p class="text-muted x-small ls-wide">Thiết lập tài chính cho sản phẩm</p>
+                </div>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <el-form-item label="Giá Niêm Yết" prop="price" class="lux-form-item">
+                      <el-input-number v-model="productForm.price" :min="0" style="width: 100%" :controls="false" />
+                    </el-form-item>
+                  </div>
+                  <div class="col-md-6">
+                    <el-form-item label="Giá Sale (Tùy chọn)" class="lux-form-item">
+                      <el-input-number v-model="productForm.salePrice" :min="0" style="width: 100%" :controls="false" />
+                    </el-form-item>
+                  </div>
+                  <div class="col-md-6">
+                    <el-form-item label="Số Lượng Hiện Có" prop="stockQuantity" class="lux-form-item">
+                      <el-input-number v-model="productForm.stockQuantity" :min="0" style="width: 100%" />
+                    </el-form-item>
+                  </div>
+                  <div class="col-md-6">
+                    <el-form-item label="Mức Cảnh Báo" class="lux-form-item">
+                      <el-input-number v-model="productForm.minStockLevel" :min="0" style="width: 100%" />
+                    </el-form-item>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-section-lux mb-4">
+                <div class="section-header-lux mb-3">
+                  <h6 class="fw-800 text-main mb-1">THUỘC TÍNH SẢN PHẨM</h6>
+                  <p class="text-muted x-small ls-wide">Kích thước, Màu sắc & Chất liệu</p>
+                </div>
+                
+                <div class="row g-3">
+                  <div class="col-12">
+                    <label class="x-small fw-bold ls-wide text-uppercase mb-2 d-block">Kích thước</label>
+                    <el-checkbox-group v-model="selectedAttributes.size" class="lux-check-group">
+                      <el-checkbox-button v-for="s in attributeOptions.size" :key="s" :label="s">{{s}}</el-checkbox-button>
+                    </el-checkbox-group>
+                  </div>
+                  <div class="col-12">
+                    <label class="x-small fw-bold ls-wide text-uppercase mb-2 d-block">Màu sắc</label>
+                    <el-checkbox-group v-model="selectedAttributes.color" class="lux-check-group">
+                      <el-checkbox-button v-for="c in attributeOptions.color" :key="c" :label="c">{{c}}</el-checkbox-button>
+                    </el-checkbox-group>
+                  </div>
+                </div>
+                
+                <el-button @click="generateVariants" class="mt-3 w-100 lux-outline-btn">TẠO BIẾN THỂ TỰ ĐỘNG</el-button>
+
+                <div v-if="productForm.variants.length > 0" class="mt-4">
+                  <el-table :data="productForm.variants" size="small" border class="lux-variant-table">
+                    <el-table-column prop="name" label="Biến thể" />
+                    <el-table-column label="Giá" width="120">
+                      <template #default="s">
+                        <el-input-number v-model="s.row.price" :controls="false" size="small" />
+                      </template>
+                    </el-table-column>
+                    <el-table-column label="Kho" width="100">
+                      <template #default="s">
+                        <el-input-number v-model="s.row.stockQuantity" :controls="false" size="small" />
+                      </template>
+                    </el-table-column>
+                    <el-table-column width="50">
+                      <template #default="s">
+                        <i class="bi bi-trash text-danger pointer" @click="removeVariant(s.$index)"></i>
+                      </template>
+                    </el-table-column>
+                  </el-table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Panel: Visuals & Tags -->
+            <div class="col-lg-4">
+              <div class="form-section-lux mb-4">
+                <div class="section-header-lux mb-3">
+                  <h6 class="fw-800 text-main mb-1">HÌNH ẢNH HIỂN THỊ</h6>
+                  <p class="text-muted x-small ls-wide">URL hình ảnh sản phẩm</p>
+                </div>
+                
+                <div class="main-img-preview-lux mb-3">
+                  <img :src="productForm.imageUrls[0] || '/placeholder.png'" class="preview-img" alt="preview" />
+                  <div class="preview-badge">PRIMARY</div>
+                </div>
+
+                <div v-for="(url, index) in productForm.imageUrls" :key="index" class="mb-2">
+                  <div class="d-flex gap-2">
+                    <el-input v-model="productForm.imageUrls[index]" size="small" placeholder="URL hình ảnh..." />
+                    <button v-if="productForm.imageUrls.length > 1" class="lux-icon-btn danger x-small-btn" @click="removeImageUrl(index)">
+                      <i class="bi bi-x-lg"></i>
+                    </button>
+                  </div>
+                </div>
+                <el-button link type="primary" size="small" class="mt-2 fw-bold ls-wide" @click="addImageUrl">+ THÊM HÌNH ẢNH</el-button>
+              </div>
+
+              <div class="form-section-lux">
+                <div class="section-header-lux mb-3">
+                  <h6 class="fw-800 text-main mb-1">TRẠNG THÁI & HIỂN THỊ</h6>
+                </div>
+                <div class="lux-switch-group">
+                  <div class="switch-item-lux d-flex justify-content-between align-items-center mb-3">
+                    <span class="x-small fw-bold ls-wide text-uppercase">Hoạt Động</span>
+                    <el-switch v-model="productForm.isActive" active-color="#28a745" />
+                  </div>
+                  <div class="switch-item-lux d-flex justify-content-between align-items-center mb-3">
+                    <span class="x-small fw-bold ls-wide text-uppercase">Nổi Bật</span>
+                    <el-switch v-model="productForm.isFeatured" />
+                  </div>
+                  <div class="switch-item-lux d-flex justify-content-between align-items-center">
+                    <span class="x-small fw-bold ls-wide text-uppercase">Mới Nhất</span>
+                    <el-switch v-model="productForm.isNew" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </el-form>
       </div>
-      <el-form
-        :model="productForm"
-        :rules="formRules"
-        ref="productFormRef"
-        label-width="160px"
-        label-position="left"
-        class="product-form"
-      >
-        <!-- Basic Information Section -->
-        <div class="form-section mb-4">
-          <h6 class="section-title text-primary fw-bold mb-3">
-            <i class="bi bi-info-circle me-2"></i>
-            Thông tin cơ bản
-          </h6>
-          <div class="row g-3">
-            <div class="col-12">
-              <el-form-item label="Tên sản phẩm" prop="name">
-                <el-input 
-                  v-model="productForm.name" 
-                  placeholder="Nhập tên sản phẩm"
-                  size="large"
-                  clearable
-                />
-              </el-form-item>
-            </div>
-            <div class="col-md-6">
-              <el-form-item label="SKU" prop="sku">
-                <el-input 
-                  v-model="productForm.sku" 
-                  placeholder="Nhập mã SKU"
-                  size="large"
-                  clearable
-                />
-              </el-form-item>
-            </div>
-            <div class="col-md-6">
-              <el-form-item label="Danh mục" prop="categoryId">
-                <el-select
-                  v-model="productForm.categoryId"
-                  placeholder="Chọn danh mục"
-                  style="width: 100%"
-                  filterable
-                  size="large"
-                >
-                  <el-option
-                    v-for="category in categories"
-                    :key="category.id"
-                    :label="category.name"
-                    :value="category.id"
-                  />
-                </el-select>
-              </el-form-item>
-            </div>
-          </div>
-        </div>
-
-        <!-- Pricing Section -->
-        <div class="form-section mb-4">
-          <h6 class="section-title text-success fw-bold mb-3">
-            <i class="bi bi-currency-dollar me-2"></i>
-            Giá cả
-          </h6>
-          <div class="row g-3">
-            <div class="col-md-6">
-              <el-form-item label="Giá bán" prop="price">
-                <el-input-number
-                  v-model="productForm.price"
-                  :min="0"
-                  :precision="2"
-                  :step="1000"
-                  style="width: 100%"
-                  placeholder="Nhập giá bán"
-                  size="large"
-                />
-              </el-form-item>
-            </div>
-            <div class="col-md-6">
-              <el-form-item label="Giá khuyến mãi">
-                <el-input-number
-                  v-model="productForm.salePrice"
-                  :min="0"
-                  :precision="2"
-                  :step="1000"
-                  style="width: 100%"
-                  placeholder="Nhập giá khuyến mãi (tùy chọn)"
-                  size="large"
-                />
-              </el-form-item>
-            </div>
-          </div>
-        </div>
-
-        <!-- Inventory Section -->
-        <div class="form-section mb-4">
-          <h6 class="section-title text-warning fw-bold mb-3">
-            <i class="bi bi-box-seam me-2"></i>
-            Tồn kho
-          </h6>
-          <div class="row g-3">
-            <div class="col-md-6">
-              <el-form-item label="Số lượng tồn kho" prop="stockQuantity">
-                <el-input-number
-                  v-model="productForm.stockQuantity"
-                  :min="0"
-                  style="width: 100%"
-                  placeholder="Nhập số lượng tồn kho"
-                  size="large"
-                />
-              </el-form-item>
-            </div>
-            <div class="col-md-6">
-              <el-form-item label="Tồn kho tối thiểu">
-                <el-input-number
-                  v-model="productForm.minStockLevel"
-                  :min="0"
-                  style="width: 100%"
-                  placeholder="Mức báo động hết hàng (Mặc định 5)"
-                  size="large"
-                />
-              </el-form-item>
-            </div>
-          </div>
-        </div>
-
-        <!-- Media Section -->
-        <div class="form-section mb-4">
-          <h6 class="section-title text-info fw-bold mb-3">
-            <i class="bi bi-image me-2"></i>
-            Hình ảnh & Mô tả
-          </h6>
-          <div class="row g-3">
-            <div class="col-12">
-              <el-form-item label="URL hình ảnh">
-                <el-input
-                  v-model="productForm.imageUrl"
-                  placeholder="Nhập URL hình ảnh"
-                  size="large"
-                  clearable
-                >
-                  <template #prefix>
-                    <i class="bi bi-link-45deg"></i>
-                  </template>
-                </el-input>
-              </el-form-item>
-            </div>
-            <div class="col-12">
-              <el-form-item label="Mô tả ngắn">
-                <el-input
-                  v-model="productForm.shortDescription"
-                  type="textarea"
-                  :rows="2"
-                  placeholder="Nhập mô tả ngắn"
-                  maxlength="200"
-                  show-word-limit
-                />
-              </el-form-item>
-            </div>
-            <div class="col-12">
-              <el-form-item label="Mô tả chi tiết">
-                <el-input
-                  v-model="productForm.description"
-                  type="textarea"
-                  :rows="4"
-                  placeholder="Nhập mô tả sản phẩm chi tiết"
-                  maxlength="1000"
-                  show-word-limit
-                />
-              </el-form-item>
-            </div>
-          </div>
-        </div>
-
-        <!-- Product Attributes & Variants Section -->
-        <div class="form-section mb-4">
-          <h6 class="section-title text-purple fw-bold mb-3">
-            <i class="bi bi-tags me-2"></i>
-            Thuộc tính & Biến thể sản phẩm
-          </h6>
-          
-          <div class="card bg-light border-0 mb-3">
-            <div class="card-body">
-              <!-- Attribute Selection -->
-              <div class="row g-3">
-                <div class="col-12">
-                  <label class="form-label fw-semibold mb-2">
-                    <i class="bi bi-rulers me-2"></i>Kích thước
-                  </label>
-                  <el-checkbox-group v-model="selectedAttributes.size" size="small" class="d-flex flex-wrap gap-2">
-                    <el-checkbox-button v-for="size in attributeOptions.size" :key="size" :label="size" class="rounded-pill">
-                      {{ size }}
-                    </el-checkbox-button>
-                  </el-checkbox-group>
-                </div>
-
-                <div class="col-12">
-                  <label class="form-label fw-semibold mb-2">
-                    <i class="bi bi-palette me-2"></i>Màu sắc
-                  </label>
-                  <el-checkbox-group v-model="selectedAttributes.color" size="small" class="d-flex flex-wrap gap-2">
-                    <el-checkbox-button v-for="color in attributeOptions.color" :key="color" :label="color" class="rounded-pill">
-                      <span :style="{ color: color.toLowerCase() }">{{ color }}</span>
-                    </el-checkbox-button>
-                  </el-checkbox-group>
-                </div>
-
-                <div class="col-12">
-                  <label class="form-label fw-semibold mb-2">
-                    <i class="bi bi-grid-3x3 me-2"></i>Chất liệu
-                  </label>
-                  <el-checkbox-group v-model="selectedAttributes.material" size="small" class="d-flex flex-wrap gap-2">
-                    <el-checkbox-button v-for="material in attributeOptions.material" :key="material" :label="material" class="rounded-pill">
-                      {{ material }}
-                    </el-checkbox-button>
-                  </el-checkbox-group>
-                </div>
-              </div>
-
-              <div class="d-flex justify-content-end mt-3">
-                <el-button type="primary" plain size="large" @click="generateVariants" class="rounded-pill">
-                  <i class="bi bi-magic me-2"></i>
-                  Tạo biến thể tự động
-                </el-button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Variants Table -->
-          <div v-if="productForm.variants.length > 0" class="card border-0 shadow-sm">
-            <div class="card-header bg-white">
-              <h6 class="mb-0 fw-bold">
-                <i class="bi bi-list-ul me-2"></i>
-                Danh sách biến thể ({{ productForm.variants.length }})
-              </h6>
-            </div>
-            <div class="card-body p-0">
-              <el-table 
-                :data="productForm.variants" 
-                size="small" 
-                border 
-                max-height="300"
-                stripe
-              >
-                <el-table-column prop="image" label="Ảnh" width="60" align="center">
-                   <template #default>
-                      <el-icon class="text-muted"><Picture /></el-icon>
-                   </template>
-                </el-table-column>
-                <el-table-column prop="name" label="Tên biến thể" min-width="160" show-overflow-tooltip />
-                <el-table-column prop="sku" label="SKU" width="140" show-overflow-tooltip />
-                <el-table-column label="Giá bán" width="130">
-                  <template #default="scope">
-                    <el-input-number 
-                      v-model="scope.row.price" 
-                      :min="0" 
-                      :step="1000" 
-                      size="small" 
-                      style="width: 100%" 
-                      :controls="false"
-                    />
-                  </template>
-                </el-table-column>
-                <el-table-column label="Tồn kho" width="100">
-                  <template #default="scope">
-                    <el-input-number 
-                      v-model="scope.row.stockQuantity" 
-                      :min="0" 
-                      size="small" 
-                      style="width: 100%" 
-                      :controls="false"
-                    />
-                  </template>
-                </el-table-column>
-                <el-table-column width="60" align="center">
-                  <template #default="scope">
-                    <el-button 
-                      type="danger" 
-                      link 
-                      :icon="Delete" 
-                      @click="removeVariant(scope.$index)"
-                      title="Xóa biến thể"
-                    />
-                  </template>
-                </el-table-column>
-              </el-table>
-            </div>
-          </div>
-        </div>
-
-        <!-- Additional Settings Section -->
-        <div class="form-section mb-4">
-          <h6 class="section-title text-secondary fw-bold mb-3">
-            <i class="bi bi-gear me-2"></i>
-            Cài đặt bổ sung
-          </h6>
-          <div class="row g-3">
-            <div class="col-12">
-              <el-form-item label="Thương hiệu">
-                <el-input 
-                  v-model="productForm.brand" 
-                  placeholder="Nhập tên thương hiệu"
-                  size="large"
-                  clearable
-                />
-              </el-form-item>
-            </div>
-            <div class="col-md-4">
-              <div class="switch-setting-item">
-                <label class="form-label fw-semibold mb-2 d-block">
-                  <i class="bi bi-toggle-on me-2"></i>Trạng thái
-                </label>
-                <div class="d-flex align-items-center">
-                  <el-switch
-                    v-model="productForm.isActive"
-                    active-text="Kích hoạt"
-                    inactive-text="Vô hiệu"
-                    size="large"
-                  />
-                </div>
-              </div>
-            </div>
-            <div class="col-md-4">
-              <div class="switch-setting-item">
-                <label class="form-label fw-semibold mb-2 d-block">
-                  <i class="bi bi-star me-2"></i>Sản phẩm nổi bật
-                </label>
-                <div class="d-flex align-items-center flex-wrap">
-                  <el-switch 
-                    v-model="productForm.isFeatured"
-                    size="large"
-                  />
-                  <span class="ms-2 text-muted small">Hiển thị ở trang chủ</span>
-                </div>
-              </div>
-            </div>
-            <div class="col-md-4">
-              <div class="switch-setting-item">
-                <label class="form-label fw-semibold mb-2 d-block">
-                  <i class="bi bi-badge-ad me-2"></i>Sản phẩm mới
-                </label>
-                <div class="d-flex align-items-center flex-wrap">
-                  <el-switch 
-                    v-model="productForm.isNew"
-                    size="large"
-                  />
-                  <span class="ms-2 text-muted small">Đánh dấu mới</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </el-form>
 
       <template #footer>
-        <div class="dialog-footer d-flex justify-content-end gap-2">
-          <el-button @click="dialogVisible = false" size="large" class="rounded-pill px-4">
-            <i class="bi bi-x-circle me-2"></i>
-            Hủy
-          </el-button>
-          <el-button type="primary" @click="handleSubmit" :loading="submitting" size="large" class="rounded-pill px-4">
-            <i :class="isEditMode ? 'bi bi-check-circle me-2' : 'bi bi-plus-circle me-2'"></i>
-            {{ isEditMode ? 'Cập nhật sản phẩm' : 'Tạo sản phẩm mới' }}
-          </el-button>
+        <div class="dialog-lux-footer d-flex gap-3 justify-content-end p-4 border-top">
+          <button class="lux-secondary-btn" @click="dialogVisible = false">HỦY BỎ</button>
+          <button class="lux-primary-btn" @click="handleSubmit" :disabled="submitting">
+            <span v-if="!submitting">{{ isEditMode ? 'CẬP NHẬT NGAY' : 'TẠO SẢN PHẨM' }}</span>
+            <span v-else><i class="bi bi-hourglass-split me-2"></i>ĐANG XỬ LÝ...</span>
+          </button>
         </div>
       </template>
     </el-dialog>
@@ -539,10 +341,10 @@
 
 <script setup>
 import { ref, onMounted, computed } from 'vue';
-import axios from 'axios';
+import api from '../../../services/axios';
 import { Search, Plus, Edit, Delete, Picture } from '@element-plus/icons-vue';
 import Swal from 'sweetalert2';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 
 const products = ref([]);
 const categories = ref([]);
@@ -557,26 +359,23 @@ const productForm = ref({
   name: '',
   sku: '',
   categoryId: null,
-  price: null,
+  price: 0,
   salePrice: null,
   stockQuantity: 0,
   minStockLevel: 5,
-  weight: null,
-  dimensions: '',
-  imageUrl: '',
   description: '',
-  shortDescription: '',
   brand: '',
   isActive: true,
   isFeatured: false,
   isNew: false,
+  imageUrls: [''],
   variants: []
 });
 
 const attributeOptions = {
   size: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
   color: ['Black', 'White', 'Red', 'Blue', 'Green', 'Yellow', 'Purple', 'Pink', 'Orange', 'Gray'],
-  material: ['Cotton', 'Polyester', 'Silk', 'Wool', 'Leather', 'Denim', 'Linen', 'Spandex']
+  material: ['Cotton', 'Polyester', 'Silk', 'Wool']
 };
 
 const selectedAttributes = ref({
@@ -586,76 +385,34 @@ const selectedAttributes = ref({
 });
 
 const formRules = {
-  name: [
-    { required: true, message: 'Vui lòng nhập tên sản phẩm', trigger: 'blur' }
-  ],
-  sku: [
-    { required: true, message: 'Vui lòng nhập mã SKU', trigger: 'blur' }
-  ],
-  categoryId: [
-    { required: true, message: 'Vui lòng chọn danh mục', trigger: 'change' }
-  ],
-  price: [
-    { required: true, message: 'Vui lòng nhập giá bán', trigger: 'blur' },
-    { type: 'number', min: 0, message: 'Giá bán phải lớn hơn 0', trigger: 'blur' }
-  ],
-  stockQuantity: [
-    { required: true, message: 'Vui lòng nhập số lượng tồn kho', trigger: 'blur' },
-    { type: 'number', min: 0, message: 'Số lượng tồn kho phải >= 0', trigger: 'blur' }
-  ]
+  name: [{ required: true, message: 'Nhập tên sản phẩm', trigger: 'blur' }],
+  sku: [{ required: true, message: 'Nhập mã SKU', trigger: 'blur' }],
+  categoryId: [{ required: true, message: 'Chọn danh mục', trigger: 'change' }],
+  price: [{ required: true, message: 'Nhập giá bán', trigger: 'blur' }]
 };
 
 const formatPrice = (price) => {
-  if (!price) return '0';
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND'
-  }).format(price);
+  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price || 0);
+};
+
+const getCategoryName = (id) => {
+  const cat = categories.value.find(c => c.id === id);
+  return cat ? cat.name : 'Unknown';
 };
 
 const getProductStatus = (product) => {
-  // Nếu sản phẩm bị vô hiệu hóa (isActive = false), hiển thị "Ngưng hoạt động"
-  if (product.isActive === false) {
-    return {
-      type: 'warning',
-      text: 'Ngưng hoạt động',
-      icon: 'bi bi-pause-circle'
-    };
-  }
-  
-  // Nếu sản phẩm đang active nhưng hết hàng
-  if (!product.stockQuantity || product.stockQuantity === 0) {
-    return {
-      type: 'danger',
-      text: 'Hết hàng',
-      icon: 'bi bi-x-circle'
-    };
-  }
-  
-  // Sản phẩm đang active và còn hàng
-  return {
-    type: 'success',
-    text: 'Hoạt động',
-    icon: 'bi bi-check-circle'
-  };
+  if (!product.isActive) return { type: 'danger', text: 'NGƯNG HOẠT ĐỘNG', icon: 'bi bi-pause-circle' };
+  if (product.stockQuantity <= 0) return { type: 'warning', text: 'HẾT HÀNG', icon: 'bi bi-x-circle' };
+  return { type: 'success', text: 'ĐANG BÁN', icon: 'bi bi-check-circle' };
 };
 
 const fetchProducts = async () => {
   loading.value = true;
   try {
-    const params = searchQuery.value ? { search: searchQuery.value } : {};
-    const response = await axios.get('http://localhost:8080/api/admin/products', { 
-      params,
-      withCredentials: true 
-    });
+    const response = await api.get('/admin/products', { params: { search: searchQuery.value } });
     products.value = response.data;
   } catch (error) {
-    console.error('Error fetching products:', error);
-    if (error.response?.status === 403) {
-      ElMessage.error('Bạn không có quyền truy cập trang này');
-    } else {
-      ElMessage.error('Không thể tải danh sách sản phẩm');
-    }
+    ElMessage.error('Không thể tải danh sách sản phẩm');
   } finally {
     loading.value = false;
   }
@@ -663,18 +420,14 @@ const fetchProducts = async () => {
 
 const fetchCategories = async () => {
   try {
-    const response = await axios.get('http://localhost:8080/api/categories', {
-      withCredentials: true
-    });
+    const response = await api.get('/categories');
     categories.value = response.data;
   } catch (error) {
-    console.error('Error fetching categories:', error);
+    console.error('Error fetching categories');
   }
 };
 
-const handleSearch = () => {
-  fetchProducts();
-};
+const handleSearch = () => fetchProducts();
 
 const openAddDialog = () => {
   isEditMode.value = false;
@@ -685,188 +438,85 @@ const openAddDialog = () => {
 const openEditDialog = (product) => {
   isEditMode.value = true;
   productForm.value = {
-    id: product.id,
-    name: product.name,
-    sku: product.sku,
-    categoryId: product.categoryId || null,
-    price: product.price ? parseFloat(product.price) : null,
+    ...product,
+    price: parseFloat(product.price),
     salePrice: product.salePrice ? parseFloat(product.salePrice) : null,
-    stockQuantity: product.stockQuantity || 0,
-    minStockLevel: product.minStockLevel || 5,
-    weight: product.weight ? parseFloat(product.weight) : null,
-    dimensions: product.dimensions || '',
-    imageUrl: product.imageUrl || '',
-    description: product.description || '',
-    shortDescription: product.shortDescription || '',
-    brand: product.brand || '',
-    isActive: product.isActive !== undefined ? product.isActive : true,
-    isFeatured: product.isFeatured !== undefined ? product.isFeatured : false,
-    isNew: product.isNew !== undefined ? product.isNew : false,
+    imageUrls: product.images?.length > 0 ? product.images.map(img => img.imageUrl) : [product.imageUrl || ''],
     variants: product.variants || []
   };
-  
-  // Reset selected attributes when editing (optional, or try to infer from variants?)
-  selectedAttributes.value = { size: [], color: [], material: [] };
-  
   dialogVisible.value = true;
 };
 
 const resetForm = () => {
   productForm.value = {
-    name: '',
-    sku: '',
-    categoryId: null,
-    price: null,
-    salePrice: null,
-    stockQuantity: 0,
-    minStockLevel: 5,
-    weight: null,
-    dimensions: '',
-    imageUrl: '',
-    description: '',
-    shortDescription: '',
-    brand: '',
-    isActive: true,
-    isFeatured: false,
-    isFeatured: false,
-    isNew: false,
-    variants: []
+    name: '', sku: '', categoryId: null, price: 0, salePrice: null,
+    stockQuantity: 0, minStockLevel: 5, description: '', brand: '',
+    isActive: true, isFeatured: false, isNew: false, imageUrls: [''], variants: []
   };
   selectedAttributes.value = { size: [], color: [], material: [] };
-  if (productFormRef.value) {
-    productFormRef.value.clearValidate();
-  }
 };
 
-const handleSubmit = async () => {
-  if (!productFormRef.value) return;
-  
-  await productFormRef.value.validate((valid) => {
-    if (valid) {
-      submitProduct();
-    } else {
-      ElMessage.warning('Vui lòng điền đầy đủ các trường bắt buộc');
-    }
-  });
-};
-
-const submitProduct = async () => {
-  submitting.value = true;
-  try {
-    const payload = { ...productForm.value };
-    // Remove id from payload for create/update
-    if (isEditMode.value) {
-      delete payload.id;
-      await axios.put(
-        `http://localhost:8080/api/admin/products/${productForm.value.id}`,
-        payload,
-        { withCredentials: true }
-      );
-      ElMessage.success('Cập nhật sản phẩm thành công');
-    } else {
-      await axios.post('http://localhost:8080/api/admin/products', payload, {
-        withCredentials: true
-      });
-      ElMessage.success('Tạo sản phẩm mới thành công');
-    }
-    dialogVisible.value = false;
-    fetchProducts();
-  } catch (error) {
-    console.error('Error saving product:', error);
-    let errorMsg = 'Không thể lưu sản phẩm';
-    if (error.response?.data?.message) {
-      errorMsg = error.response.data.message;
-    } else if (error.response?.status === 403) {
-      errorMsg = 'Bạn không có quyền thực hiện thao tác này';
-    }
-    ElMessage.error(errorMsg);
-  } finally {
-    submitting.value = false;
-  }
-};
+const addImageUrl = () => productForm.value.imageUrls.push('');
+const removeImageUrl = (index) => productForm.value.imageUrls.splice(index, 1);
 
 const generateVariants = () => {
-  const sizes = selectedAttributes.value.size.length > 0 ? selectedAttributes.value.size : [null];
-  const colors = selectedAttributes.value.color.length > 0 ? selectedAttributes.value.color : [null];
-  const materials = selectedAttributes.value.material.length > 0 ? selectedAttributes.value.material : [null];
-
   const newVariants = [];
-
-  sizes.forEach(size => {
-    colors.forEach(color => {
-      materials.forEach(material => {
-        if (!size && !color && !material) return;
-
-        // Build name parts
-        const parts = [];
-        if (size) parts.push(size);
-        if (color) parts.push(color);
-        if (material) parts.push(material);
-
-        const variantName = parts.join(' - ');
-        const skuSuffix = parts.join('-').toUpperCase();
-        
-        // Check if variant already exists to preserve its data
-        const existingVariant = productForm.value.variants.find(v => 
-          v.size === size && v.color === color && v.material === material
-        );
-
-        if (existingVariant) {
-          newVariants.push(existingVariant);
-        } else {
-          newVariants.push({
-            name: `${productForm.value.name} - ${variantName}`,
-            sku: `${productForm.value.sku}-${skuSuffix}`,
-            price: productForm.value.price,
-            salePrice: productForm.value.salePrice,
-            stockQuantity: 0,
-            size: size,
-            color: color,
-            material: material,
-            isActive: true
-          });
-        }
+  selectedAttributes.value.size.forEach(size => {
+    selectedAttributes.value.color.forEach(color => {
+      newVariants.push({
+        name: `${productForm.value.name} - ${size} - ${color}`,
+        price: productForm.value.price,
+        stockQuantity: 0,
+        sku: `${productForm.value.sku}-${size.substring(0,1)}-${color.substring(0,1)}`.toUpperCase()
       });
     });
   });
-  
-  productForm.value.variants = newVariants;
+  productForm.value.variants = [...productForm.value.variants, ...newVariants];
 };
 
-const removeVariant = (index) => {
-  productForm.value.variants.splice(index, 1);
-};
+const removeVariant = (index) => productForm.value.variants.splice(index, 1);
 
-const handleDelete = (product) => {
-  Swal.fire({
-    title: 'Bạn chắc chắn?',
-    text: `Bạn có muốn xóa sản phẩm "${product.name}"? Hành động này không thể hoàn tác.`,
-    icon: 'warning',
-    showCancelButton: true,
-    confirmButtonColor: '#d33',
-    cancelButtonColor: '#3085d6',
-    confirmButtonText: 'Xóa',
-    cancelButtonText: 'Hủy'
-  }).then(async (result) => {
-    if (result.isConfirmed) {
+const handleSubmit = async () => {
+  if (!productFormRef.value) return;
+  await productFormRef.value.validate(async (valid) => {
+    if (valid) {
+      submitting.value = true;
       try {
-        await axios.delete(`http://localhost:8080/api/admin/products/${product.id}`, {
-          withCredentials: true
-        });
-        ElMessage.success('Xóa sản phẩm thành công');
+        const payload = { ...productForm.value };
+        if (isEditMode.value) {
+          await api.put(`/admin/products/${payload.id}`, payload);
+          ElMessage.success('Cập nhật thành công');
+        } else {
+          await api.post('/admin/products', payload);
+          ElMessage.success('Thêm mới thành công');
+        }
+        dialogVisible.value = false;
         fetchProducts();
       } catch (error) {
-        console.error('Error deleting product:', error);
-        let errorMsg = 'Không thể xóa sản phẩm';
-        if (error.response?.status === 403) {
-          errorMsg = 'Bạn không có quyền thực hiện thao tác này';
-        }
-        ElMessage.error(errorMsg);
+        ElMessage.error(error.response?.data?.message || 'Có lỗi xảy ra');
+      } finally {
+        submitting.value = false;
       }
     }
   });
 };
 
+const handleDelete = (product) => {
+  ElMessageBox.confirm(`Xác nhận xóa sản phẩm ${product.name}?`, 'Cảnh báo', {
+    type: 'warning',
+    confirmButtonText: 'XÓA NGAY',
+    cancelButtonText: 'HỦY',
+    confirmButtonClass: 'lux-danger-btn'
+  }).then(async () => {
+    try {
+      await api.delete(`/admin/products/${product.id}`);
+      ElMessage.success('Đã xóa sản phẩm');
+      fetchProducts();
+    } catch (error) {
+      ElMessage.error('Không thể xóa sản phẩm');
+    }
+  }).catch(() => {});
+};
 
 onMounted(() => {
   fetchProducts();
@@ -875,305 +525,282 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.admin-products {
-  min-height: 80vh;
+.admin-products-lux {
+  padding: 2rem;
+  background: #fcfcfc;
+  min-height: 100vh;
 }
 
-/* Card Enhancements */
-.card {
-  transition: all 0.3s ease;
-}
-
-.card:hover {
-  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
-}
-
-.card-header {
-  background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
-}
-
-/* Add Product Button */
-.add-product-btn {
-  font-weight: 600;
-  letter-spacing: 0.3px;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 8px rgba(64, 158, 255, 0.3);
-}
-
-.add-product-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(64, 158, 255, 0.4);
-}
-
-.add-product-btn:active {
-  transform: translateY(0);
-}
-
-.add-product-btn i {
-  font-size: 1.1rem;
-  transition: transform 0.3s ease;
-}
-
-.add-product-btn:hover i {
-  transform: rotate(90deg) scale(1.1);
-}
-
-/* Product Image */
-.product-image-wrapper {
+.title-icon-lux {
+  width: 48px;
+  height: 48px;
   display: flex;
+  align-items: center;
   justify-content: center;
+  border-radius: 14px;
+  font-size: 1.5rem;
+}
+
+.bg-accent-soft { background: rgba(40, 167, 69, 0.1); }
+.text-accent { color: #28a745; }
+.text-main { color: #1a1a1a; }
+.fw-800 { font-weight: 800; }
+.ls-tight { letter-spacing: -0.025em; }
+.ls-wide { letter-spacing: 0.05em; }
+.smaller { font-size: 0.85rem; }
+.x-small { font-size: 0.75rem; }
+
+.lux-action-btn {
+  background: #1a1a1a !important;
+  border: none !important;
+  border-radius: 12px !important;
+  padding: 1rem 2rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.05em !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.lux-action-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+  background: #333 !important;
+}
+
+.lux-data-card {
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+  border: 1px solid rgba(0,0,0,0.05);
+}
+
+.search-input-lux {
+  position: relative;
+  display: flex;
   align-items: center;
 }
 
-.product-image-wrapper :deep(.el-avatar) {
-  transition: transform 0.3s ease;
+.search-icon {
+  position: absolute;
+  left: 1.25rem;
+  color: #adb5bd;
 }
 
-.product-image-wrapper :deep(.el-avatar):hover {
-  transform: scale(1.1);
+.lux-input-field {
+  width: 100%;
+  padding: 0.9rem 1rem 0.9rem 3rem;
+  border: 1px solid #eee;
+  border-radius: 15px;
+  background: #f8f9fa;
+  font-size: 0.95rem;
+  transition: all 0.3s;
 }
 
-/* Product Info */
-.product-info {
-  padding: 0.25rem 0;
+.lux-input-field:focus {
+  outline: none;
+  background: white;
+  border-color: #1a1a1a;
+  box-shadow: 0 0 0 4px rgba(26,26,26,0.05);
 }
 
-.price-info {
-  text-align: right;
+.stat-pill-lux {
+  display: flex;
+  flex-direction: column;
+  padding: 0.6rem 1.25rem;
+  border-radius: 12px;
+  min-width: 120px;
 }
 
-/* Action Buttons */
-.action-btn {
-  transition: all 0.2s ease;
+.stat-pill-lux.info { background: #f0f4ff; color: #0052cc; }
+.stat-pill-lux.success { background: #e6fffa; color: #00875a; }
+.stat-pill-lux.danger { background: #fff0f0; color: #de350b; }
+
+.stat-pill-lux .label { font-size: 0.65rem; font-weight: 800; letter-spacing: 0.05em; opacity: 0.7; }
+.stat-pill-lux .value { font-size: 1.1rem; font-weight: 800; }
+
+.lux-premium-table :deep(.el-table__header) th {
+  background: #f8f9fa !important;
+  color: #1a1a1a !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  font-size: 0.75rem !important;
+  letter-spacing: 0.05em !important;
+  padding: 1.25rem 0 !important;
 }
 
-.action-btn:hover {
-  transform: scale(1.1);
+.product-img-wrap-lux {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+  border: 1px solid #eee;
 }
 
-/* Table Enhancements */
-:deep(.products-table) {
-  border-radius: 8px;
+.product-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sku-tag-lux {
+  font-family: 'JetBrains Mono', monospace;
+  background: #f1f3f5;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  color: #495057;
+  display: inline-block;
+}
+
+.category-tag-lux {
+  background: #1a1a1a;
+  color: white;
+  padding: 0.3rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.stock-progress-lux {
+  width: 60px;
+  height: 4px;
+  background: #eee;
+  border-radius: 2px;
+  margin-top: 0.5rem;
   overflow: hidden;
 }
 
-:deep(.products-table .el-table__header-wrapper th) {
-  background-color: #f8f9fa;
-  font-weight: 600;
-  color: #495057;
-  padding: 16px 12px;
-  border-bottom: 2px solid #dee2e6;
+.stock-progress-lux .progress-bar { height: 100%; transition: width 1s ease; }
+
+.lux-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 8px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.025em;
 }
 
-:deep(.products-table .el-table__body-wrapper td) {
-  padding: 16px 12px;
-  vertical-align: middle;
+.lux-status-badge.success { background: rgba(40, 167, 69, 0.1); color: #28a745; }
+.lux-status-badge.warning { background: rgba(255, 193, 7, 0.1); color: #ffc107; }
+.lux-status-badge.danger { background: rgba(220, 53, 69, 0.1); color: #dc3545; }
+
+.lux-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
 }
 
-:deep(.products-table .el-table__row:hover) {
-  background-color: #f8f9fa;
+.lux-icon-btn.primary { background: #f0f4ff; color: #0052cc; }
+.lux-icon-btn.danger { background: #fff0f0; color: #de350b; }
+.lux-icon-btn:hover { transform: translateY(-2px); filter: brightness(0.9); }
+
+/* Dialog Styles */
+.lux-premium-dialog :deep(.el-dialog) {
+  border-radius: 24px !important;
+  overflow: hidden;
+  box-shadow: 0 30px 60px rgba(0,0,0,0.2) !important;
 }
 
-/* Fixed Column Spacing */
-:deep(.products-table .el-table__fixed-right) {
-  box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1);
+.lux-premium-dialog :deep(.el-dialog__header) {
+  padding: 1.5rem 2rem !important;
+  margin: 0 !important;
+  border-bottom: 1px solid #eee;
 }
 
-:deep(.products-table .el-table__fixed-right-patch) {
-  background-color: #fff;
+.lux-premium-dialog :deep(.el-dialog__title) {
+  font-weight: 800 !important;
+  letter-spacing: 0.05em !important;
+  font-size: 1.1rem !important;
 }
 
-/* Ensure status column is not overlapped */
-:deep(.products-table .el-table__body-wrapper) {
-  padding-right: 0;
-}
-
-:deep(.products-table .el-table__fixed-right-body-wrapper) {
-  margin-left: 0;
-}
-
-/* Dialog Enhancements */
-:deep(.product-dialog .el-dialog__header) {
-  padding: 24px 24px 16px;
-  border-bottom: 2px solid #e9ecef;
-  background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
-}
-
-:deep(.product-dialog .el-dialog__title) {
-  font-weight: 700;
-  font-size: 1.5rem;
-  color: #212529;
-}
-
-:deep(.product-dialog .el-dialog__body) {
-  padding: 24px;
-  max-height: 70vh;
-  overflow-y: auto;
-}
-
-.dialog-header-icon {
-  margin-top: -10px;
-}
-
-.icon-wrapper {
-  transition: transform 0.3s ease;
-}
-
-.icon-wrapper:hover {
-  transform: rotate(5deg) scale(1.05);
-}
-
-/* Form Sections */
-.form-section {
+.form-section-lux {
+  background: #f8f9fa;
   padding: 1.5rem;
-  background-color: #ffffff;
-  border-radius: 12px;
-  border: 1px solid #e9ecef;
-  transition: all 0.3s ease;
+  border-radius: 18px;
+  border: 1px solid #eee;
 }
 
-.form-section:hover {
-  border-color: #dee2e6;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+.main-img-preview-lux {
+  aspect-ratio: 1;
+  background: white;
+  border-radius: 15px;
+  border: 1px solid #eee;
+  padding: 10px;
+  position: relative;
 }
 
-.section-title {
-  font-size: 1.1rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 2px solid currentColor;
-  margin-bottom: 1rem !important;
+.main-img-preview-lux img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 10px;
 }
 
-.text-purple {
-  color: #6f42c1;
-}
-
-/* Form Items */
-:deep(.product-form .el-form-item__label) {
-  font-weight: 600;
-  color: #495057;
-  font-size: 0.95rem;
-}
-
-:deep(.product-form .el-input__wrapper) {
-  border-radius: 8px;
-  transition: all 0.3s ease;
-}
-
-:deep(.product-form .el-input__wrapper:hover) {
-  box-shadow: 0 0 0 1px #409eff;
-}
-
-:deep(.product-form .el-select .el-input__wrapper) {
-  border-radius: 8px;
-}
-
-/* Checkbox Buttons */
-:deep(.el-checkbox-button__inner) {
-  border-radius: 20px !important;
-  padding: 8px 16px;
-  transition: all 0.3s ease;
-}
-
-:deep(.el-checkbox-button.is-checked .el-checkbox-button__inner) {
-  background-color: #409eff;
-  border-color: #409eff;
-  box-shadow: 0 2px 8px rgba(64, 158, 255, 0.3);
-}
-
-/* Variants Table */
-:deep(.el-table--border) {
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-:deep(.el-table--border th) {
-  background-color: #f8f9fa;
-}
-
-/* Switch Enhancements */
-:deep(.el-switch) {
-  height: 24px;
-}
-
-:deep(.el-switch__core) {
-  border-radius: 12px;
-}
-
-/* Switch Setting Items */
-.switch-setting-item {
-  padding: 0.5rem 0;
-}
-
-.switch-setting-item .form-label {
-  color: #495057;
-  font-size: 0.95rem;
-  margin-bottom: 0.75rem;
-}
-
-.switch-setting-item :deep(.el-switch) {
-  flex-shrink: 0;
-}
-
-/* Badge Enhancements */
-.badge {
-  font-size: 0.875rem;
-  padding: 0.5rem 0.75rem;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-  .admin-products {
-    padding: 1rem;
-  }
-  
-  :deep(.product-dialog .el-dialog) {
-    width: 95% !important;
-    margin: 5vh auto;
-  }
-  
-  :deep(.product-form .el-form-item__label) {
-    width: 100% !important;
-    text-align: left !important;
-    margin-bottom: 0.5rem;
-  }
-  
-  .form-section {
-    padding: 1rem;
-  }
-}
-
-/* Loading State */
-:deep(.el-loading-mask) {
-  border-radius: 8px;
-}
-
-/* Empty State */
-:deep(.el-table__empty-block) {
-  padding: 3rem 1rem;
-}
-
-:deep(.el-table__empty-text) {
-  color: #6c757d;
-  font-size: 1rem;
-}
-
-/* Scrollbar Styling */
-:deep(.el-dialog__body)::-webkit-scrollbar {
-  width: 8px;
-}
-
-:deep(.el-dialog__body)::-webkit-scrollbar-track {
-  background: #f1f1f1;
+.preview-badge {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  background: #1a1a1a;
+  color: white;
+  font-size: 0.6rem;
+  font-weight: 800;
+  padding: 3px 8px;
   border-radius: 4px;
 }
 
-:deep(.el-dialog__body)::-webkit-scrollbar-thumb {
-  background: #888;
-  border-radius: 4px;
+.lux-primary-btn {
+  background: #1a1a1a;
+  color: white;
+  border: none;
+  padding: 0.8rem 2rem;
+  border-radius: 12px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  transition: all 0.3s;
 }
 
-:deep(.el-dialog__body)::-webkit-scrollbar-thumb:hover {
-  background: #555;
+.lux-primary-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 15px rgba(0,0,0,0.2); }
+.lux-primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.lux-secondary-btn {
+  background: white;
+  color: #1a1a1a;
+  border: 1px solid #eee;
+  padding: 0.8rem 2rem;
+  border-radius: 12px;
+  font-weight: 800;
+  transition: all 0.3s;
 }
+
+.lux-secondary-btn:hover { background: #f8f9fa; border-color: #adb5bd; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in { animation: fadeIn 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+
+.lux-check-group :deep(.el-checkbox-button__inner) {
+  border-radius: 10px !important;
+  margin: 0 5px 5px 0 !important;
+  border: 1px solid #eee !important;
+  font-weight: 600 !important;
+}
+
+.lux-check-group :deep(.is-checked .el-checkbox-button__inner) {
+  background: #1a1a1a !important;
+  border-color: #1a1a1a !important;
+  color: white !important;
+}
+
+.lux-variant-table { border-radius: 12px; overflow: hidden; }
 </style>

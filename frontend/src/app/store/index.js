@@ -9,37 +9,6 @@ const getWishlistKey = () => {
     return user ? `wishlist_user_${user.id}` : 'wishlist_guest';
 };
 
-<<<<<<< HEAD
-// Get cart key for current user
-const getCartKey = () => {
-    const user = JSON.parse(localStorage.getItem('user') || 'null');
-    return user ? `cart_user_${user.id}` : 'cart_guest';
-};
-
-// Load cart from localStorage for specific user
-const loadCartFromStorage = () => {
-    try {
-        const key = getCartKey();
-        const savedCart = localStorage.getItem(key);
-        return savedCart ? JSON.parse(savedCart) : [];
-    } catch (error) {
-        console.error('Error loading cart from localStorage:', error);
-        return [];
-    }
-};
-
-// Save cart to localStorage for specific user
-const saveCartToStorage = (cart) => {
-    try {
-        const key = getCartKey();
-        localStorage.setItem(key, JSON.stringify(cart));
-    } catch (error) {
-        console.error('Error saving cart to localStorage:', error);
-    }
-};
-
-=======
->>>>>>> e45b41f62522567dd962582b8e70b9b09f00ac90
 // Load wishlist from localStorage for specific user
 const loadWishlistFromStorage = () => {
     try {
@@ -62,16 +31,21 @@ const saveWishlistToStorage = (wishlist) => {
     }
 };
 
+// Load user from localStorage on app start
+const loadUserFromStorage = () => {
+    try {
+        const savedUser = localStorage.getItem('user');
+        return savedUser ? JSON.parse(savedUser) : null;
+    } catch (error) {
+        console.error('Error loading user from localStorage:', error);
+        return null;
+    }
+};
+
 const state = reactive({
-<<<<<<< HEAD
-    cart: loadCartFromStorage(),
-    wishlist: loadWishlistFromStorage(),
-    user: JSON.parse(localStorage.getItem('user') || 'null')
-=======
     cart: [],
     wishlist: loadWishlistFromStorage(),
-    user: null
->>>>>>> e45b41f62522567dd962582b8e70b9b09f00ac90
+    user: loadUserFromStorage() // Auto-load user on app start
 });
 
 const checkAuth = () => {
@@ -111,7 +85,6 @@ const addToCart = (product, quantity = 1, size = null, color = null) => {
             selectedColor: color
         });
     }
-    saveCartToStorage(state.cart);
     console.log('Cart updated:', state.cart);
     return true;
 };
@@ -120,19 +93,6 @@ const removeFromCart = (productId) => {
     const index = state.cart.findIndex(item => item.id === productId);
     if (index > -1) {
         state.cart.splice(index, 1);
-        saveCartToStorage(state.cart);
-    }
-};
-
-const updateCartQuantity = (productId, quantity, size = null, color = null) => {
-    const item = state.cart.find(item =>
-        item.id === productId &&
-        item.selectedSize === size &&
-        item.selectedColor === color
-    );
-    if (item) {
-        item.quantity = quantity;
-        saveCartToStorage(state.cart);
     }
 };
 
@@ -157,12 +117,7 @@ const removeFromWishlist = (productId) => {
 
 const setUser = (userData) => {
     state.user = userData;
-<<<<<<< HEAD
-    // Load cart and wishlist for this user when they log in
-    state.cart = loadCartFromStorage();
-=======
     // Load wishlist for this user when they log in
->>>>>>> e45b41f62522567dd962582b8e70b9b09f00ac90
     state.wishlist = loadWishlistFromStorage();
 };
 
@@ -170,8 +125,6 @@ const logout = async () => {
     try {
         await authService.logout();
     } finally {
-        // Save current cart before logging out if needed, 
-        // but typically logout clears the current active state
         state.user = null;
         state.cart = [];
         state.wishlist = [];
@@ -188,7 +141,6 @@ const useStore = () => {
         user: computed(() => state.user),
         addToCart,
         removeFromCart,
-        updateCartQuantity,
         addToWishlist,
         removeFromWishlist,
         setUser,

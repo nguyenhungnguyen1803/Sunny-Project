@@ -11,6 +11,7 @@ public record AdminProductDTO(
         BigDecimal salePrice,
         Integer stockQuantity,
         String imageUrl,
+        java.util.List<ProductImageDTO> images,
         String status, // "In Stock" or "Out of Stock"
         Boolean isActive,
         Long categoryId,

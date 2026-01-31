@@ -1,215 +1,131 @@
 <template>
-  <div class="profile-page container-fluid py-4">
-    <!-- Header -->
-    <div class="mb-4">
-      <h2 class="h3 fw-bold mb-1">Hồ sơ cá nhân</h2>
-      <p class="text-muted mb-0">Quản lý thông tin cá nhân và bảo mật tài khoản</p>
+  <div class="profile-lux animate-fade-in">
+    <!-- Page Header Cluster -->
+    <div class="header-cluster-lux mb-5">
+      <div class="row align-items-end">
+        <div class="col-md-8">
+          <div class="d-flex align-items-center gap-3 mb-2">
+            <div class="title-icon-lux bg-accent-soft">
+              <i class="bi bi-person-badge text-accent"></i>
+            </div>
+            <h2 class="fw-800 text-main mb-0 ls-tight">Hồ Sơ Thành Viên</h2>
+          </div>
+          <p class="text-muted smaller ls-wide text-uppercase mb-0">Quản Lý Danh Tính & Bảo Mật Hệ Thống</p>
+        </div>
+      </div>
     </div>
 
     <div class="row g-4">
-      <!-- Profile Information Card -->
-      <div class="col-12 col-lg-8">
-        <el-card shadow="hover" class="border-0 shadow-sm">
-          <template #header>
-            <div class="d-flex align-items-center">
-              <el-icon :size="20" class="me-2"><User /></el-icon>
-              <span class="fw-bold">Thông tin cá nhân</span>
-            </div>
-          </template>
+      <!-- Profile Information -->
+      <div class="col-lg-8">
+        <div class="lux-data-card p-5">
+          <div class="section-header-lux mb-5">
+            <h5 class="fw-800 text-main mb-1 text-uppercase ls-wide">Thông Tin Định Danh</h5>
+            <p class="text-muted x-small">Dữ liệu cá nhân được mã hóa và bảo mật</p>
+          </div>
 
           <el-form
             ref="profileFormRef"
             :model="profileForm"
             :rules="profileRules"
-            label-width="140px"
-            label-position="left"
-            @submit.prevent="handleUpdateProfile"
+            label-position="top"
+            class="lux-form-grid"
           >
-            <!-- Avatar Display -->
-            <el-form-item label="Avatar">
-              <el-avatar :size="80" :src="user?.avatarUrl">
-                {{ getInitials(user?.firstName, user?.lastName) }}
-              </el-avatar>
-            </el-form-item>
-
-            <!-- Role & Provider -->
-            <el-form-item label="Vai trò">
-              <el-tag :type="getRoleType(user?.role)" effect="dark">
-                {{ getRoleLabel(user?.role) }}
-              </el-tag>
-              <el-tag :type="user?.provider === 'GOOGLE' ? 'danger' : 'info'" effect="plain" class="ms-2">
-                {{ user?.provider }}
-              </el-tag>
-            </el-form-item>
-
-            <!-- First Name -->
-            <el-form-item label="Họ" prop="firstName">
-              <el-input
-                v-model="profileForm.firstName"
-                placeholder="Nhập họ của bạn"
-                size="large"
-                clearable
-              >
-                <template #prefix>
-                  <el-icon><User /></el-icon>
-                </template>
-              </el-input>
-            </el-form-item>
-
-            <!-- Last Name -->
-            <el-form-item label="Tên" prop="lastName">
-              <el-input
-                v-model="profileForm.lastName"
-                placeholder="Nhập tên của bạn"
-                size="large"
-                clearable
-              >
-                <template #prefix>
-                  <el-icon><User /></el-icon>
-                </template>
-              </el-input>
-            </el-form-item>
-
-            <!-- Email -->
-            <el-form-item label="Email" prop="email">
-              <el-input
-                v-model="profileForm.email"
-                placeholder="email@example.com"
-                size="large"
-                :disabled="user?.provider === 'GOOGLE'"
-                clearable
-              >
-                <template #prefix>
-                  <el-icon><Message /></el-icon>
-                </template>
-              </el-input>
-              <div v-if="user?.provider === 'GOOGLE'" class="text-muted small mt-1">
-                Tài khoản Google không thể thay đổi email
+            <!-- Avatar Header -->
+            <div class="profile-avatar-giant mb-5 text-center text-lg-start">
+              <div class="avatar-wrap">
+                <el-avatar :size="120" :src="user?.avatarUrl">
+                  {{ getInitials(user?.firstName, user?.lastName) }}
+                </el-avatar>
+                <div class="avatar-edit-btn"><i class="bi bi-camera"></i></div>
               </div>
-            </el-form-item>
+              <div class="avatar-info mt-3">
+                <span class="lux-role-badge" :class="user?.role?.toLowerCase()">{{ getRoleLabel(user?.role) }}</span>
+                <span class="text-muted ms-2 x-small fw-800 ls-wide">{{ user?.provider }} ACCOUNT</span>
+              </div>
+            </div>
 
-            <!-- Phone -->
-            <el-form-item label="Số điện thoại" prop="phone">
-              <el-input
-                v-model="profileForm.phone"
-                placeholder="0123456789 (không bắt buộc)"
-                size="large"
-                clearable
-              >
-                <template #prefix>
-                  <el-icon><Phone /></el-icon>
-                </template>
-              </el-input>
-            </el-form-item>
+            <div class="row g-4">
+              <div class="col-md-6">
+                <el-form-item label="Họ" prop="firstName" class="lux-form-item">
+                  <el-input v-model="profileForm.firstName" placeholder="Nhập họ..." />
+                </el-form-item>
+              </div>
+              <div class="col-md-6">
+                <el-form-item label="Tên" prop="lastName" class="lux-form-item">
+                  <el-input v-model="profileForm.lastName" placeholder="Nhập tên..." />
+                </el-form-item>
+              </div>
+              <div class="col-md-6">
+                <el-form-item label="Địa chỉ Email" prop="email" class="lux-form-item">
+                  <el-input v-model="profileForm.email" :disabled="user?.provider === 'GOOGLE'" />
+                  <span v-if="user?.provider === 'GOOGLE'" class="x-small text-muted mt-2 fw-600">Đăng ký qua Google - Không thể đổi email</span>
+                </el-form-item>
+              </div>
+              <div class="col-md-6">
+                <el-form-item label="Số điện thoại" prop="phone" class="lux-form-item">
+                  <el-input v-model="profileForm.phone" placeholder="0xxx xxx xxx" />
+                </el-form-item>
+              </div>
+            </div>
 
-            <!-- Submit Button -->
-            <el-form-item>
-              <el-button
-                type="primary"
-                size="large"
-                :loading="updating"
+            <div class="mt-5 pt-4 border-top">
+              <button 
+                class="lux-primary-btn" 
                 @click="handleUpdateProfile"
+                :disabled="updating"
               >
-                <el-icon class="me-1"><Edit /></el-icon>
-                Cập nhật thông tin
-              </el-button>
-            </el-form-item>
+                <i class="bi bi-shield-check me-2"></i>
+                {{ updating ? 'ĐANG LƯU...' : 'LƯU THAY ĐỔI' }}
+              </button>
+            </div>
           </el-form>
-        </el-card>
+        </div>
       </div>
 
-      <!-- Change Password Card -->
-      <div class="col-12 col-lg-4">
-        <el-card shadow="hover" class="border-0 shadow-sm">
-          <template #header>
-            <div class="d-flex align-items-center">
-              <el-icon :size="20" class="me-2"><Lock /></el-icon>
-              <span class="fw-bold">Đổi mật khẩu</span>
+      <!-- Security Section -->
+      <div class="col-lg-4">
+        <div class="lux-data-card p-5 h-100">
+          <div class="section-header-lux mb-5">
+            <h5 class="fw-800 text-main mb-1 text-uppercase ls-wide">Bảo Mật Tài Khoản</h5>
+            <p class="text-muted x-small">Cập nhật mật khẩu định kỳ để bảo vệ tài khoản</p>
+          </div>
+
+          <div v-if="user?.provider === 'GOOGLE'" class="lux-google-alert">
+            <i class="bi bi-google mb-3 d-block fs-2"></i>
+            <h6 class="fw-800 mb-1">GOOGLE OAUTH</h6>
+            <p class="text-muted x-small mb-0">Tài khoản này được liên kết với Google. Quản lý mật khẩu trực tiếp tại Google Account Settings.</p>
+          </div>
+
+          <el-form
+            v-else
+            ref="passwordFormRef"
+            :model="passwordForm"
+            :rules="passwordRules"
+            label-position="top"
+          >
+            <el-form-item label="Mật khẩu hiện tại" prop="currentPassword" class="lux-form-item">
+              <el-input v-model="passwordForm.currentPassword" type="password" show-password />
+            </el-form-item>
+            <el-form-item label="Mật khẩu mới" prop="newPassword" class="lux-form-item">
+              <el-input v-model="passwordForm.newPassword" type="password" show-password />
+            </el-form-item>
+            <el-form-item label="Xác nhận mật khẩu" prop="confirmPassword" class="lux-form-item">
+              <el-input v-model="passwordForm.confirmPassword" type="password" show-password />
+            </el-form-item>
+
+            <div class="mt-5">
+              <button 
+                class="lux-secondary-btn w-100"
+                @click="handleChangePassword"
+                :disabled="changingPassword"
+              >
+                <i class="bi bi-key-fill me-2"></i>
+                {{ changingPassword ? 'ĐANG ĐỔI...' : 'ĐỔI MẬT KHẨU' }}
+              </button>
             </div>
-          </template>
-
-          <template v-if="user?.provider === 'GOOGLE'">
-            <el-alert
-              title="Tài khoản Google"
-              type="info"
-              :closable="false"
-              show-icon
-            >
-              Tài khoản đăng nhập qua Google không thể đổi mật khẩu
-            </el-alert>
-          </template>
-
-          <template v-else>
-            <el-form
-              ref="passwordFormRef"
-              :model="passwordForm"
-              :rules="passwordRules"
-              @submit.prevent="handleChangePassword"
-            >
-              <!-- Current Password -->
-              <el-form-item label="" prop="currentPassword">
-                <el-input
-                  v-model="passwordForm.currentPassword"
-                  type="password"
-                  placeholder="Mật khẩu hiện tại"
-                  size="large"
-                  show-password
-                  clearable
-                >
-                  <template #prefix>
-                    <el-icon><Lock /></el-icon>
-                  </template>
-                </el-input>
-              </el-form-item>
-
-              <!-- New Password -->
-              <el-form-item label="" prop="newPassword">
-                <el-input
-                  v-model="passwordForm.newPassword"
-                  type="password"
-                  placeholder="Mật khẩu mới (tối thiểu 6 ký tự)"
-                  size="large"
-                  show-password
-                  clearable
-                >
-                  <template #prefix>
-                    <el-icon><Lock /></el-icon>
-                  </template>
-                </el-input>
-              </el-form-item>
-
-              <!-- Confirm Password -->
-              <el-form-item label="" prop="confirmPassword">
-                <el-input
-                  v-model="passwordForm.confirmPassword"
-                  type="password"
-                  placeholder="Xác nhận mật khẩu mới"
-                  size="large"
-                  show-password
-                  clearable
-                >
-                  <template #prefix>
-                    <el-icon><Lock /></el-icon>
-                  </template>
-                </el-input>
-              </el-form-item>
-
-              <!-- Submit Button -->
-              <el-form-item>
-                <el-button
-                  type="warning"
-                  size="large"
-                  class="w-100"
-                  :loading="changingPassword"
-                  @click="handleChangePassword"
-                >
-                  <el-icon class="me-1"><Key /></el-icon>
-                  Đổi mật khẩu
-                </el-button>
-              </el-form-item>
-            </el-form>
-          </template>
-        </el-card>
+          </el-form>
+        </div>
       </div>
     </div>
   </div>
@@ -217,205 +133,167 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue';
-import axios from 'axios';
+import api from '../../../services/axios';
 import { User, Message, Phone, Lock, Edit, Key } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
 
-// State
 const user = ref(null);
 const updating = ref(false);
 const changingPassword = ref(false);
 const profileFormRef = ref(null);
 const passwordFormRef = ref(null);
 
-// Profile form
-const profileForm = reactive({
-  firstName: '',
-  lastName: '',
-  email: '',
-  phone: ''
-});
-
-// Password form
-const passwordForm = reactive({
-  currentPassword: '',
-  newPassword: '',
-  confirmPassword: ''
-});
-
-// Validation rules
-const validateEmail = (rule, value, callback) => {
-  if (!value) {
-    callback(new Error('Email không được để trống'));
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-    callback(new Error('Email không hợp lệ'));
-  } else {
-    callback();
-  }
-};
-
-const validateConfirmPassword = (rule, value, callback) => {
-  if (!value) {
-    callback(new Error('Vui lòng xác nhận mật khẩu'));
-  } else if (value !== passwordForm.newPassword) {
-    callback(new Error('Mật khẩu không khớp'));
-  } else {
-    callback();
-  }
-};
+const profileForm = reactive({ firstName: '', lastName: '', email: '', phone: '' });
+const passwordForm = reactive({ currentPassword: '', newPassword: '', confirmPassword: '' });
 
 const profileRules = {
-  firstName: [{ required: true, message: 'Họ không được để trống', trigger: 'blur' }],
-  lastName: [{ required: true, message: 'Tên không được để trống', trigger: 'blur' }],
-  email: [{ validator: validateEmail, trigger: 'blur' }]
+  firstName: [{ required: true, message: 'Nhập họ', trigger: 'blur' }],
+  lastName: [{ required: true, message: 'Nhập tên', trigger: 'blur' }],
+  email: [{ required: true, type: 'email', message: 'Email không hợp lệ', trigger: 'blur' }]
 };
 
 const passwordRules = {
-  currentPassword: [{ required: true, message: 'Vui lòng nhập mật khẩu hiện tại', trigger: 'blur' }],
-  newPassword: [
-    { required: true, message: 'Vui lòng nhập mật khẩu mới', trigger: 'blur' },
-    { min: 6, message: 'Mật khẩu phải có ít nhất 6 ký tự', trigger: 'blur' }
-  ],
-  confirmPassword: [{ validator: validateConfirmPassword, trigger: 'blur' }]
+  currentPassword: [{ required: true, message: 'Nhập mật khẩu hiện tại', trigger: 'blur' }],
+  newPassword: [{ required: true, message: 'Nhập mật khẩu mới', trigger: 'blur' }, { min: 6, message: 'Tối thiểu 6 ký tự', trigger: 'blur' }],
+  confirmPassword: [{
+    required: true,
+    validator: (rule, value, callback) => {
+      if (value !== passwordForm.newPassword) callback(new Error('Mật khẩu không khớp'));
+      else callback();
+    },
+    trigger: 'blur'
+  }]
 };
 
-// Fetch user profile
 const fetchProfile = async () => {
   try {
-    const response = await axios.get('http://localhost:8080/api/users/profile', {
-      withCredentials: true
-    });
-    
+    const response = await api.get('/users/profile');
     if (response.data.success) {
       user.value = response.data.user;
-      // Populate form
-      profileForm.firstName = user.value.firstName || '';
-      profileForm.lastName = user.value.lastName || '';
-      profileForm.email = user.value.email || '';
-      profileForm.phone = user.value.phone || '';
+      Object.assign(profileForm, {
+        firstName: user.value.firstName || '',
+        lastName: user.value.lastName || '',
+        email: user.value.email || '',
+        phone: user.value.phone || ''
+      });
     }
   } catch (error) {
-    console.error('Error fetching profile:', error);
-    ElMessage.error(error.response?.data?.message || 'Không thể tải thông tin người dùng');
+    ElMessage.error('Không thể tải thông tin hồ sơ');
   }
 };
 
-// Update profile
 const handleUpdateProfile = async () => {
   if (!profileFormRef.value) return;
-
   await profileFormRef.value.validate(async (valid) => {
     if (!valid) return;
-
     updating.value = true;
     try {
-      const response = await axios.put(
-        'http://localhost:8080/api/users/profile',
-        {
-          firstName: profileForm.firstName,
-          lastName: profileForm.lastName,
-          email: profileForm.email,
-          phone: profileForm.phone
-        },
-        { withCredentials: true }
-      );
-
+      const response = await api.put('/users/profile', profileForm);
       if (response.data.success) {
         user.value = response.data.user;
-        
-        // Update localStorage
         const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
-        const updatedUser = {
-          ...currentUser,
-          firstName: user.value.firstName,
-          lastName: user.value.lastName,
-          email: user.value.email,
-          phone: user.value.phone
-        };
-        localStorage.setItem('user', JSON.stringify(updatedUser));
-
-        ElMessage.success('Cập nhật thông tin thành công!');
+        localStorage.setItem('user', JSON.stringify({ ...currentUser, ...profileForm }));
+        ElMessage.success('Hồ sơ đã được cập nhật thành công');
       }
     } catch (error) {
-      console.error('Error updating profile:', error);
-      ElMessage.error(error.response?.data?.message || 'Không thể cập nhật thông tin');
-    } finally {
-      updating.value = false;
-    }
+      ElMessage.error(error.response?.data?.message || 'Cập nhật thất bại');
+    } finally { updating.value = false; }
   });
 };
 
-// Change password
 const handleChangePassword = async () => {
   if (!passwordFormRef.value) return;
-
   await passwordFormRef.value.validate(async (valid) => {
     if (!valid) return;
-
     changingPassword.value = true;
     try {
-      const response = await axios.post(
-        'http://localhost:8080/api/users/change-password',
-        {
-          currentPassword: passwordForm.currentPassword,
-          newPassword: passwordForm.newPassword,
-          confirmPassword: passwordForm.confirmPassword
-        },
-        { withCredentials: true }
-      );
-
+      const response = await api.post('/users/change-password', passwordForm);
       if (response.data.success) {
-        ElMessage.success('Đổi mật khẩu thành công!');
-        // Reset form
-        passwordForm.currentPassword = '';
-        passwordForm.newPassword = '';
-        passwordForm.confirmPassword = '';
-        passwordFormRef.value?.resetFields();
+        ElMessage.success('Mật khẩu đã được thay đổi');
+        passwordFormRef.value.resetFields();
       }
     } catch (error) {
-      console.error('Error changing password:', error);
       ElMessage.error(error.response?.data?.message || 'Không thể đổi mật khẩu');
-    } finally {
-      changingPassword.value = false;
-    }
+    } finally { changingPassword.value = false; }
   });
 };
 
-// Helper functions
-const getInitials = (firstName, lastName) => {
-  if (!firstName && !lastName) return 'U';
-  const first = firstName?.charAt(0) || '';
-  const last = lastName?.charAt(0) || '';
-  return (first + last).toUpperCase();
-};
+const getInitials = (f, l) => (f?.charAt(0) || '') + (l?.charAt(0) || '');
+const getRoleLabel = (r) => ({ ADMIN: 'Quản trị viên', STAFF: 'Nhân viên', CUSTOMER: 'Khách hàng' }[r] || r);
 
-const getRoleType = (role) => {
-  const types = { ADMIN: 'danger', STAFF: 'warning', CUSTOMER: 'success' };
-  return types[role] || '';
-};
-
-const getRoleLabel = (role) => {
-  const labels = { ADMIN: 'Admin', STAFF: 'Nhân viên', CUSTOMER: 'Khách hàng' };
-  return labels[role] || role;
-};
-
-// Lifecycle
-onMounted(() => {
-  fetchProfile();
-});
+onMounted(fetchProfile);
 </script>
 
 <style scoped>
-.profile-page {
+.profile-lux {
+  padding: 2rem;
+  background: #fdfdfd;
   min-height: 100vh;
-  background: #f8f9fa;
 }
 
-.el-card {
-  border-radius: 12px;
+.title-icon-lux {
+  width: 48px; height: 48px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
 }
 
-:deep(.el-form-item__label) {
-  font-weight: 500;
+.bg-accent-soft { background: rgba(0, 123, 255, 0.1); }
+.text-accent { color: #007bff; }
+.text-main { color: #1a1a1a; }
+.fw-800 { font-weight: 800; }
+.ls-tight { letter-spacing: -0.025em; }
+.ls-wide { letter-spacing: 0.05em; }
+.smaller { font-size: 0.85rem; }
+.x-small { font-size: 0.65rem; }
+
+.lux-data-card {
+  background: white; border-radius: 30px; border: 1px solid rgba(0,0,0,0.04);
+  box-shadow: 0 15px 45px rgba(0,0,0,0.02);
 }
+
+.avatar-wrap {
+  position: relative; display: inline-block;
+}
+.avatar-edit-btn {
+  position: absolute; bottom: 5px; right: 5px; width: 32px; height: 32px;
+  background: #1a1a1a; color: white; border-radius: 50%; display: flex;
+  align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+  cursor: pointer; border: 2px solid white;
+}
+
+.lux-role-badge {
+  padding: 0.4rem 1rem; border-radius: 20px; font-size: 0.7rem; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+.lux-role-badge.admin { background: #fee2e2; color: #dc2626; }
+.lux-role-badge.staff { background: #fef3c7; color: #d97706; }
+
+.lux-form-item :deep(.el-form-item__label) {
+  font-weight: 800 !important; color: #1a1a1a !important; font-size: 0.75rem !important;
+  text-transform: uppercase !important; letter-spacing: 0.05em !important; margin-bottom: 8px !important;
+}
+
+.lux-form-item :deep(.el-input__wrapper) {
+  border-radius: 12px !important; background: #f8f9fa !important; border: 1px solid #eee !important;
+  box-shadow: none !important; padding: 0.4rem 1rem !important;
+}
+
+.lux-primary-btn {
+  background: #1a1a1a; color: white; border: none; padding: 1rem 2.5rem;
+  border-radius: 15px; font-weight: 800; letter-spacing: 0.05em; transition: all 0.3s;
+}
+.lux-primary-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0,0,0,0.15); }
+
+.lux-secondary-btn {
+  background: white; color: #1a1a1a; border: 2px solid #1a1a1a; padding: 1rem;
+  border-radius: 15px; font-weight: 800; transition: all 0.3s;
+}
+.lux-secondary-btn:hover { background: #1a1a1a; color: white; }
+
+.lux-google-alert {
+  background: #fcfcfc; border: 2px dashed #eee; border-radius: 20px; padding: 2.5rem;
+  text-align: center;
+}
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+.animate-fade-in { animation: fadeIn 0.8s cubic-bezier(0.165, 0.84, 0.44, 1); }
 </style>

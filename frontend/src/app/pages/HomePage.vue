@@ -1,199 +1,390 @@
 <template>
-  <div class="bg-light">
-    <!-- Banner -->
-    <section class="banner-section d-flex align-items-center">
-      <div class="container">
-        <div class="row align-items-center">
-          <div class="col-lg-6 text-center text-lg-start z-1">
-            <h1 class="display-3 fw-bold mb-4 text-white">Chào mừng đến với Sunny</h1>
-            <p class="lead mb-4 text-white-50">Khám phá phong cách thời trang độc đáo của bạn với bộ sưu tập mới nhất mùa hè này. Mang đến sự tự tin và rạng rỡ cho mỗi ngày của bạn.</p>
-            <div class="d-flex gap-3 justify-content-center justify-content-lg-start">
-              <button class="btn btn-warning btn-lg rounded-pill px-5 fw-bold text-white shadow">Mua Ngay</button>
-              <button class="btn btn-outline-light btn-lg rounded-pill px-5 fw-bold">Tìm Hiểu Thêm</button>
+  <div class="home-page bg-white">
+    <!-- Premium Luxury Banner -->
+    <section class="hero-banner-premium">
+      <div class="hero-bg-overlay"></div>
+      <div class="container h-100">
+        <div class="row h-100 align-items-center">
+          <div class="col-lg-7 text-white z-2 animate-fade-in">
+            <span class="text-uppercase ls-widest fw-bold text-accent mb-3 d-block">CHÀO MỪNG ĐẾN VỚI SUNNY</span>
+            <h1 class="display-2 fw-800 mb-4 lh-tight">Định Nghĩa<br><span class="text-italic-gold">Phong Cách</span> Riêng</h1>
+            <p class="lead mb-5 max-w-500 opacity-80">Khám phá những thiết kế thời trang tinh tế, mang đến sự tự tin và rạng rỡ cho mỗi ngày của bạn.</p>
+            <div class="d-flex gap-4">
+              <router-link to="/products" class="btn-luxury-gold px-5 py-3 text-decoration-none">MUA NGAY</router-link>
+              <button class="btn-luxury-outline-white px-5 py-3">KHÁM PHÁ</button>
             </div>
-          </div>
-          <div class="col-lg-6 d-none d-lg-block text-center position-relative">
-            <img 
-              src="https://images.unsplash.com/photo-1490114538077-0a7f8cb49891?q=80&w=1000&auto=format&fit=crop" 
-              class="img-fluid rounded-4 shadow-lg banner-img" 
-              alt="Sunny Men's Collection"
-            >
           </div>
         </div>
       </div>
-      <!-- Background overlay for better text contrast -->
-      <div class="banner-overlay"></div>
+      <!-- Decorative Element -->
+      <div class="scroll-indicator">
+        <div class="mouse"></div>
+      </div>
     </section>
 
-    <div class="container py-5">
-      <!-- Categories Section -->
-      <section class="mb-5">
-        <div class="text-center mb-5">
-          <h2 class="fw-bold mb-2">Danh Mục Sản Phẩm</h2>
-          <p class="text-muted">Khám phá các danh mục thời trang phong phú</p>
+    <!-- Refined Categories -->
+    <section class="py-5 bg-soft-gray category-section">
+      <div class="container py-5">
+        <div class="section-header text-center mb-5 animate-on-scroll">
+          <h2 class="display-6 fw-800 text-main">Dòng Sản Phẩm</h2>
+          <div class="divider-gold mx-auto my-3"></div>
+          <p class="text-muted">Lựa chọn phong cách phù hợp nhất với bạn</p>
         </div>
 
         <div class="row g-4">
-          <!-- Áo -->
-          <div class="col-md-4">
-            <div class="card bg-dark text-white border-0 overflow-hidden h-100 category-card">
-              <img src="https://images.unsplash.com/photo-1602810320073-1230c46d89d4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1080" class="card-img opacity-75 object-fit-cover h-100" alt="Áo">
-              <div class="card-img-overlay d-flex flex-column justify-content-center align-items-center bg-dark-overlay">
-                <h3 class="card-title fw-bold">Áo</h3>
-                        <router-link to="/products?category=1" class="btn btn-outline-light btn-sm mt-2">Xem Ngay</router-link>
+          <div v-for="cat in homeCategories" :key="cat.name" class="col-md-4">
+            <div class="luxury-category-card" @click="$router.push(cat.link)">
+              <div class="card-img-wrap">
+                <img :src="cat.image" :alt="cat.name">
+                <div class="card-overlay-mix"></div>
               </div>
-            </div>
-          </div>
-
-          <!-- Quần -->
-          <div class="col-md-4">
-            <div class="card bg-dark text-white border-0 overflow-hidden h-100 category-card">
-              <img src="https://images.unsplash.com/photo-1714729382668-7bc3bb261662?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1080" class="card-img opacity-75 object-fit-cover h-100" alt="Quần">
-              <div class="card-img-overlay d-flex flex-column justify-content-center align-items-center bg-dark-overlay">
-                <h3 class="card-title fw-bold">Quần</h3>
-                <router-link to="/products?category=2" class="btn btn-outline-light btn-sm mt-2">Xem Ngay</router-link>
-              </div>
-            </div>
-          </div>
-
-          <!-- Phụ Kiện -->
-          <div class="col-md-4">
-            <div class="card bg-dark text-white border-0 overflow-hidden h-100 category-card">
-              <img src="https://images.unsplash.com/photo-1569388330292-79cc1ec67270?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1080" class="card-img opacity-75 object-fit-cover h-100" alt="Phụ Kiện">
-              <div class="card-img-overlay d-flex flex-column justify-content-center align-items-center bg-dark-overlay">
-                <h3 class="card-title fw-bold">Phụ Kiện</h3>
-                <router-link to="/products?category=3" class="btn btn-outline-light btn-sm mt-2">Xem Ngay</router-link>
+              <div class="card-content-abs">
+                <h3 class="fw-800 mb-0 text-white">{{ cat.name }}</h3>
+                <span class="shop-now-text text-white-50">XEM CHI TIẾT <i class="bi bi-arrow-right"></i></span>
               </div>
             </div>
           </div>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- Featured Products Section -->
-      <section id="products" class="pb-5">
-        <div class="text-center mb-5">
-          <h2 class="fw-bold mb-2">Sản Phẩm Nổi Bật</h2>
-          <p class="text-muted">Những sản phẩm được yêu thích nhất</p>
-        </div>
-
-        <div v-if="loading" class="text-center py-5">
-          <div class="spinner-border text-warning" role="status">
-            <span class="visually-hidden">Loading...</span>
+    <!-- New Arrivals Section -->
+    <section class="py-5 product-showcase-section">
+      <div class="container py-5">
+        <div class="d-flex justify-content-between align-items-end mb-5">
+          <div class="section-title-left">
+            <h2 class="fw-800 text-main mb-0">THIẾT KẾ MỚI</h2>
+            <p class="text-muted mb-0 mt-2">Cập nhật xu hướng thời trang mới nhất</p>
+          </div>
+          <div class="pagination-minimal d-flex gap-2">
+            <button @click="prevNewPage" :disabled="currentNewPage === 1" class="btn-arrow-lux"><i class="bi bi-chevron-left"></i></button>
+            <button @click="nextNewPage" :disabled="currentNewPage >= totalNewPages" class="btn-arrow-lux"><i class="bi bi-chevron-right"></i></button>
           </div>
         </div>
 
-        <div v-else-if="error" class="text-center py-5 text-danger">
-          {{ error }}
+        <div v-if="loading" class="luxury-loading-stage py-5">
+          <div class="loader-wave"><span></span><span></span><span></span></div>
         </div>
-
-        <div v-else class="row g-4">
-          <div v-for="product in featuredProducts" :key="product.id" class="col-sm-6 col-lg-3">
-            <ProductCard :product="product" @add-to-cart="addToCart" />
+        <div v-else class="row g-4 animate-grid-in">
+          <div v-for="product in paginatedNewProducts" :key="product.id" class="col-sm-6 col-lg-3">
+            <ProductCard :product="product" />
           </div>
         </div>
-      </section>
-    </div>
+      </div>
+    </section>
+
+    <!-- Special Offers Section -->
+    <section class="py-5 bg-soft-gray product-showcase-section">
+      <div class="container py-5">
+        <div class="d-flex justify-content-between align-items-end mb-5">
+          <div class="section-title-left">
+            <h2 class="fw-800 text-main mb-0">ƯU ĐÃI ĐẶC BIỆT</h2>
+            <p class="text-muted mb-0 mt-2">Sở hữu những thiết kế tuyệt vời với giá hấp dẫn</p>
+          </div>
+          <div class="pagination-minimal d-flex gap-2">
+            <button @click="prevSalePage" :disabled="currentSalePage === 1" class="btn-arrow-lux"><i class="bi bi-chevron-left"></i></button>
+            <button @click="nextSalePage" :disabled="currentSalePage >= totalSalePages" class="btn-arrow-lux"><i class="bi bi-chevron-right"></i></button>
+          </div>
+        </div>
+
+        <div v-if="loading" class="luxury-loading-stage py-5">
+          <div class="loader-wave"><span></span><span></span><span></span></div>
+        </div>
+        <div v-else class="row g-4 animate-grid-in">
+          <div v-for="product in paginatedSaleProducts" :key="product.id" class="col-sm-6 col-lg-3">
+            <ProductCard :product="product" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Luxury Newsletter -->
+    <section class="py-5 newsletter-luxury-section text-white text-center d-flex align-items-center">
+      <div class="container py-5">
+        <h2 class="fw-800 mb-4">SUNNY COLLECTION INSIDER</h2>
+        <p class="opacity-75 mb-5 max-w-600 mx-auto">Đăng ký để nhận được những thông tin mới nhất về bộ sưu tập và các chương trình ưu đãi đặc quyền.</p>
+        <div class="newsletter-form-lux mx-auto">
+          <input type="email" placeholder="Địa chỉ email của bạn" class="lux-input">
+          <button class="lux-submit">ĐĂNG KÝ</button>
+        </div>
+      </div>
+    </section>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import axios from '../../utils/axios';
 import ProductCard from '../components/ProductCard.vue';
 
-const featuredProducts = ref([]);
+const allProducts = ref([]);
 const loading = ref(true);
 const error = ref(null);
+
+// Categories Data
+const homeCategories = [
+  { name: 'ÁO', link: '/products?category=1', image: 'https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?q=80&w=1000' },
+  { name: 'QUẦN', link: '/products?category=2', image: 'https://images.unsplash.com/photo-1624371414361-e6e8ea02c1e2?q=80&w=1000' },
+  { name: 'PHỤ KIỆN', link: '/products?category=3', image: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?q=80&w=1000' }
+];
+
+// Split Products
+const newProducts = computed(() => {
+  return allProducts.value.filter(p => p.isNew || p.id % 3 === 0).slice(0, 16); // Fallback logic if isNew isn't set
+});
+const saleProducts = computed(() => {
+  return allProducts.value.filter(p => p.salePrice).slice(0, 16);
+});
+
+// Pagination States
+const currentNewPage = ref(1);
+const currentSalePage = ref(1);
+const pageSize = 4;
+
+const paginatedNewProducts = computed(() => {
+  const start = (currentNewPage.value - 1) * pageSize;
+  return newProducts.value.slice(start, start + pageSize);
+});
+
+const paginatedSaleProducts = computed(() => {
+  const start = (currentSalePage.value - 1) * pageSize;
+  return saleProducts.value.slice(start, start + pageSize);
+});
+
+const totalNewPages = computed(() => Math.ceil(newProducts.value.length / pageSize));
+const totalSalePages = computed(() => Math.ceil(saleProducts.value.length / pageSize));
+
+// Pagination Handlers
+const nextNewPage = () => { if (currentNewPage.value < totalNewPages.value) currentNewPage.value++; };
+const prevNewPage = () => { if (currentNewPage.value > 1) currentNewPage.value--; };
+const nextSalePage = () => { if (currentSalePage.value < totalSalePages.value) currentSalePage.value++; };
+const prevSalePage = () => { if (currentSalePage.value > 1) currentSalePage.value--; };
 
 onMounted(async () => {
   try {
     const response = await axios.get('/products');
-    featuredProducts.value = response.data;
+    allProducts.value = response.data;
   } catch (err) {
     console.error('Error fetching products:', err);
-    error.value = 'Không thể tải danh sách sản phẩm. Vui lòng thử lại sau.';
+    error.value = 'Không thể tải danh sách sản phẩm.';
   } finally {
     loading.value = false;
   }
 });
-
-const addToCart = (product) => {
-  console.log('Added to cart:', product);
-  // Implement cart logic here
-};
 </script>
 
 <style scoped>
-.banner-section {
-  position: relative;
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+.home-page {
+  --accent: #28a745;
+  --gold: #d4af37;
+  --text-main: #1a1a1a;
+  --bg-soft: #f8f9fa;
+  --transition: all 0.5s cubic-bezier(0.165, 0.84, 0.44, 1);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.fw-800 { font-weight: 800; }
+.ls-widest { letter-spacing: 0.25em; }
+.max-w-500 { max-width: 500px; }
+.max-w-600 { max-width: 600px; }
+
+/* Hero Banner */
+.hero-banner-premium {
   height: 100vh;
-  min-height: 600px;
-  background-image: url('https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?q=80&w=1920&auto=format&fit=crop');
+  min-height: 700px;
+  background-image: url('https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?q=80&w=2000');
   background-size: cover;
   background-position: center;
-  background-attachment: fixed;
-  overflow: hidden;
-}
-
-.banner-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.4) 50%, rgba(0,0,0,0.2) 100%);
-  z-index: 0;
-}
-
-.z-1 {
   position: relative;
-  z-index: 1;
+  display: flex;
+  align-items: center;
 }
 
-.banner-img {
-  transition: transform 0.8s ease-out;
-  max-height: 80vh;
-  object-fit: contain;
+.hero-bg-overlay {
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: linear-gradient(90deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.4) 100%);
 }
 
-.banner-section:hover .banner-img {
-  transform: scale(1.05) translateY(-10px);
+.text-italic-gold {
+  font-style: italic;
+  color: var(--gold);
 }
 
-.category-card {
-  transition: transform 0.3s ease;
-  height: 250px;
+.btn-luxury-gold {
+  background: var(--gold);
+  color: white;
+  border: none;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  transition: var(--transition);
 }
 
-.category-card:hover {
-  transform: translateY(-5px);
+.btn-luxury-gold:hover {
+  background: #b8962d;
+  transform: translateY(-3px);
+  box-shadow: 0 10px 20px rgba(212, 175, 55, 0.3);
 }
 
-.category-card:hover img {
+.btn-luxury-outline-white {
+  background: transparent;
+  border: 1.5px solid white;
+  color: white;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  transition: var(--transition);
+}
+
+.btn-luxury-outline-white:hover {
+  background: white;
+  color: black;
+}
+
+/* Category Cards */
+.luxury-category-card {
+  position: relative;
+  height: 480px;
+  border-radius: 20px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.card-img-wrap {
+  width: 100%; height: 100%;
+}
+
+.card-img-wrap img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transition: var(--transition);
+}
+
+.card-overlay-mix {
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: linear-gradient(to bottom, transparent 30%, rgba(0,0,0,0.7) 100%);
+}
+
+.card-content-abs {
+  position: absolute;
+  bottom: 40px;
+  left: 40px;
+  z-index: 2;
+}
+
+.luxury-category-card:hover img {
   transform: scale(1.1);
-  transition: transform 0.5s ease;
 }
 
-.bg-dark-overlay {
-  background: rgba(0, 0, 0, 0.3);
-  transition: background 0.3s ease;
+.luxury-category-card:hover {
+  transform: translateY(-10px);
 }
 
-.category-card:hover .bg-dark-overlay {
-  background: rgba(0, 0, 0, 0.5);
+/* Pagination Minimal */
+.btn-arrow-lux {
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  border: 1.5px solid #eee;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition);
 }
 
-.category-card router-link {
-  text-decoration: none;
+.btn-arrow-lux:hover:not(:disabled) {
+  border-color: var(--text-main);
+  background: var(--text-main);
+  color: white;
 }
 
-@media (max-width: 991.98px) {
-  .banner-section {
-    height: auto;
-    padding: 100px 0;
-  }
-  .banner-overlay {
-    background: rgba(0,0,0,0.7);
-  }
+.btn-arrow-lux:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
 }
+
+/* Loading Wave */
+.loader-wave {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.loader-wave span {
+  width: 10px; height: 10px;
+  background: var(--gold);
+  border-radius: 50%;
+  animation: wave 1.2s infinite ease-in-out;
+}
+
+.loader-wave span:nth-child(2) { animation-delay: 0.2s; }
+.loader-wave span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes wave {
+  0%, 40%, 100% { transform: translateY(0); }
+  20% { transform: translateY(-10px); }
+}
+
+/* Newsletter */
+.newsletter-luxury-section {
+  background: #111;
+  position: relative;
+  overflow: hidden;
+  height: 400px;
+}
+
+.newsletter-form-lux {
+  display: flex;
+  max-width: 500px;
+  border-bottom: 2px solid rgba(255,255,255,0.2);
+  transition: border-color 0.3s;
+}
+
+.newsletter-form-lux:focus-within {
+  border-color: var(--gold);
+}
+
+.lux-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  padding: 15px 0;
+  color: white;
+  outline: none;
+}
+
+.lux-submit {
+  background: transparent;
+  border: none;
+  color: var(--gold);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  padding: 0 20px;
+}
+
+/* Animations */
+.animate-fade-in {
+  animation: fadeIn 1.2s ease-out forwards;
+}
+
+.animate-grid-in {
+  animation: fadeInUp 0.8s ease-out forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.bg-soft-gray { background-color: #fcfcfc; }
+.divider-gold { width: 60px; height: 3px; background: var(--gold); }
 </style>

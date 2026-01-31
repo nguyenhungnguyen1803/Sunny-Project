@@ -2,15 +2,12 @@ package com.sunny.controller;
 
 import com.sunny.dto.CreateStaffRequest;
 import com.sunny.dto.UserDTO;
-import com.sunny.dto.productdto.AdminProductDTO;
-import com.sunny.dto.productdto.CreateProductRequest;
-import com.sunny.dto.productdto.UpdateProductRequest;
+import com.sunny.dto.productdto.*;
 import com.sunny.entity.Category;
 import com.sunny.entity.Product;
 import com.sunny.entity.ProductImage;
 import com.sunny.entity.ProductVariant;
 import com.sunny.entity.User;
-import com.sunny.dto.productdto.ProductVariantDTO;
 import com.sunny.repository.CategoryRepository;
 import com.sunny.repository.OrderRepository;
 import com.sunny.repository.ProductImageRepository;
@@ -21,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.text.Normalizer;
@@ -33,6 +31,7 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
+@Transactional
 public class AdminController {
 
     private final ProductRepository productRepository;
@@ -189,11 +188,11 @@ public class AdminController {
     public ResponseEntity<AdminProductDTO> getProductById(@PathVariable Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Sản phẩm không tồn tại"));
-        // Force load images and category
+        
+        // Ensure lazy collections are initialized
         product.getImages().size();
-        if (product.getCategory() != null) {
-            product.getCategory().getName(); // Force load
-        }
+        product.getVariants().size();
+        
         return ResponseEntity.ok(mapToAdminDTO(product));
     }
 
@@ -229,17 +228,22 @@ public class AdminController {
         // Process variants
         updateVariants(product, request.variants());
 
-        product = productRepository.save(product);
-
-        // Add image if provided
-        if (request.imageUrl() != null && !request.imageUrl().trim().isEmpty()) {
-            ProductImage image = new ProductImage();
-            image.setProduct(product);
-            image.setImageUrl(request.imageUrl());
-            image.setIsPrimary(true);
-            image.setSortOrder(0);
-            productImageRepository.save(image);
+        // Add images if provided
+        if (request.imageUrls() != null && !request.imageUrls().isEmpty()) {
+            for (int i = 0; i < request.imageUrls().size(); i++) {
+                String url = request.imageUrls().get(i);
+                if (url != null && !url.trim().isEmpty()) {
+                    ProductImage image = new ProductImage();
+                    image.setProduct(product);
+                    image.setImageUrl(url.trim());
+                    image.setIsPrimary(i == 0); // First image is primary
+                    image.setSortOrder(i);
+                    product.getImages().add(image);
+                }
+            }
         }
+
+        product = productRepository.save(product);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(mapToAdminDTO(product));
     }
@@ -294,33 +298,30 @@ public class AdminController {
         if (request.isNew() != null)
             product.setIsNew(request.isNew());
 
+        // Update images if provided - DO THIS BEFORE SAVING THE PRODUCT
+        if (request.imageUrls() != null) {
+            // Modify the collection directly to leverage orphanRemoval = true
+            product.getImages().clear();
+            
+            for (int i = 0; i < request.imageUrls().size(); i++) {
+                String url = request.imageUrls().get(i);
+                if (url != null && !url.trim().isEmpty()) {
+                    ProductImage image = new ProductImage();
+                    image.setProduct(product);
+                    image.setImageUrl(url.trim());
+                    image.setIsPrimary(i == 0);
+                    image.setSortOrder(i);
+                    product.getImages().add(image);
+                }
+            }
+        }
+
         // Process variants
         if (request.variants() != null) {
             updateVariants(product, request.variants());
         }
 
         product = productRepository.save(product);
-
-        // Update primary image if provided
-        if (request.imageUrl() != null && !request.imageUrl().trim().isEmpty()) {
-            java.util.Set<ProductImage> existingImages = product.getImages();
-            ProductImage primaryImage = existingImages.stream()
-                    .filter(img -> Boolean.TRUE.equals(img.getIsPrimary()))
-                    .findFirst()
-                    .orElse(null);
-
-            if (primaryImage != null) {
-                primaryImage.setImageUrl(request.imageUrl());
-                productImageRepository.save(primaryImage);
-            } else {
-                ProductImage newImage = new ProductImage();
-                newImage.setProduct(product);
-                newImage.setImageUrl(request.imageUrl());
-                newImage.setIsPrimary(true);
-                newImage.setSortOrder(0);
-                productImageRepository.save(newImage);
-            }
-        }
 
         return ResponseEntity.ok(mapToAdminDTO(product));
     }
@@ -365,6 +366,16 @@ public class AdminController {
                         v.getStockQuantity()))
                 .collect(Collectors.toList());
 
+        List<ProductImageDTO> imageDTOs = product.getImages().stream()
+                .sorted(java.util.Comparator.comparing(ProductImage::getSortOrder, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
+                .map(img -> new ProductImageDTO(
+                        img.getId(),
+                        img.getImageUrl(),
+                        img.getIsPrimary(),
+                        img.getSortOrder()
+                ))
+                .collect(Collectors.toList());
+
         return new AdminProductDTO(
                 product.getId(),
                 product.getName(),
@@ -374,6 +385,7 @@ public class AdminController {
                 product.getSalePrice(),
                 product.getStockQuantity(),
                 imageUrl,
+                imageDTOs,
                 status,
                 product.getIsActive(),
                 product.getCategory() != null ? product.getCategory().getId() : null,

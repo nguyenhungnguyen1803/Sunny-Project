@@ -1,86 +1,92 @@
 <template>
-  <header class="sticky-top bg-white border-bottom shadow-sm">
-    <nav class="navbar navbar-expand-lg navbar-light">
-      <div class="container">
-        <router-link to="/" class="navbar-brand d-flex align-items-center">
-          <img src="../assets/image/sunny_logo.png" alt="Sunny Logo" height="60" class="logo-img">
+  <header class="luxury-header sticky-top">
+    <nav class="navbar navbar-expand-lg">
+      <div class="container py-2">
+        <!-- Logo Section -->
+        <router-link to="/" class="navbar-brand me-5">
+          <img src="../assets/image/sunny_logo.png" alt="Sunny Logo" class="brand-logo">
         </router-link>
 
-        <!-- Mobile Toggle -->
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
-          <span class="navbar-toggler-icon"></span>
+        <!-- Mobile Toggle (Redesigned) -->
+        <button class="navbar-toggler border-0 shadow-none p-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
+          <div class="toggler-icon">
+            <span></span>
+            <span></span>
+          </div>
         </button>
 
         <!-- Navbar Content -->
         <div class="collapse navbar-collapse" id="navbarContent">
-          <!-- Navigation Links -->
-          <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-            <li class="nav-item">
-              <router-link to="/" class="nav-link" active-class="active text-warning fw-bold">Home</router-link>
+          <!-- Main Navigation Links -->
+          <ul class="navbar-nav mx-auto mb-2 mb-lg-0 nav-links-luxury">
+            <li class="nav-item px-lg-3">
+              <router-link to="/" class="nav-link-lux" active-class="active">TRANG CHỦ</router-link>
             </li>
-            <li class="nav-item">
-              <router-link to="/products" class="nav-link" active-class="active text-warning fw-bold">Products</router-link>
+            <li class="nav-item px-lg-3">
+              <router-link to="/products" class="nav-link-lux" active-class="active">SẢN PHẨM</router-link>
             </li>
-            <li class="nav-item">
-              <router-link to="/about" class="nav-link" active-class="active text-warning fw-bold">About</router-link>
+            <li class="nav-item px-lg-3">
+              <router-link to="/about" class="nav-link-lux" active-class="active">VỀ CHÚNG TÔI</router-link>
             </li>
-            <li class="nav-item" v-if="user?.role === 'ADMIN'">
-              <router-link to="/admin" class="nav-link text-danger" active-class="active fw-bold">Admin</router-link>
+            <!-- Role-based Links -->
+            <li class="nav-item px-lg-3" v-if="user?.role === 'ADMIN'">
+              <router-link to="/admin" class="nav-link-lux text-danger-highlight" active-class="active">ADMIN PANEL</router-link>
             </li>
-            <li class="nav-item" v-if="user?.role === 'STAFF'">
-              <router-link to="/admin" class="nav-link text-primary" active-class="active fw-bold">Staff Panel</router-link>
+            <li class="nav-item px-lg-3" v-if="user?.role === 'STAFF'">
+              <router-link to="/admin" class="nav-link-lux text-primary-highlight" active-class="active">STAFF PANEL</router-link>
             </li>
           </ul>
 
-          <!-- Search Bar -->
-          <form class="d-flex me-3 position-relative" role="search" @submit.prevent="handleSearch">
-            <input 
-              class="form-control rounded-pill pe-5" 
-              type="search" 
-              placeholder="Tìm kiếm sản phẩm..." 
-              aria-label="Search"
-              v-model="searchQuery"
-            >
-            <button class="btn position-absolute top-50 end-0 translate-middle-y border-0 pe-3" type="submit">
-               <i class="bi bi-search text-muted"></i>
-            </button>
-          </form>
-
-          <!-- Icons -->
-          <div class="d-flex align-items-center gap-3">
-            <!-- Wishlist -->
-            <router-link to="/wishlist" class="position-relative text-dark text-decoration-none">
-              <i class="bi bi-heart fs-5"></i>
-              <span v-if="wishlistCount > 0" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning">
-                {{ wishlistCount }}
-                <span class="visually-hidden">unread messages</span>
-              </span>
-            </router-link>
-
-            <!-- Cart -->
-            <router-link to="/cart" class="position-relative text-dark text-decoration-none">
-              <i class="bi bi-cart fs-5"></i>
-              <span v-if="cartCount > 0" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning">
-                {{ cartCount }}
-                <span class="visually-hidden">items in cart</span>
-              </span>
-            </router-link>
-
-            <!-- User Auth -->
-            <div v-if="user" class="dropdown">
-              <button class="btn btn-link text-dark text-decoration-none dropdown-toggle p-0" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                <i class="bi bi-person-circle fs-4"></i>
+          <!-- Action Side -->
+          <div class="header-actions d-flex align-items-center gap-4">
+            <!-- Minimalist Search -->
+            <form class="search-wrap-lux d-none d-xl-flex" @submit.prevent="handleSearch">
+              <input 
+                type="text" 
+                placeholder="Tìm kiếm..." 
+                v-model="searchQuery"
+                class="lux-search-input"
+              >
+              <button type="submit" class="search-btn-icon">
+                <i class="bi bi-search"></i>
               </button>
-              <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
-                <li><router-link to="/profile" class="dropdown-item">Profile</router-link></li>
-                <li><hr class="dropdown-divider"></li>
-                <li><button @click="handleLogout" class="dropdown-item text-danger">Logout</button></li>
-              </ul>
+            </form>
+
+            <div class="action-icons d-flex align-items-center gap-3">
+              <!-- Wishlist -->
+              <router-link to="/wishlist" class="icon-btn-lux position-relative">
+                <i class="bi bi-heart"></i>
+                <span v-if="wishlistCount > 0" class="badge-dot"></span>
+              </router-link>
+
+              <!-- Cart -->
+              <router-link to="/cart" class="icon-btn-lux position-relative">
+                <i class="bi bi-cart3"></i>
+                <span v-if="cartCount > 0" class="badge-count">{{ cartCount }}</span>
+              </router-link>
+
+              <!-- User Profile -->
+              <div v-if="user" class="dropdown">
+                <button class="user-avatar-btn dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                  <div class="avatar-circle">
+                    {{ user.username?.charAt(0).toUpperCase() }}
+                  </div>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end luxury-dropdown animate-on-show" aria-labelledby="userDropdown">
+                  <li class="px-3 py-2 border-bottom mb-2">
+                    <div class="fw-800 text-main small text-uppercase ls-widest">TÀI KHOẢN</div>
+                    <div class="text-muted smaller mt-1">{{ user.email }}</div>
+                  </li>
+                  <li><router-link to="/profile" class="dropdown-item-lux">Hồ sơ của tôi</router-link></li>
+                  <li><hr class="dropdown-divider"></li>
+                  <li><button @click="handleLogout" class="dropdown-item-lux text-danger">Đăng xuất</button></li>
+                </ul>
+              </div>
+              
+              <router-link v-else to="/login" class="btn-login-lux">
+                ĐĂNG NHẬP
+              </router-link>
             </div>
-            
-            <router-link v-else to="/login" class="btn btn-outline-warning rounded-pill px-4">
-              Login
-            </router-link>
           </div>
         </div>
       </div>
@@ -128,9 +134,247 @@ const handleLogout = async () => {
 </script>
 
 <style scoped>
-/* Bootstrap Icons fallback in case CDN is missing, though usually it's handled via package or CDN in index.html */
-/* Add custom overrides if needed */
-.nav-link {
-    font-weight: 500;
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+.luxury-header {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+  z-index: 1050;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.brand-logo {
+  height: 50px;
+  width: auto;
+  transition: transform 0.3s ease;
+}
+
+.brand-logo:hover {
+  transform: scale(1.05);
+}
+
+/* Nav Links */
+.nav-link-lux {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #1a1a1a;
+  letter-spacing: 0.15em;
+  text-decoration: none;
+  position: relative;
+  padding: 8px 0;
+  transition: color 0.3s ease;
+}
+
+.nav-link-lux::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: var(--sunny-primary, #28a745);
+  transition: width 0.3s ease;
+}
+
+.nav-link-lux:hover, .nav-link-lux.active {
+  color: var(--sunny-primary, #28a745);
+}
+
+.nav-link-lux.active::after {
+  width: 100%;
+}
+
+.text-danger-highlight { color: #dc3545 !important; }
+.text-primary-highlight { color: #0d6efd !important; }
+
+/* Search Wrap */
+.search-wrap-lux {
+  background: #f5f5f5;
+  border-radius: 100px;
+  padding: 6px 16px;
+  width: 220px;
+  transition: all 0.3s ease;
+}
+
+.search-wrap-lux:focus-within {
+  background: #fff;
+  box-shadow: 0 0 0 1.5px #1a1a1a;
+  width: 260px;
+}
+
+.lux-search-input {
+  background: transparent;
+  border: none;
+  font-size: 0.8rem;
+  font-weight: 500;
+  outline: none;
+  width: 100%;
+}
+
+.search-btn-icon {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: #888;
+}
+
+/* Icons */
+.icon-btn-lux {
+  color: #1a1a1a;
+  font-size: 1.25rem;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.icon-btn-lux:hover {
+  color: var(--sunny-primary, #28a745);
+  transform: scale(1.15);
+}
+
+.badge-dot {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  width: 8px;
+  height: 8px;
+  background: #ff5252;
+  border-radius: 50%;
+  border: 1.5px solid white;
+}
+
+.badge-count {
+  position: absolute;
+  top: -8px;
+  right: -10px;
+  background: var(--sunny-primary, #28a745);
+  color: white;
+  font-size: 0.65rem;
+  font-weight: 800;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid white;
+}
+
+/* User Avatar */
+.user-avatar-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.user-avatar-btn::after { display: none; }
+
+.avatar-circle {
+  width: 38px;
+  height: 38px;
+  background: #1a1a1a;
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.9rem;
+  transition: transform 0.3s ease;
+}
+
+.user-avatar-btn:hover .avatar-circle {
+  transform: rotate(15deg);
+}
+
+.btn-login-lux {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #1a1a1a;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  padding: 10px 24px;
+  border: 1.5px solid #1a1a1a;
+  border-radius: 100px;
+  transition: all 0.3s ease;
+}
+
+.btn-login-lux:hover {
+  background: #1a1a1a;
+  color: white;
+}
+
+/* Dropdown */
+.luxury-dropdown {
+  border: none;
+  border-radius: 14px;
+  box-shadow: 0 15px 40px rgba(0,0,0,0.12);
+  padding: 12px;
+  min-width: 220px;
+  margin-top: 15px !important;
+}
+
+.dropdown-item-lux {
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 10px 16px;
+  border-radius: 8px;
+  color: #1a1a1a;
+  text-decoration: none;
+  display: block;
+  transition: all 0.2s ease;
+}
+
+.dropdown-item-lux:hover {
+  background: #f8f9fa;
+  color: var(--sunny-primary, #28a745);
+  transform: translateX(5px);
+}
+
+.dropdown-item-lux.text-danger:hover {
+  background: #fff5f5;
+  color: #dc3545;
+}
+
+/* Mobile Toggler */
+.toggler-icon {
+  width: 24px;
+  height: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: justify-content-between;
+  gap: 6px;
+}
+
+.toggler-icon span {
+  display: block;
+  height: 2px;
+  width: 100%;
+  background: #1a1a1a;
+  transition: all 0.3s ease;
+}
+
+.navbar-toggler:not(.collapsed) .toggler-icon span:nth-child(1) {
+  transform: translateY(4px) rotate(45deg);
+}
+
+.navbar-toggler:not(.collapsed) .toggler-icon span:nth-child(2) {
+  transform: translateY(-4px) rotate(-45deg);
+}
+
+.animate-on-show {
+  animation: slideInUp 0.3s ease-out;
+}
+
+@keyframes slideInUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 991px) {
+  .luxury-header { background: white; }
+  .nav-links-luxury { padding-top: 20px; }
+  .header-actions { padding: 20px 0; border-top: 1px solid #eee; margin-top: 20px; }
 }
 </style>
