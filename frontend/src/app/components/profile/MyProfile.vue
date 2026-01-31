@@ -1,9 +1,22 @@
 <template>
-    <div class="my-profile">
+    <div class="my-profile-lux">
+        <!-- Page Header -->
+        <div class="page-header-lux">
+            <div class="header-content">
+                <div class="header-icon">
+                    <i class="bi bi-person-badge-fill"></i>
+                </div>
+                <div class="header-text">
+                    <h2>Hồ Sơ Cá Nhân</h2>
+                    <p>Quản lý thông tin tài khoản của bạn</p>
+                </div>
+            </div>
+        </div>
+
         <!-- Profile Card -->
-        <div class="profile-card">
+        <div class="profile-card-lux">
             <!-- Avatar Section -->
-            <div class="avatar-section">
+            <div class="avatar-section-lux">
                 <div class="avatar-container">
                     <div class="avatar-wrapper" @click="triggerFileInput">
                         <div v-if="previewAvatar || user?.avatarUrl" 
@@ -17,6 +30,7 @@
                             <i class="bi bi-camera-fill"></i>
                             <span>Đổi ảnh</span>
                         </div>
+                        <div class="avatar-ring"></div>
                     </div>
                     <input 
                         ref="fileInput"
@@ -27,9 +41,23 @@
                     />
                 </div>
 
+                <div class="avatar-info">
+                    <h3 class="user-name-display">{{ userFullName }}</h3>
+                    <div class="user-badges">
+                        <span class="badge badge-role" :class="`badge-${user?.role?.toLowerCase()}`">
+                            <i class="bi bi-shield-check"></i>
+                            {{ getRoleLabel(user?.role) }}
+                        </span>
+                        <span class="badge badge-provider" :class="`badge-${user?.provider?.toLowerCase()}`">
+                            <i :class="user?.provider === 'GOOGLE' ? 'bi bi-google' : 'bi bi-person-circle'"></i>
+                            {{ user?.provider }}
+                        </span>
+                    </div>
+                </div>
+
                 <div class="avatar-actions">
                     <button 
-                        class="btn-upload" 
+                        class="btn-lux btn-outline" 
                         @click="triggerFileInput"
                         :disabled="uploadingAvatar">
                         <i class="bi bi-upload"></i>
@@ -37,7 +65,7 @@
                     </button>
                     <button 
                         v-if="selectedFile"
-                        class="btn-save-avatar" 
+                        class="btn-lux btn-gold" 
                         @click="handleSaveAvatar"
                         :disabled="uploadingAvatar">
                         <i class="bi bi-check-circle" v-if="!uploadingAvatar"></i>
@@ -48,45 +76,33 @@
 
                 <p class="avatar-hint">Chọn ảnh JPG, PNG, GIF. Tối đa 2MB</p>
             </div>
-
-            <!-- User Info Section -->
-            <div class="user-info-section">
-                <h3 class="user-name">{{ userFullName }}</h3>
-                <div class="user-badges">
-                    <span class="badge badge-role" :class="`badge-${user?.role?.toLowerCase()}`">
-                        <i class="bi bi-shield-check"></i>
-                        {{ getRoleLabel(user?.role) }}
-                    </span>
-                    <span class="badge badge-provider" :class="`badge-${user?.provider?.toLowerCase()}`">
-                        <i :class="user?.provider === 'GOOGLE' ? 'bi bi-google' : 'bi bi-person-circle'"></i>
-                        {{ user?.provider }}
-                    </span>
-                </div>
-            </div>
         </div>
 
         <!-- Profile Form Card -->
-        <div class="profile-form-card">
-            <h4 class="form-title">
-                <i class="bi bi-person-lines-fill"></i>
-                Thông tin cá nhân
-            </h4>
+        <div class="form-card-lux">
+            <div class="form-header">
+                <div class="form-icon">
+                    <i class="bi bi-person-lines-fill"></i>
+                </div>
+                <div class="form-title">
+                    <h4>Thông Tin Cá Nhân</h4>
+                    <p>Cập nhật thông tin của bạn tại đây</p>
+                </div>
+            </div>
 
-            <form @submit.prevent="handleUpdateProfile">
-                <div class="row g-3">
+            <form @submit.prevent="handleUpdateProfile" class="form-body">
+                <div class="form-grid">
                     <!-- First Name -->
-                    <div class="col-md-6">
+                    <div class="form-group">
                         <label class="form-label">
-                            Họ <span class="text-danger">*</span>
+                            Họ <span class="required">*</span>
                         </label>
-                        <div class="input-group">
-                            <span class="input-group-text">
-                                <i class="bi bi-person"></i>
-                            </span>
+                        <div class="input-wrapper">
+                            <i class="bi bi-person input-icon"></i>
                             <input 
                                 v-model="profileForm.firstName"
                                 type="text" 
-                                class="form-control" 
+                                class="form-input" 
                                 placeholder="Nhập họ của bạn"
                                 required
                             />
@@ -94,18 +110,16 @@
                     </div>
 
                     <!-- Last Name -->
-                    <div class="col-md-6">
+                    <div class="form-group">
                         <label class="form-label">
-                            Tên <span class="text-danger">*</span>
+                            Tên <span class="required">*</span>
                         </label>
-                        <div class="input-group">
-                            <span class="input-group-text">
-                                <i class="bi bi-person"></i>
-                            </span>
+                        <div class="input-wrapper">
+                            <i class="bi bi-person input-icon"></i>
                             <input 
                                 v-model="profileForm.lastName"
                                 type="text" 
-                                class="form-control" 
+                                class="form-input" 
                                 placeholder="Nhập tên của bạn"
                                 required
                             />
@@ -113,56 +127,52 @@
                     </div>
 
                     <!-- Email -->
-                    <div class="col-12">
+                    <div class="form-group full-width">
                         <label class="form-label">
-                            Email <span class="text-danger">*</span>
+                            Email <span class="required">*</span>
                         </label>
-                        <div class="input-group">
-                            <span class="input-group-text">
-                                <i class="bi bi-envelope"></i>
-                            </span>
+                        <div class="input-wrapper">
+                            <i class="bi bi-envelope input-icon"></i>
                             <input 
                                 v-model="profileForm.email"
                                 type="email" 
-                                class="form-control" 
+                                class="form-input" 
                                 placeholder="email@example.com"
                                 :disabled="user?.provider === 'GOOGLE'"
                                 required
                             />
                         </div>
-                        <small v-if="user?.provider === 'GOOGLE'" class="text-muted">
+                        <small v-if="user?.provider === 'GOOGLE'" class="input-note">
                             <i class="bi bi-info-circle"></i>
                             Tài khoản Google không thể thay đổi email
                         </small>
                     </div>
 
                     <!-- Phone -->
-                    <div class="col-12">
+                    <div class="form-group full-width">
                         <label class="form-label">Số điện thoại</label>
-                        <div class="input-group">
-                            <span class="input-group-text">
-                                <i class="bi bi-telephone"></i>
-                            </span>
+                        <div class="input-wrapper">
+                            <i class="bi bi-telephone input-icon"></i>
                             <input 
                                 v-model="profileForm.phone"
                                 type="tel" 
-                                class="form-control" 
+                                class="form-input" 
                                 placeholder="0123456789 (không bắt buộc)"
                             />
                         </div>
                     </div>
+                </div>
 
-                    <!-- Submit Button -->
-                    <div class="col-12">
-                        <button 
-                            type="submit" 
-                            class="btn-submit"
-                            :disabled="updatingProfile">
-                            <i class="bi bi-check-circle" v-if="!updatingProfile"></i>
-                            <span class="spinner-border spinner-border-sm" v-else></span>
-                            {{ updatingProfile ? 'Đang cập nhật...' : 'Cập nhật thông tin' }}
-                        </button>
-                    </div>
+                <!-- Submit Button -->
+                <div class="form-actions">
+                    <button 
+                        type="submit" 
+                        class="btn-lux btn-gold btn-lg"
+                        :disabled="updatingProfile">
+                        <i class="bi bi-check-circle" v-if="!updatingProfile"></i>
+                        <span class="spinner-border spinner-border-sm" v-else></span>
+                        {{ updatingProfile ? 'Đang cập nhật...' : 'Cập Nhật Thông Tin' }}
+                    </button>
                 </div>
             </form>
         </div>
@@ -205,14 +215,14 @@ const userFullName = computed(() => {
     if (user.value?.firstName || user.value?.lastName) {
         const firstName = user.value.firstName || '';
         const lastName = user.value.lastName || '';
-        return (firstName + ' ' + lastName).trim() || 'User';
+        return (firstName + ' ' + lastName).trim() || 'Khách hàng';
     }
-    return 'User';
+    return 'Khách hàng';
 });
 
 // Methods
 const getRoleLabel = (role) => {
-    const labels = { ADMIN: 'Admin', STAFF: 'Nhân viên', CUSTOMER: 'Khách hàng' };
+    const labels = { ADMIN: 'Quản trị viên', STAFF: 'Nhân viên', CUSTOMER: 'Khách hàng' };
     return labels[role] || role;
 };
 
@@ -227,14 +237,14 @@ const handleFileSelect = (event) => {
     // Validate file type
     const validTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/gif'];
     if (!validTypes.includes(file.type)) {
-        alert('Vui lòng chọn file ảnh (JPG, PNG, GIF)');
+        showNotification('Vui lòng chọn file ảnh (JPG, PNG, GIF)', 'error');
         return;
     }
 
     // Validate file size (2MB)
     const maxSize = 2 * 1024 * 1024;
     if (file.size > maxSize) {
-        alert('Kích thước file không được vượt quá 2MB');
+        showNotification('Kích thước file không được vượt quá 2MB', 'error');
         return;
     }
 
@@ -265,10 +275,8 @@ const handleSaveAvatar = async () => {
             );
 
             if (response.data.success) {
-                // Update user in store
                 setUser(response.data.user);
 
-                // Update localStorage
                 const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
                 const updatedUser = {
                     ...currentUser,
@@ -276,10 +284,8 @@ const handleSaveAvatar = async () => {
                 };
                 localStorage.setItem('user', JSON.stringify(updatedUser));
 
-                // Show success notification
                 showNotification('Cập nhật avatar thành công!', 'success');
 
-                // Clear preview
                 selectedFile.value = null;
                 previewAvatar.value = null;
                 if (fileInput.value) {
@@ -316,10 +322,8 @@ const handleUpdateProfile = async () => {
         );
 
         if (response.data.success) {
-            // Update user in store
             setUser(response.data.user);
 
-            // Update localStorage
             const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
             const updatedUser = {
                 ...currentUser,
@@ -352,7 +356,6 @@ const fetchProfile = async () => {
         if (response.data.success) {
             setUser(response.data.user);
             
-            // Populate form
             profileForm.firstName = response.data.user.firstName || '';
             profileForm.lastName = response.data.user.lastName || '';
             profileForm.email = response.data.user.email || '';
@@ -365,9 +368,8 @@ const fetchProfile = async () => {
 };
 
 const showNotification = (message, type = 'success') => {
-    // Create notification element
     const notification = document.createElement('div');
-    notification.className = `toast-notification toast-${type}`;
+    notification.className = `toast-notification-lux toast-${type}`;
     notification.innerHTML = `
         <i class="bi bi-${type === 'success' ? 'check-circle-fill' : 'exclamation-circle-fill'}"></i>
         <span>${message}</span>
@@ -375,10 +377,8 @@ const showNotification = (message, type = 'success') => {
     
     document.body.appendChild(notification);
     
-    // Trigger animation
     setTimeout(() => notification.classList.add('show'), 10);
     
-    // Remove after 3 seconds
     setTimeout(() => {
         notification.classList.remove('show');
         setTimeout(() => notification.remove(), 300);
@@ -392,77 +392,145 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.my-profile {
+.my-profile-lux {
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
 }
 
-/* Profile Card */
-.profile-card {
-    background: linear-gradient(135deg, #FB8C00 0%, #F57C00 100%);
+/* Page Header */
+.page-header-lux {
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.1) 0%, rgba(212, 175, 55, 0.05) 100%);
+    border: 1px solid rgba(212, 175, 55, 0.2);
+    border-radius: 20px;
+    padding: 1.5rem 2rem;
+}
+
+.header-content {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.header-icon {
+    width: 56px;
+    height: 56px;
+    background: linear-gradient(135deg, #d4af37 0%, #c9a227 100%);
     border-radius: 16px;
-    padding: 2rem;
-    box-shadow: 0 8px 24px rgba(251, 140, 0, 0.2);
-    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    color: #0f0f0f;
+}
+
+.header-text h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #fff;
+    margin: 0 0 0.25rem;
+    letter-spacing: 0.02em;
+}
+
+.header-text p {
+    font-size: 0.875rem;
+    color: rgba(255, 255, 255, 0.6);
+    margin: 0;
+}
+
+/* Profile Card */
+.profile-card-lux {
+    background: linear-gradient(180deg, rgba(30, 30, 30, 0.9) 0%, rgba(20, 20, 20, 0.95) 100%);
+    border: 1px solid rgba(212, 175, 55, 0.15);
+    border-radius: 24px;
+    padding: 2.5rem;
     text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.profile-card-lux::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 200px;
+    height: 200px;
+    background: radial-gradient(circle, rgba(212, 175, 55, 0.1) 0%, transparent 70%);
+    pointer-events: none;
 }
 
 /* Avatar Section */
-.avatar-section {
-    margin-bottom: 1.5rem;
+.avatar-section-lux {
+    position: relative;
+    z-index: 1;
 }
 
 .avatar-container {
     display: flex;
     justify-content: center;
-    margin-bottom: 1rem;
+    margin-bottom: 1.5rem;
 }
 
 .avatar-wrapper {
     position: relative;
-    width: 120px;
-    height: 120px;
+    width: 140px;
+    height: 140px;
     cursor: pointer;
     border-radius: 50%;
-    border: 4px solid rgba(255, 255, 255, 0.3);
-    overflow: hidden;
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
-.avatar-wrapper:hover {
-    transform: scale(1.05);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+.avatar-image,
+.avatar-placeholder {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 4px solid transparent;
+    background: linear-gradient(#1a1a1a, #1a1a1a) padding-box,
+                linear-gradient(135deg, #d4af37 0%, #c9a227 50%, #b8860b 100%) border-box;
 }
 
 .avatar-image {
-    width: 100%;
-    height: 100%;
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
 }
 
 .avatar-placeholder {
-    width: 100%;
-    height: 100%;
-    background: rgba(255, 255, 255, 0.2);
-    backdrop-filter: blur(10px);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 3rem;
+    font-size: 3.5rem;
     font-weight: 700;
-    color: white;
+    color: #d4af37;
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.15) 0%, rgba(212, 175, 55, 0.05) 100%);
+}
+
+.avatar-ring {
+    position: absolute;
+    top: -8px;
+    left: -8px;
+    right: -8px;
+    bottom: -8px;
+    border: 2px solid rgba(212, 175, 55, 0.3);
+    border-radius: 50%;
+    animation: ring-pulse 2s ease-in-out infinite;
+}
+
+@keyframes ring-pulse {
+    0%, 100% { opacity: 0.5; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.02); }
 }
 
 .avatar-overlay {
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.6);
+    top: 4px;
+    left: 4px;
+    right: 4px;
+    bottom: 4px;
+    background: rgba(0, 0, 0, 0.7);
+    border-radius: 50%;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -470,6 +538,7 @@ onMounted(() => {
     gap: 0.5rem;
     opacity: 0;
     transition: opacity 0.3s ease;
+    color: #d4af37;
 }
 
 .avatar-wrapper:hover .avatar-overlay {
@@ -477,7 +546,7 @@ onMounted(() => {
 }
 
 .avatar-overlay i {
-    font-size: 1.5rem;
+    font-size: 1.75rem;
 }
 
 .avatar-overlay span {
@@ -485,68 +554,16 @@ onMounted(() => {
     font-weight: 600;
 }
 
-.avatar-actions {
-    display: flex;
-    gap: 0.75rem;
-    justify-content: center;
-    margin-bottom: 0.5rem;
+.avatar-info {
+    margin-bottom: 1.5rem;
 }
 
-.btn-upload,
-.btn-save-avatar {
-    padding: 0.5rem 1.25rem;
-    border: 2px solid rgba(255, 255, 255, 0.5);
-    background: rgba(255, 255, 255, 0.2);
-    backdrop-filter: blur(10px);
-    color: white;
-    border-radius: 8px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.btn-upload:hover,
-.btn-save-avatar:hover {
-    background: rgba(255, 255, 255, 0.3);
-    border-color: white;
-    transform: translateY(-2px);
-}
-
-.btn-upload:disabled,
-.btn-save-avatar:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-    transform: none;
-}
-
-.btn-save-avatar {
-    background: rgba(76, 175, 80, 0.9);
-    border-color: rgba(76, 175, 80, 1);
-}
-
-.btn-save-avatar:hover {
-    background: rgba(76, 175, 80, 1);
-}
-
-.avatar-hint {
-    font-size: 0.75rem;
-    opacity: 0.9;
-    margin: 0;
-}
-
-/* User Info Section */
-.user-info-section {
-    padding-top: 1rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.3);
-}
-
-.user-name {
+.user-name-display {
     font-size: 1.75rem;
     font-weight: 700;
-    margin-bottom: 0.75rem;
+    color: #fff;
+    margin: 0 0 0.75rem;
+    letter-spacing: 0.02em;
 }
 
 .user-badges {
@@ -557,147 +574,270 @@ onMounted(() => {
 }
 
 .badge {
-    padding: 0.375rem 0.875rem;
+    padding: 0.4rem 0.875rem;
     border-radius: 20px;
     font-size: 0.75rem;
     font-weight: 600;
     display: flex;
     align-items: center;
-    gap: 0.375rem;
+    gap: 0.5rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
 }
 
 .badge-role {
-    background: rgba(255, 255, 255, 0.25);
-    border: 1px solid rgba(255, 255, 255, 0.4);
+    background: rgba(212, 175, 55, 0.15);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    color: #d4af37;
 }
 
 .badge-provider {
-    background: rgba(255, 255, 255, 0.2);
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.7);
 }
 
-/* Profile Form Card */
-.profile-form-card {
-    background: white;
-    border-radius: 16px;
-    padding: 2rem;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+.avatar-actions {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: center;
+    margin-bottom: 0.75rem;
 }
 
-.form-title {
+.avatar-hint {
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.5);
+    margin: 0;
+}
+
+/* Form Card */
+.form-card-lux {
+    background: linear-gradient(180deg, rgba(30, 30, 30, 0.9) 0%, rgba(20, 20, 20, 0.95) 100%);
+    border: 1px solid rgba(212, 175, 55, 0.15);
+    border-radius: 24px;
+    overflow: hidden;
+}
+
+.form-header {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: #2d3748;
-    margin-bottom: 1.5rem;
-    padding-bottom: 1rem;
-    border-bottom: 2px solid #f0f0f0;
+    gap: 1rem;
+    padding: 1.5rem 2rem;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.1);
+    background: rgba(212, 175, 55, 0.03);
 }
 
-.form-title i {
-    color: #FB8C00;
-    font-size: 1.5rem;
-}
-
-.form-label {
-    font-weight: 600;
-    color: #4a5568;
-    margin-bottom: 0.5rem;
-}
-
-.input-group-text {
-    background: linear-gradient(135deg, #FFF8F0 0%, #FFE4CC 100%);
-    border: 1px solid #e0e0e0;
-    color: #FB8C00;
-}
-
-.form-control {
-    border: 1px solid #e0e0e0;
-    padding: 0.625rem 0.875rem;
-    transition: all 0.3s ease;
-}
-
-.form-control:focus {
-    border-color: #FB8C00;
-    box-shadow: 0 0 0 0.2rem rgba(251, 140, 0, 0.1);
-}
-
-.form-control:disabled {
-    background: #f5f5f5;
-    cursor: not-allowed;
-}
-
-.btn-submit {
-    width: 100%;
-    padding: 0.875rem;
-    background: linear-gradient(135deg, #FB8C00 0%, #F57C00 100%);
-    border: none;
-    border-radius: 8px;
-    color: white;
-    font-weight: 700;
-    font-size: 1rem;
-    cursor: pointer;
-    transition: all 0.3s ease;
+.form-icon {
+    width: 48px;
+    height: 48px;
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.2) 0%, rgba(212, 175, 55, 0.1) 100%);
+    border-radius: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
+    font-size: 1.25rem;
+    color: #d4af37;
+}
+
+.form-title h4 {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #fff;
+    margin: 0 0 0.25rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.form-title p {
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.5);
+    margin: 0;
+}
+
+.form-body {
+    padding: 2rem;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
     gap: 0.5rem;
-    box-shadow: 0 4px 12px rgba(251, 140, 0, 0.3);
 }
 
-.btn-submit:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(251, 140, 0, 0.4);
+.form-group.full-width {
+    grid-column: span 2;
 }
 
-.btn-submit:disabled {
-    opacity: 0.7;
+.form-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.8);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+
+.form-label .required {
+    color: #d4af37;
+}
+
+.input-wrapper {
+    position: relative;
+}
+
+.input-icon {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1.1rem;
+    color: rgba(212, 175, 55, 0.6);
+    z-index: 1;
+}
+
+.form-input {
+    width: 100%;
+    padding: 0.875rem 1rem 0.875rem 2.75rem;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    color: #fff;
+    font-size: 0.95rem;
+    transition: all 0.3s ease;
+}
+
+.form-input::placeholder {
+    color: rgba(255, 255, 255, 0.3);
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: rgba(212, 175, 55, 0.5);
+    background: rgba(212, 175, 55, 0.05);
+    box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.1);
+}
+
+.form-input:disabled {
+    background: rgba(255, 255, 255, 0.02);
     cursor: not-allowed;
-    transform: none;
+    opacity: 0.6;
+}
+
+.input-note {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.5);
+    margin-top: 0.5rem;
+}
+
+.form-actions {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* Buttons */
+.btn-lux {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: none;
+}
+
+.btn-lux:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.btn-outline {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.btn-outline:hover:not(:disabled) {
+    border-color: rgba(212, 175, 55, 0.5);
+    color: #d4af37;
+}
+
+.btn-gold {
+    background: linear-gradient(135deg, #d4af37 0%, #c9a227 100%);
+    color: #0f0f0f;
+    box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+}
+
+.btn-gold:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4);
+}
+
+.btn-lg {
+    padding: 1rem 2rem;
+    font-size: 1rem;
+    width: 100%;
 }
 
 /* Responsive */
 @media (max-width: 768px) {
-    .profile-card,
-    .profile-form-card {
+    .profile-card-lux,
+    .form-body {
         padding: 1.5rem;
     }
 
     .avatar-wrapper {
-        width: 100px;
-        height: 100px;
+        width: 110px;
+        height: 110px;
     }
 
     .avatar-placeholder {
         font-size: 2.5rem;
     }
 
-    .user-name {
+    .user-name-display {
         font-size: 1.5rem;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-group.full-width {
+        grid-column: span 1;
     }
 
     .avatar-actions {
         flex-direction: column;
     }
 
-    .btn-upload,
-    .btn-save-avatar {
+    .btn-lux {
         width: 100%;
-        justify-content: center;
     }
 }
 
 /* Toast Notifications */
-:global(.toast-notification) {
+:global(.toast-notification-lux) {
     position: fixed;
     top: 2rem;
     right: 2rem;
-    background: white;
+    background: #1a1a1a;
+    border: 1px solid rgba(212, 175, 55, 0.3);
     padding: 1rem 1.5rem;
-    border-radius: 8px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -706,35 +846,34 @@ onMounted(() => {
     opacity: 0;
     transform: translateX(100%);
     transition: all 0.3s ease;
+    color: #fff;
 }
 
-:global(.toast-notification.show) {
+:global(.toast-notification-lux.show) {
     opacity: 1;
     transform: translateX(0);
 }
 
-:global(.toast-notification.toast-success) {
+:global(.toast-notification-lux.toast-success) {
     border-left: 4px solid #4caf50;
-    color: #2d3748;
 }
 
-:global(.toast-notification.toast-success i) {
+:global(.toast-notification-lux.toast-success i) {
     color: #4caf50;
     font-size: 1.25rem;
 }
 
-:global(.toast-notification.toast-error) {
+:global(.toast-notification-lux.toast-error) {
     border-left: 4px solid #f44336;
-    color: #2d3748;
 }
 
-:global(.toast-notification.toast-error i) {
+:global(.toast-notification-lux.toast-error i) {
     color: #f44336;
     font-size: 1.25rem;
 }
 
 @media (max-width: 768px) {
-    :global(.toast-notification) {
+    :global(.toast-notification-lux) {
         top: 1rem;
         right: 1rem;
         left: 1rem;
