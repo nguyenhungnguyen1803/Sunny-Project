@@ -545,10 +545,37 @@ const handleAddToCart = async () => {
 const handleBuyNow = async () => {
   if (!validateSelection()) return;
   
-  const success = await addToCart(product.value, quantity.value, selectedSize.value, selectedColor.value);
-  if (success) {
-    router.push('/cart');
-  }
+  // Find variant if selected
+  const variant = currentVariant.value;
+  const variantId = variant ? variant.id : null;
+  
+  // Get product image
+  const imageUrl = product.value.images && product.value.images.length > 0 
+    ? product.value.images[0].imageUrl 
+    : null;
+  
+  // Prepare buy now item
+  const buyNowItem = {
+    productId: product.value.id,
+    productVariantId: variantId,
+    quantity: quantity.value,
+    name: product.value.name,
+    price: displayPrice.value.price,
+    salePrice: displayPrice.value.salePrice,
+    imageUrl: imageUrl,
+    size: selectedSize.value,
+    color: selectedColor.value
+  };
+  
+  // Navigate to checkout with buy now item
+  // Store in sessionStorage as Vue Router doesn't persist state on page reload
+  sessionStorage.setItem('buyNowItem', JSON.stringify(buyNowItem));
+  router.push({
+    path: '/checkout',
+    query: {
+      from: 'product'
+    }
+  });
 };
 
 const handleWishlistToggle = () => {

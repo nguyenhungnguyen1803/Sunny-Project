@@ -190,10 +190,12 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import { useToast } from 'vue-toastification';
 import Swal from 'sweetalert2';
 import useStore from '../store/index';
 
+const router = useRouter();
 const toast = useToast();
 const { cart, removeFromCart, updateQuantity, clearCart, loadCart } = useStore();
 
@@ -284,11 +286,17 @@ const handleClearCart = async () => {
 };
 
 const handleCheckout = () => {
-    Swal.fire({
-        title: 'Tiến hành đặt hàng?',
-        text: 'Tính năng thanh toán sẽ sớm ra mắt!',
-        icon: 'info',
-        confirmButtonColor: '#d4af37'
+    if (selectedIds.value.length === 0) {
+        toast.warning('Vui lòng chọn ít nhất một sản phẩm!');
+        return;
+    }
+    // Navigate to checkout with selected cart item IDs
+    router.push({
+        path: '/checkout',
+        query: {
+            from: 'cart',
+            ids: selectedIds.value.join(',')
+        }
     });
 };
 

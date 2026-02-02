@@ -38,6 +38,12 @@ const routes = [
         meta: { customerOnly: true },
     },
     {
+        path: '/checkout',
+        name: 'Checkout',
+        component: () => import('../pages/CheckoutPage.vue'),
+        meta: { requiresAuth: true, customerOnly: true },
+    },
+    {
         path: '/login',
         name: 'Login',
         component: () => import('../pages/LoginPage.vue'),
