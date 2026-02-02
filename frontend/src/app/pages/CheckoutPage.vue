@@ -72,7 +72,7 @@
               <h3 class="h5 fw-800 mb-0 luxury-text-gold ls-wide text-uppercase">
                 <i class="bi bi-geo-alt me-2"></i>Địa Chỉ Giao Hàng
               </h3>
-              <button @click="showAddAddressModal = true" class="btn btn-sm btn-outline-gold">
+              <button @click="showAddForm" class="btn btn-sm btn-outline-gold">
                 <i class="bi bi-plus-lg me-1"></i>Thêm địa chỉ mới
               </button>
             </div>
@@ -307,48 +307,135 @@
       </div>
     </div>
 
-    <!-- Add Address Modal -->
+    <!-- Add Address Modal (reuse fields from MyAddresses.vue) -->
     <Teleport to="body">
-      <div v-if="showAddAddressModal" class="modal-overlay" @click.self="showAddAddressModal = false">
-        <div class="modal-content glass-card rounded-4 p-4" style="max-width: 600px;">
-          <div class="d-flex justify-content-between align-items-center mb-4">
-            <h4 class="fw-bold mb-0">Thêm địa chỉ mới</h4>
-            <button @click="showAddAddressModal = false" class="btn btn-link p-0">
+      <div v-if="showFormModal" class="modal-overlay" @click.self="closeModal">
+        <div class="modal-content glass-card rounded-4 p-4" style="max-width: 720px;">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold mb-0">
+              <i class="bi bi-geo-alt me-2"></i>Thêm địa chỉ mới
+            </h4>
+            <button @click="closeModal" class="btn btn-link p-0">
               <i class="bi bi-x-lg"></i>
             </button>
           </div>
-          <form @submit.prevent="handleAddAddress">
+
+          <form @submit.prevent="handleSubmit">
             <div class="row g-3">
               <div class="col-md-6">
-                <label class="form-label">Tên người nhận <span class="text-danger">*</span></label>
-                <input v-model="newAddress.recipientName" type="text" class="form-control" required>
+                <label class="form-label">Nhãn địa chỉ</label>
+                <input v-model="formData.label" type="text" class="form-control" placeholder="VD: Nhà, Công ty...">
               </div>
+
+              <div class="col-md-6">
+                <label class="form-label">Quốc gia <span class="text-danger">*</span></label>
+                <select v-model="formData.country" class="form-select" required>
+                  <option value="">Chọn quốc gia</option>
+                  <option value="Vietnam">Việt Nam</option>
+                  <option value="United States">Hoa Kỳ</option>
+                  <option value="Japan">Nhật Bản</option>
+                  <option value="South Korea">Hàn Quốc</option>
+                  <option value="China">Trung Quốc</option>
+                  <option value="Thailand">Thái Lan</option>
+                  <option value="Singapore">Singapore</option>
+                  <option value="Malaysia">Malaysia</option>
+                  <option value="Indonesia">Indonesia</option>
+                  <option value="Philippines">Philippines</option>
+                  <option value="Other">Khác</option>
+                </select>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">Tên người nhận <span class="text-danger">*</span></label>
+                <input v-model="formData.recipientName" type="text" class="form-control" placeholder="Nhập tên người nhận" required>
+              </div>
+
               <div class="col-md-6">
                 <label class="form-label">Số điện thoại <span class="text-danger">*</span></label>
-                <input v-model="newAddress.phone" type="tel" class="form-control" required>
+                <input v-model="formData.phone" type="tel" class="form-control" placeholder="0123456789" required>
               </div>
+
+              <div class="col-md-6">
+                <label class="form-label">Tỉnh/Thành phố <span class="text-danger">*</span></label>
+                <select
+                  v-if="formData.country === 'Vietnam'"
+                  v-model="formData.provinceId"
+                  class="form-select"
+                  @change="onProvinceChange"
+                  required
+                >
+                  <option value="">Chọn Tỉnh/Thành phố</option>
+                  <option v-for="p in provinces" :key="p.code" :value="p.code">{{ p.name }}</option>
+                </select>
+                <input
+                  v-else
+                  v-model="formData.state"
+                  type="text"
+                  class="form-control"
+                  placeholder="Nhập tỉnh/thành phố"
+                  required
+                >
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">Quận/Huyện <span class="text-danger">*</span></label>
+                <select
+                  v-if="formData.country === 'Vietnam'"
+                  v-model="formData.districtId"
+                  class="form-select"
+                  @change="onDistrictChange"
+                  required
+                >
+                  <option value="">Chọn Quận/Huyện</option>
+                  <option v-for="d in districts" :key="d.code" :value="d.code">{{ d.name }}</option>
+                </select>
+                <input
+                  v-else
+                  v-model="formData.city"
+                  type="text"
+                  class="form-control"
+                  placeholder="Nhập quận/huyện"
+                  required
+                >
+              </div>
+
+              <div v-if="formData.country === 'Vietnam'" class="col-md-6">
+                <label class="form-label">Phường/Xã <span class="text-danger">*</span></label>
+                <select v-model="formData.wardId" class="form-select" required>
+                  <option value="">Chọn Phường/Xã</option>
+                  <option v-for="w in wards" :key="w.code" :value="w.code">{{ w.name }}</option>
+                </select>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">Mã bưu điện</label>
+                <input v-model="formData.postalCode" type="text" class="form-control" placeholder="VD: 700000">
+              </div>
+
               <div class="col-12">
-                <label class="form-label">Địa chỉ chi tiết <span class="text-danger">*</span></label>
-                <textarea v-model="newAddress.addressLine1" class="form-control" rows="2" required></textarea>
+                <label class="form-label">Địa chỉ 1 <span class="text-danger">*</span></label>
+                <input v-model="formData.addressLine1" type="text" class="form-control" placeholder="Số nhà, tên đường..." required>
               </div>
-              <div class="col-md-6">
-                <label class="form-label">Thành phố/Tỉnh <span class="text-danger">*</span></label>
-                <input v-model="newAddress.city" type="text" class="form-control" required>
+
+              <div class="col-12">
+                <label class="form-label">Địa chỉ 2 (Tùy chọn)</label>
+                <input v-model="formData.addressLine2" type="text" class="form-control" placeholder="Tòa nhà, căn hộ, tầng...">
               </div>
-              <div class="col-md-6">
-                <label class="form-label">Quận/Huyện</label>
-                <input v-model="newAddress.state" type="text" class="form-control">
-              </div>
+
               <div class="col-12">
                 <div class="form-check">
-                  <input v-model="newAddress.isDefault" class="form-check-input" type="checkbox" id="setDefault">
-                  <label class="form-check-label" for="setDefault">Đặt làm địa chỉ mặc định</label>
+                  <input v-model="formData.isDefault" class="form-check-input" type="checkbox" id="setDefaultCheckout">
+                  <label class="form-check-label" for="setDefaultCheckout">Đặt làm địa chỉ mặc định</label>
                 </div>
               </div>
             </div>
+
             <div class="d-flex gap-2 mt-4">
-              <button type="submit" class="btn btn-luxury-gold flex-grow-1">Lưu địa chỉ</button>
-              <button type="button" @click="showAddAddressModal = false" class="btn btn-outline-secondary">Hủy</button>
+              <button type="button" class="btn btn-outline-secondary flex-grow-1" @click="closeModal">Hủy</button>
+              <button type="submit" class="btn btn-luxury-gold flex-grow-1" :disabled="isSubmitting">
+                <span v-if="isSubmitting" class="spinner-border spinner-border-sm me-2"></span>
+                {{ isSubmitting ? 'Đang lưu...' : 'Thêm địa chỉ' }}
+              </button>
             </div>
           </form>
         </div>
@@ -358,10 +445,9 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useToast } from 'vue-toastification';
-import Swal from 'sweetalert2';
 import { addressService } from '../../services/addressService';
 import { orderService } from '../../services/orderService';
 import useStore from '../store/index';
@@ -391,14 +477,29 @@ const paymentMethod = ref('COD');
 const placingOrder = ref(false);
 const orderCreated = ref(false);
 const vnpayInfo = ref(null);
-const showAddAddressModal = ref(false);
-const newAddress = ref({
+
+// Reuse add-address form fields/logic from MyAddresses.vue
+const showFormModal = ref(false);
+const isSubmitting = ref(false);
+const provinces = ref([]);
+const districts = ref([]);
+const wards = ref([]);
+const formData = reactive({
+  label: '',
   recipientName: '',
   phone: '',
-  addressLine1: '',
+  country: 'Vietnam',
+  provinceId: '',
+  provinceName: '',
+  districtId: '',
+  districtName: '',
+  wardId: '',
+  wardName: '',
   city: '',
   state: '',
-  country: 'Vietnam',
+  addressLine1: '',
+  addressLine2: '',
+  postalCode: '',
   isDefault: false
 });
 
@@ -482,28 +583,131 @@ const loadAddresses = async () => {
   }
 };
 
-const handleAddAddress = async () => {
+const loadProvinces = async () => {
   try {
-    const response = await addressService.createAddress(newAddress.value);
+    const response = await fetch('https://provinces.open-api.vn/api/p/');
+    provinces.value = await response.json();
+  } catch (error) {
+    console.error('Load provinces error:', error);
+  }
+};
+
+const onProvinceChange = async () => {
+  formData.districtId = '';
+  formData.wardId = '';
+  districts.value = [];
+  wards.value = [];
+
+  if (formData.provinceId) {
+    const province = provinces.value.find(p => p.code === parseInt(formData.provinceId));
+    formData.provinceName = province?.name || '';
+    try {
+      const response = await fetch(`https://provinces.open-api.vn/api/p/${formData.provinceId}?depth=2`);
+      const data = await response.json();
+      districts.value = data.districts || [];
+    } catch (error) {
+      console.error('Load districts error:', error);
+    }
+  }
+};
+
+const onDistrictChange = async () => {
+  formData.wardId = '';
+  wards.value = [];
+
+  if (formData.districtId) {
+    const district = districts.value.find(d => d.code === parseInt(formData.districtId));
+    formData.districtName = district?.name || '';
+    try {
+      const response = await fetch(`https://provinces.open-api.vn/api/d/${formData.districtId}?depth=2`);
+      const data = await response.json();
+      wards.value = data.wards || [];
+    } catch (error) {
+      console.error('Load wards error:', error);
+    }
+  }
+};
+
+const resetForm = () => {
+  Object.assign(formData, {
+    label: '',
+    recipientName: '',
+    phone: '',
+    country: 'Vietnam',
+    provinceId: '',
+    provinceName: '',
+    districtId: '',
+    districtName: '',
+    wardId: '',
+    wardName: '',
+    city: '',
+    state: '',
+    addressLine1: '',
+    addressLine2: '',
+    postalCode: '',
+    isDefault: false
+  });
+  districts.value = [];
+  wards.value = [];
+};
+
+const showAddForm = () => {
+  resetForm();
+  showFormModal.value = true;
+};
+
+const closeModal = () => {
+  showFormModal.value = false;
+  resetForm();
+};
+
+const handleSubmit = async () => {
+  // Resolve ward name for Vietnam
+  if (formData.country === 'Vietnam' && formData.wardId) {
+    const ward = wards.value.find(w => w.code === parseInt(formData.wardId));
+    formData.wardName = ward?.name || '';
+  }
+
+  // Map province/district names to state/city
+  const resolvedCity = formData.country === 'Vietnam'
+    ? (formData.districtName || formData.city)
+    : formData.city;
+  const resolvedState = formData.country === 'Vietnam'
+    ? (formData.provinceName || formData.state)
+    : formData.state;
+
+  // Put ward into addressLine2 for display (backend doesn't store wardName field)
+  const resolvedAddressLine2 = [formData.wardName, formData.addressLine2].filter(Boolean).join(', ') || null;
+
+  // IMPORTANT: send only fields that backend AddressDTO supports
+  const payload = {
+    recipientName: formData.recipientName,
+    phone: formData.phone,
+    addressLine1: formData.addressLine1,
+    addressLine2: resolvedAddressLine2,
+    city: resolvedCity,
+    state: resolvedState,
+    country: formData.country || 'Vietnam',
+    postalCode: formData.postalCode,
+    isDefault: formData.isDefault
+  };
+
+  isSubmitting.value = true;
+  try {
+    const response = await addressService.createAddress(payload);
     if (response.success) {
       toast.success('Đã thêm địa chỉ mới!');
-      showAddAddressModal.value = false;
+      closeModal();
       await loadAddresses();
-      selectedAddressId.value = response.address.id;
-      addressMode.value = 'existing';
-      // Reset form
-      newAddress.value = {
-        recipientName: '',
-        phone: '',
-        addressLine1: '',
-        city: '',
-        state: '',
-        country: 'Vietnam',
-        isDefault: false
-      };
+      if (response.address?.id) {
+        selectedAddressId.value = response.address.id;
+        addressMode.value = 'existing';
+      }
     }
   } catch (error) {
     toast.error(error.message || 'Không thể thêm địa chỉ!');
+  } finally {
+    isSubmitting.value = false;
   }
 };
 
@@ -623,6 +827,7 @@ const initializeCheckoutItems = () => {
 
 onMounted(async () => {
   loading.value = true;
+  await loadProvinces();
   await loadAddresses();
   initializeCheckoutItems();
   loading.value = false;
