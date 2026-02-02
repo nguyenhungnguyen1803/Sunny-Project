@@ -393,7 +393,33 @@ const isWishlisted = computed(() =>
 const availableSizes = computed(() => {
   if (!product.value?.variants || product.value.variants.length === 0) return [];
   const sizes = [...new Set(product.value.variants.map(v => v.size).filter(Boolean))];
-  return sizes.sort();
+  
+  // Sort sizes: letter sizes first (XS, S, M, L, XL), then numeric sizes (36, 38, 40)
+  const sizeOrder = { 'XS': 1, 'S': 2, 'M': 3, 'L': 4, 'XL': 5, 'XXL': 6, 'XXXL': 7 };
+  
+  return [...sizes].sort((a, b) => {
+    const aUpper = a.toUpperCase();
+    const bUpper = b.toUpperCase();
+    
+    // Check if sizes are numeric
+    const aIsNumeric = !isNaN(parseFloat(a)) && isFinite(a);
+    const bIsNumeric = !isNaN(parseFloat(b)) && isFinite(b);
+    
+    // If both are letter sizes, use defined order
+    if (!aIsNumeric && !bIsNumeric) {
+      const orderA = sizeOrder[aUpper] || 999;
+      const orderB = sizeOrder[bUpper] || 999;
+      return orderA - orderB;
+    }
+    
+    // If both are numeric, sort numerically
+    if (aIsNumeric && bIsNumeric) {
+      return parseFloat(a) - parseFloat(b);
+    }
+    
+    // Letter sizes come before numeric sizes
+    return aIsNumeric ? 1 : -1;
+  });
 });
 
 const availableColors = computed(() => {
@@ -405,13 +431,67 @@ const availableColors = computed(() => {
       .filter(v => v.size === selectedSize.value)
       .map(v => v.color)
       .filter(Boolean);
-    return [...new Set(colors)];
+    const uniqueColors = [...new Set(colors)];
+    return sortColors(uniqueColors);
   }
   
   // Otherwise show all colors
   const colors = [...new Set(product.value.variants.map(v => v.color).filter(Boolean))];
-  return colors;
+  return sortColors(colors);
 });
+
+// Helper function to sort colors in logical order
+const sortColors = (colors) => {
+  const colorOrder = {
+    // Neutrals
+    'Đen': 1, 'Black': 1,
+    'Trắng': 2, 'White': 2,
+    'Xám': 3, 'Gray': 3, 'Grey': 3,
+    'Xám đậm': 4, 'Dark Gray': 4,
+    'Xám nhạt': 5, 'Light Gray': 5,
+    
+    // Warm colors
+    'Đỏ': 10, 'Red': 10,
+    'Đỏ tươi': 11, 'Bright Red': 11,
+    'Đỏ đô': 12, 'Dark Red': 12,
+    'Hồng': 13, 'Pink': 13,
+    'Hồng nhạt': 14, 'Light Pink': 14,
+    'Hồng đậm': 15, 'Hot Pink': 15,
+    'Cam': 16, 'Orange': 16,
+    'Cam nhạt': 17, 'Light Orange': 17,
+    'Vàng': 18, 'Yellow': 18,
+    'Vàng nhạt': 19, 'Light Yellow': 19,
+    'Vàng gold': 20, 'Gold': 20,
+    
+    // Cool colors
+    'Xanh lá': 30, 'Green': 30,
+    'Xanh lá cây': 31, 'Forest Green': 31,
+    'Xanh rêu': 32, 'Olive': 32, 'Rêu': 32,
+    'Xanh mint': 33, 'Mint': 33,
+    'Xanh': 34, 'Blue': 34,
+    'Xanh dương': 35, 'Navy': 35,
+    'Xanh navy': 36, 'Navy Blue': 36,
+    'Xanh nhạt': 37, 'Light Blue': 37,
+    'Xanh lam': 38, 'Sky Blue': 38,
+    'Xanh da trời': 39,
+    'Tím': 40, 'Purple': 40,
+    'Tím nhạt': 41, 'Light Purple': 41,
+    
+    // Earth tones
+    'Nâu': 50, 'Brown': 50,
+    'Nâu đất': 51, 'Dark Brown': 51,
+    'Nâu nhạt': 52, 'Light Brown': 52,
+    'Be': 53, 'Beige': 53,
+    'Kem': 54, 'Cream': 54,
+    'Bạc': 55, 'Silver': 55
+  };
+  
+  return [...colors].sort((a, b) => {
+    const orderA = colorOrder[a] || 999;
+    const orderB = colorOrder[b] || 999;
+    return orderA - orderB;
+  });
+};
 
 const currentVariant = computed(() => {
   if (!product.value?.variants || product.value.variants.length === 0) return null;

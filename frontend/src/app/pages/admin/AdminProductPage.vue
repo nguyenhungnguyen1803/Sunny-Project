@@ -240,15 +240,33 @@
                 
                 <div class="row g-3">
                   <div class="col-12">
-                    <label class="x-small fw-bold ls-wide text-uppercase mb-2 d-block">Kích thước</label>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <label class="x-small fw-bold ls-wide text-uppercase mb-0">Kích thước</label>
+                      <div class="d-flex gap-2">
+                        <el-input v-model="newSizeInput" size="small" placeholder="Thêm size (vđ: 40, 3XL)" style="width: 150px;" @keyup.enter="addNewSize" />
+                        <el-button size="small" type="primary" @click="addNewSize" circle><i class="bi bi-plus"></i></el-button>
+                      </div>
+                    </div>
                     <el-checkbox-group v-model="selectedAttributes.size" class="lux-check-group">
                       <el-checkbox-button v-for="s in attributeOptions.size" :key="s" :label="s">{{s}}</el-checkbox-button>
                     </el-checkbox-group>
                   </div>
-                  <div class="col-12">
-                    <label class="x-small fw-bold ls-wide text-uppercase mb-2 d-block">Màu sắc</label>
+                  <div class="col-12 mt-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <label class="x-small fw-bold ls-wide text-uppercase mb-0">Màu sắc</label>
+                      <div class="d-flex gap-2 align-items-center">
+                        <el-input v-model="newColorInput.name" size="small" placeholder="Tên màu" style="width: 120px;" @keyup.enter="addNewColor" />
+                        <el-color-picker v-model="newColorInput.hex" size="small" />
+                        <el-button size="small" type="primary" @click="addNewColor" circle><i class="bi bi-plus"></i></el-button>
+                      </div>
+                    </div>
                     <el-checkbox-group v-model="selectedAttributes.color" class="lux-check-group">
-                      <el-checkbox-button v-for="c in attributeOptions.color" :key="c" :label="c">{{c}}</el-checkbox-button>
+                      <el-checkbox-button v-for="c in attributeOptions.color" :key="c" :label="c">
+                        <div class="d-flex align-items-center gap-1">
+                          <span v-if="getColorHex(c)" class="color-dot-mini" :style="{ background: getColorHex(c) }"></span>
+                          {{c}}
+                        </div>
+                      </el-checkbox-button>
                     </el-checkbox-group>
                   </div>
                 </div>
@@ -257,18 +275,32 @@
 
                 <div v-if="productForm.variants.length > 0" class="mt-4">
                   <el-table :data="productForm.variants" size="small" border class="lux-variant-table">
-                    <el-table-column prop="name" label="Biến thể" />
+                    <el-table-column label="Size" width="100">
+                      <template #default="s">
+                        <el-input v-model="s.row.size" size="small" />
+                      </template>
+                    </el-table-column>
+                    <el-table-column label="Màu" width="120">
+                      <template #default="s">
+                        <el-input v-model="s.row.color" size="small" />
+                      </template>
+                    </el-table-column>
+                    <el-table-column prop="sku" label="SKU" width="150">
+                      <template #default="s">
+                        <el-input v-model="s.row.sku" size="small" />
+                      </template>
+                    </el-table-column>
                     <el-table-column label="Giá" width="120">
                       <template #default="s">
-                        <el-input-number v-model="s.row.price" :controls="false" size="small" />
+                        <el-input-number v-model="s.row.price" :controls="false" size="small" style="width: 100%" />
                       </template>
                     </el-table-column>
                     <el-table-column label="Kho" width="100">
                       <template #default="s">
-                        <el-input-number v-model="s.row.stockQuantity" :controls="false" size="small" />
+                        <el-input-number v-model="s.row.stockQuantity" :controls="false" size="small" style="width: 100%" />
                       </template>
                     </el-table-column>
-                    <el-table-column width="50">
+                    <el-table-column width="50" align="center">
                       <template #default="s">
                         <i class="bi bi-trash text-danger pointer" @click="removeVariant(s.$index)"></i>
                       </template>
@@ -372,17 +404,55 @@ const productForm = ref({
   variants: []
 });
 
-const attributeOptions = {
+const attributeOptions = ref({
   size: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
   color: ['Black', 'White', 'Red', 'Blue', 'Green', 'Yellow', 'Purple', 'Pink', 'Orange', 'Gray'],
   material: ['Cotton', 'Polyester', 'Silk', 'Wool']
-};
+});
+
+const newSizeInput = ref('');
+const newColorInput = ref({ name: '', hex: '#409EFF' });
 
 const selectedAttributes = ref({
   size: [],
   color: [],
   material: []
 });
+
+// Sync attribute options with actually used colors/sizes in the database? 
+// For now, let's keep it simple and allow adding to the local list.
+
+const customColorMap = ref({
+  'Black': '#000000', 'White': '#FFFFFF', 'Red': '#FF0000', 'Blue': '#0000FF',
+  'Green': '#00FF00', 'Yellow': '#FFFF00', 'Purple': '#800080', 'Pink': '#FFC0CB',
+  'Orange': '#FFA500', 'Gray': '#808080'
+});
+
+const addNewSize = () => {
+  const val = newSizeInput.value.trim();
+  if (!val) return;
+  if (!attributeOptions.value.size.includes(val)) {
+    attributeOptions.value.size.push(val);
+    selectedAttributes.value.size.push(val); // Auto-select
+  }
+  newSizeInput.value = '';
+};
+
+const addNewColor = () => {
+  const name = newColorInput.value.name.trim();
+  const hex = newColorInput.value.hex;
+  if (!name) return;
+  if (!attributeOptions.value.color.includes(name)) {
+    attributeOptions.value.color.push(name);
+    selectedAttributes.value.color.push(name); // Auto-select
+    customColorMap.value[name] = hex; // Store the hex for visualization
+  }
+  newColorInput.value.name = '';
+};
+
+const getColorHex = (name) => {
+  return customColorMap.value[name] || null;
+};
 
 const formRules = {
   name: [{ required: true, message: 'Nhập tên sản phẩm', trigger: 'blur' }],
@@ -463,12 +533,18 @@ const generateVariants = () => {
   const newVariants = [];
   selectedAttributes.value.size.forEach(size => {
     selectedAttributes.value.color.forEach(color => {
-      newVariants.push({
-        name: `${productForm.value.name} - ${size} - ${color}`,
-        price: productForm.value.price,
-        stockQuantity: 0,
-        sku: `${productForm.value.sku}-${size.substring(0,1)}-${color.substring(0,1)}`.toUpperCase()
-      });
+      // Check if this size-color combination already exists
+      const exists = productForm.value.variants.some(v => v.size === size && v.color === color);
+      if (!exists) {
+        newVariants.push({
+          name: `${productForm.value.name} - ${size} - ${color}`,
+          size: size,
+          color: color,
+          price: productForm.value.price,
+          stockQuantity: 0,
+          sku: `${productForm.value.sku}-${size.substring(0,2)}-${color.substring(0,2)}`.toUpperCase().replace(/\s+/g, '')
+        });
+      }
     });
   });
   productForm.value.variants = [...productForm.value.variants, ...newVariants];
@@ -789,14 +865,24 @@ onMounted(() => {
 
 .animate-fade-in { animation: fadeIn 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
 
-.lux-check-group :deep(.el-checkbox-button__inner) {
-  border-radius: 10px !important;
-  margin: 0 5px 5px 0 !important;
-  border: 1px solid #eee !important;
-  font-weight: 600 !important;
+.color-dot-mini {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(0,0,0,0.1);
+  display: inline-block;
 }
 
-.lux-check-group :deep(.is-checked .el-checkbox-button__inner) {
+.lux-check-group :deep(.el-checkbox-button__inner) {
+  padding: 8px 15px !important;
+  border-radius: 8px !important;
+  margin-right: 8px !important;
+  margin-bottom: 8px !important;
+  border: 1px solid #eee !important;
+  box-shadow: none !important;
+}
+
+.lux-check-group :deep(.el-checkbox-button.is-checked .el-checkbox-button__inner) {
   background: #1a1a1a !important;
   border-color: #1a1a1a !important;
   color: white !important;

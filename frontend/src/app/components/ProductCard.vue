@@ -52,9 +52,9 @@
       <div v-if="showQuickAdd" class="quick-add-overlay" @click="showQuickAdd = false">
         <transition name="drawer-slide">
           <div v-if="showQuickAdd" class="quick-add-drawer glass-effect shadow-lg" @click.stop>
-            <div class="drawer-header d-flex justify-content-between align-items-center p-3 border-bottom">
-              <h5 class="mb-0 fw-bold luxury-text small ls-widest text-uppercase">Tùy chọn sản phẩm</h5>
-              <button @click="showQuickAdd = false" class="btn-close-drawer btn btn-link text-dark p-0">
+            <div class="drawer-header">
+              <h5 class="drawer-title">Tùy chọn sản phẩm</h5>
+              <button @click="showQuickAdd = false" class="btn-close-drawer">
                 <i class="bi bi-x-lg"></i>
               </button>
             </div>
@@ -76,15 +76,19 @@
               <!-- Variants selection -->
               <div v-if="fullProduct" class="selection-area">
                 <div v-if="uniqueColors.length > 0" class="selection-group mb-4">
-                  <label class="small fw-bold text-secondary ls-wide mb-2">MÀU SẮC: {{ selectedColor || 'Chưa chọn' }}</label>
-                  <div class="color-options d-flex flex-wrap gap-2">
+                  <label class="selection-label">MÀU SẮC: <span class="selection-value">{{ selectedColor || 'Chưa chọn' }}</span></label>
+                  <div class="color-options d-flex flex-wrap gap-3">
                     <div 
                       v-for="color in uniqueColors" 
                       :key="color"
                       @click="selectedColor = color"
                       class="color-node"
-                      :class="{ 'active': selectedColor === color }"
+                      :class="{ 
+                        'active': selectedColor === color,
+                        'light-color': isLightColor(color)
+                      }"
                       :style="{ backgroundColor: getColorValue(color) }"
+                      :title="color"
                     >
                       <div class="ring"></div>
                     </div>
@@ -92,13 +96,13 @@
                 </div>
 
                 <div v-if="uniqueSizes.length > 0" class="selection-group mb-4">
-                  <label class="small fw-bold text-secondary ls-wide mb-2">KÍCH THƯỚC: {{ selectedSize || 'Chưa chọn' }}</label>
+                  <label class="selection-label">KÍCH THƯỚC: <span class="selection-value">{{ selectedSize || 'Chưa chọn' }}</span></label>
                   <div class="size-options d-flex flex-wrap gap-2">
                     <button 
                       v-for="size in uniqueSizes" 
                       :key="size"
                       @click="selectedSize = size"
-                      class="size-node px-3 py-2 rounded-3 border transition-all"
+                      class="size-node"
                       :class="{ 'active': selectedSize === size }"
                     >
                       {{ size }}
@@ -107,11 +111,15 @@
                 </div>
 
                 <div class="selection-group mb-4">
-                  <label class="small fw-bold text-secondary ls-wide mb-2">SỐ LƯỢNG</label>
-                  <div class="qty-node d-inline-flex align-items-center rounded-pill border px-2 py-1 bg-light">
-                    <button @click="quantity > 1 ? quantity-- : null" class="btn btn-link py-0 px-2 text-dark"><i class="bi bi-dash"></i></button>
-                    <span class="px-2 fw-bold">{{ quantity }}</span>
-                    <button @click="quantity++" class="btn btn-link py-0 px-2 text-dark"><i class="bi bi-plus"></i></button>
+                  <label class="selection-label">SỐ LƯỢNG</label>
+                  <div class="qty-node">
+                    <button @click="quantity > 1 ? quantity-- : null" class="qty-btn" :disabled="quantity <= 1">
+                      <i class="bi bi-dash"></i>
+                    </button>
+                    <span class="qty-value">{{ quantity }}</span>
+                    <button @click="quantity++" class="qty-btn">
+                      <i class="bi bi-plus"></i>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -167,7 +175,59 @@ const hasVariants = computed(() => props.product.hasVariants || (props.product.v
 const uniqueColors = computed(() => {
     if (!fullProduct.value || !fullProduct.value.variants) return [];
     const colors = fullProduct.value.variants.map(v => v.color).filter(v => v);
-    return [...new Set(colors)];
+    const uniqueColorList = [...new Set(colors)];
+    
+    // Sort colors in logical order: Neutrals -> Warm -> Cool -> Others
+    const colorOrder = {
+        // Neutrals
+        'Đen': 1, 'Black': 1,
+        'Trắng': 2, 'White': 2,
+        'Xám': 3, 'Gray': 3, 'Grey': 3,
+        'Xám đậm': 4, 'Dark Gray': 4,
+        'Xám nhạt': 5, 'Light Gray': 5,
+        
+        // Warm colors
+        'Đỏ': 10, 'Red': 10,
+        'Đỏ tươi': 11, 'Bright Red': 11,
+        'Đỏ đô': 12, 'Dark Red': 12,
+        'Hồng': 13, 'Pink': 13,
+        'Hồng nhạt': 14, 'Light Pink': 14,
+        'Hồng đậm': 15, 'Hot Pink': 15,
+        'Cam': 16, 'Orange': 16,
+        'Cam nhạt': 17, 'Light Orange': 17,
+        'Vàng': 18, 'Yellow': 18,
+        'Vàng nhạt': 19, 'Light Yellow': 19,
+        'Vàng gold': 20, 'Gold': 20,
+        
+        // Cool colors
+        'Xanh lá': 30, 'Green': 30,
+        'Xanh lá cây': 31, 'Forest Green': 31,
+        'Xanh rêu': 32, 'Olive': 32, 'Rêu': 32,
+        'Xanh mint': 33, 'Mint': 33,
+        'Xanh': 34, 'Blue': 34,
+        'Xanh dương': 35, 'Navy': 35,
+        'Xanh navy': 36, 'Navy Blue': 36,
+        'Xanh nhạt': 37, 'Light Blue': 37,
+        'Xanh lam': 38, 'Sky Blue': 38,
+        'Xanh da trời': 39,
+        'Tím': 40, 'Purple': 40,
+        'Tím nhạt': 41, 'Light Purple': 41,
+        
+        // Earth tones
+        'Nâu': 50, 'Brown': 50,
+        'Nâu đất': 51, 'Dark Brown': 51,
+        'Nâu nhạt': 52, 'Light Brown': 52,
+        'Be': 53, 'Beige': 53,
+        'Kem': 54, 'Cream': 54,
+        'Bạc': 55, 'Silver': 55
+    };
+    
+    // Create a new sorted array (not mutating original)
+    return [...uniqueColorList].sort((a, b) => {
+        const orderA = colorOrder[a] || 999;
+        const orderB = colorOrder[b] || 999;
+        return orderA - orderB;
+    });
 });
 
 const uniqueSizes = computed(() => {
@@ -177,7 +237,34 @@ const uniqueSizes = computed(() => {
         queryColors = queryColors.filter(v => v.color === selectedColor.value);
     }
     const sizes = queryColors.map(v => v.size).filter(v => v);
-    return [...new Set(sizes)];
+    const uniqueSizeList = [...new Set(sizes)];
+    
+    // Sort sizes: letter sizes first (XS, S, M, L, XL), then numeric sizes (36, 38, 40)
+    const sizeOrder = { 'XS': 1, 'S': 2, 'M': 3, 'L': 4, 'XL': 5, 'XXL': 6, 'XXXL': 7 };
+    
+    return [...uniqueSizeList].sort((a, b) => {
+        const aUpper = a.toUpperCase();
+        const bUpper = b.toUpperCase();
+        
+        // Check if sizes are numeric
+        const aIsNumeric = !isNaN(parseFloat(a)) && isFinite(a);
+        const bIsNumeric = !isNaN(parseFloat(b)) && isFinite(b);
+        
+        // If both are letter sizes, use defined order
+        if (!aIsNumeric && !bIsNumeric) {
+            const orderA = sizeOrder[aUpper] || 999;
+            const orderB = sizeOrder[bUpper] || 999;
+            return orderA - orderB;
+        }
+        
+        // If both are numeric, sort numerically
+        if (aIsNumeric && bIsNumeric) {
+            return parseFloat(a) - parseFloat(b);
+        }
+        
+        // Letter sizes come before numeric sizes
+        return aIsNumeric ? 1 : -1;
+    });
 });
 
 const isSelectionValid = computed(() => {
@@ -249,12 +336,102 @@ const calculateDiscount = (originalPrice, salePrice) => {
 };
 
 const getColorValue = (colorName) => {
+  console.log('Color name from database:', colorName); // Debug log
   const colorMap = {
-    'Đen': '#000000', 'Trắng': '#FFFFFF', 'Đỏ': '#FF0000', 'Xanh': '#0000FF',
-    'Vàng': '#FFFF00', 'Hồng': '#FFC0CB', 'Xám': '#808080', 'Cam': '#FFA500',
-    'Rêu': '#556B2F', 'Nâu': '#8B4513', 'Xanh navy': '#000080', 'Tím': '#800080'
+    // Vietnamese - Basic colors
+    'Đen': '#000000',
+    'Trắng': '#FFFFFF',
+    'Xám': '#808080',
+    'Xám đậm': '#4A4A4A',
+    'Xám nhạt': '#D3D3D3',
+    
+    // Vietnamese - Warm colors
+    'Đỏ': '#DC143C',
+    'Đỏ tươi': '#FF0000',
+    'Đỏ đô': '#8B0000',
+    'Cam': '#FF6F00',
+    'Cam nhạt': '#FFB74D',
+    'Vàng': '#FFD700',
+    'Vàng nhạt': '#FFF9C4',
+    'Hồng': '#FF69B4',
+    'Hồng nhạt': '#FFB6C1',
+    'Hồng đậm': '#FF1493',
+    
+    // Vietnamese - Cool colors
+    'Xanh dương': '#1976D2',
+    'Xanh': '#0000FF',
+    'Xanh navy': '#000080',
+    'Xanh nhạt': '#87CEEB',
+    'Xanh lam': '#4169E1',
+    'Xanh da trời': '#00BFFF',
+    'Xanh lá': '#2E7D32',
+    'Xanh lá cây': '#228B22',
+    'Xanh rêu': '#556B2F',
+    'Rêu': '#556B2F',
+    'Xanh mint': '#98FF98',
+    
+    // Vietnamese - Other colors
+    'Tím': '#7B1FA2',
+    'Tím nhạt': '#BA68C8',
+    'Nâu': '#6D4C41',
+    'Nâu đất': '#8B4513',
+    'Nâu nhạt': '#A1887F',
+    'Be': '#F5F5DC',
+    'Kem': '#FFFACD',
+    'Bạc': '#C0C0C0',
+    'Vàng gold': '#FFD700',
+    
+    // English - Basic colors (for database compatibility)
+    'Black': '#000000',
+    'White': '#FFFFFF',
+    'Gray': '#808080',
+    'Grey': '#808080',
+    'Dark Gray': '#4A4A4A',
+    'Light Gray': '#D3D3D3',
+    
+    // English - Warm colors
+    'Red': '#DC143C',
+    'Bright Red': '#FF0000',
+    'Dark Red': '#8B0000',
+    'Orange': '#FF6F00',
+    'Light Orange': '#FFB74D',
+    'Yellow': '#FFD700',
+    'Light Yellow': '#FFF9C4',
+    'Pink': '#FF69B4',
+    'Light Pink': '#FFB6C1',
+    'Hot Pink': '#FF1493',
+    
+    // English - Cool colors
+    'Blue': '#1976D2',
+    'Navy': '#000080',
+    'Navy Blue': '#000080',
+    'Light Blue': '#87CEEB',
+    'Sky Blue': '#00BFFF',
+    'Green': '#2E7D32',
+    'Forest Green': '#228B22',
+    'Olive': '#556B2F',
+    'Mint': '#98FF98',
+    
+    // English - Other colors
+    'Purple': '#7B1FA2',
+    'Light Purple': '#BA68C8',
+    'Brown': '#6D4C41',
+    'Dark Brown': '#8B4513',
+    'Light Brown': '#A1887F',
+    'Beige': '#F5F5DC',
+    'Cream': '#FFFACD',
+    'Silver': '#C0C0C0',
+    'Gold': '#FFD700'
   };
-  return colorMap[colorName] || '#CCCCCC';
+  const result = colorMap[colorName] || '#CCCCCC';
+  console.log(`Color '${colorName}' mapped to:`, result); // Debug log
+  return result;
+};
+
+const isLightColor = (colorName) => {
+  const lightColors = ['Trắng', 'Vàng nhạt', 'Xanh nhạt', 'Hồng nhạt', 'Kem', 'Be', 'Xám nhạt', 'Bạc',
+                       'White', 'Light Yellow', 'Light Blue', 'Light Pink', 'Cream', 'Beige', 'Light Gray', 'Silver'];
+  return lightColors.includes(colorName);
 };
 </script>
 
@@ -421,6 +598,7 @@ const getColorValue = (colorName) => {
   width: 100%;
   border: 1.5px solid #eee;
   background: transparent;
+  color: var(--text-main);
   padding: 10px;
   font-size: 0.75rem;
   font-weight: 800;
@@ -480,58 +658,229 @@ const getColorValue = (colorName) => {
     object-fit: cover;
 }
 
-/* Selection Styles */
+/* Drawer Header Enhancements */
+.drawer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.25rem 1.5rem;
+    background: linear-gradient(135deg, #fafafa 0%, #ffffff 100%);
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.drawer-title {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+
+.btn-close-drawer {
+    background: none;
+    border: none;
+    color: var(--text-main);
+    font-size: 1.25rem;
+    padding: 0.5rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-close-drawer:hover {
+    background: rgba(0, 0, 0, 0.05);
+    transform: rotate(90deg);
+}
+
+/* Selection Labels */
+.selection-label {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: var(--text-main);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+}
+
+.selection-value {
+    color: var(--accent);
+    font-weight: 900;
+}
+
+/* Color Selection Styles */
+.color-options {
+    padding: 0.5rem 0;
+}
+
 .color-node {
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
     cursor: pointer;
     position: relative;
-    border: 1px solid #eee;
+    border: 2px solid transparent;
+    transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.color-node.light-color {
+    border-color: #ddd;
+}
+
+.color-node:hover {
+    transform: scale(1.1);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 .color-node .ring {
     position: absolute;
-    top: -3px;
-    left: -3px;
-    right: -3px;
-    bottom: -3px;
-    border: 2px solid transparent;
+    top: -4px;
+    left: -4px;
+    right: -4px;
+    bottom: -4px;
+    border: 3px solid transparent;
     border-radius: 50%;
+    transition: all 0.3s ease;
 }
 
 .color-node.active .ring {
     border-color: var(--accent);
 }
 
+.color-node.active {
+    transform: scale(1.05);
+}
+
+/* Size Selection Styles */
+.size-options {
+    padding: 0.5rem 0;
+}
+
 .size-node {
     background: white;
-    color: #1a1a1a;
-    font-size: 0.8rem;
+    color: var(--text-main) !important;
+    font-size: 0.85rem;
     font-weight: 700;
+    padding: 0.6rem 1.25rem;
+    border: 2px solid #e0e0e0;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    min-width: 50px;
+    text-align: center;
 }
 
-.size-node.active {
-    background: var(--accent);
-    color: white;
-    border-color: var(--accent);
-}
-
-.btn-submit-cart {
-    background: var(--accent);
-    color: white;
-    border: none;
-    transition: all 0.3s;
-}
-
-.btn-submit-cart:hover:not(:disabled) {
-    background: #b8962d;
+.size-node:hover {
+    border-color: #1a1a1a;
+    background: rgba(0, 0, 0, 0.05);
+    color: var(--text-main) !important;
     transform: translateY(-2px);
 }
 
-.btn-submit-cart:disabled {
-    background: #ccc;
+.size-node.active {
+    background: #1a1a1a;
+    color: white !important;
+    border-color: #1a1a1a;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    transform: translateY(-2px);
+}
+
+/* Quantity Selector Styles */
+.qty-node {
+    display: inline-flex;
+    align-items: center;
+    background: white;
+    border: 2px solid #e0e0e0;
+    border-radius: 12px;
+    padding: 0.25rem 0.5rem;
+    gap: 0.5rem;
+}
+
+.qty-btn {
+    background: none;
+    border: none;
+    color: var(--text-main);
+    font-size: 1rem;
+    padding: 0.5rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border-radius: 8px;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.qty-btn:hover:not(:disabled) {
+    background: rgba(212, 175, 55, 0.1);
+    color: var(--accent);
+}
+
+.qty-btn:disabled {
+    opacity: 0.3;
     cursor: not-allowed;
+}
+
+.qty-value {
+    font-weight: 800;
+    font-size: 1rem;
+    color: var(--text-main);
+    min-width: 30px;
+    text-align: center;
+}
+
+/* Submit Button Styles */
+.btn-submit-cart {
+    background: linear-gradient(135deg, #2c2c2c 0%, #1a1a1a 100%);
+    color: white;
+    border: none;
+    transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-submit-cart::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    transition: left 0.5s;
+}
+
+.btn-submit-cart:hover:not(:disabled)::before {
+    left: 100%;
+}
+
+.btn-submit-cart:hover:not(:disabled) {
+    background: linear-gradient(135deg, #1a1a1a 0%, #000000 100%);
+    transform: translateY(-3px);
+    box-shadow: 0 6px 25px rgba(0, 0, 0, 0.3);
+}
+
+.btn-submit-cart:active:not(:disabled) {
+    transform: translateY(-1px);
+}
+
+.btn-submit-cart:disabled {
+    background: linear-gradient(135deg, #ccc 0%, #aaa 100%);
+    cursor: not-allowed;
+    box-shadow: none;
+    opacity: 0.6;
 }
 
 .luxury-text { letter-spacing: 0.1em; }
