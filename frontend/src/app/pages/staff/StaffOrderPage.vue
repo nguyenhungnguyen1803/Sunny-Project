@@ -17,7 +17,7 @@
           <div class="lux-filter-capsule">
             <el-radio-group v-model="statusFilter" size="large" @change="handleFilter">
               <el-radio-button label="">TẤT CẢ</el-radio-button>
-              <el-radio-button label="PROCESSING">XỬ LÝ</el-radio-button>
+              <el-radio-button label="PROCESSING">CHỜ LẤY HÀNG</el-radio-button>
               <el-radio-button label="SHIPPING">GIAO HÀNG</el-radio-button>
               <el-radio-button label="DELIVERED">HOÀN TẤT</el-radio-button>
             </el-radio-group>
@@ -187,7 +187,7 @@ const filteredOrders = computed(() => {
 });
 
 const getStatusLabel = (s) => (
-  { PENDING: 'Chờ xử lý', PROCESSING: 'Đang chuẩn bị', SHIPPING: 'Đang giao hàng', DELIVERED: 'Đã hoàn tất', CANCELLED: 'Đã hủy' }[s] || s
+  { PENDING: 'Chờ xử lý', PROCESSING: 'Chờ lấy hàng', SHIPPING: 'Đang giao hàng', DELIVERED: 'Đã hoàn tất', CANCELLED: 'Đã hủy' }[s] || s
 );
 
 const getStatusType = (s) => (

@@ -1,73 +1,117 @@
 <template>
   <el-container class="admin-lux-layout">
     <!-- Sidebar -->
-    <el-aside width="260px" class="lux-sidebar shadow-lg">
+    <el-aside :width="isCollapsed ? '84px' : '280px'" class="lux-sidebar shadow-lg" :class="{ 'is-collapsed': isCollapsed }">
       <div class="sidebar-header d-flex align-items-center px-4">
         <img src="@/app/assets/image/sunny_logo.png" alt="Sunny Logo" class="admin-logo-lux" />
-        <div class="logo-text ms-3 d-flex flex-column">
+        <div class="logo-text ms-3 d-flex flex-column" v-if="!isCollapsed">
           <span class="text-white fw-800 ls-wide small">SUNNY</span>
           <span class="text-accent smaller fw-bold ls-widest mt-n1 text-uppercase">Portal</span>
         </div>
       </div>
 
-      <div class="sidebar-content mt-4">
-        <div class="sidebar-section-label px-4 text-muted ls-widest x-small mb-3 text-uppercase">MENU CHÍNH</div>
+      <div class="sidebar-content mt-4 flex-grow-1 overflow-y-auto">
+        <div class="sidebar-section-label px-4 text-muted ls-widest x-small mb-3 text-uppercase" v-if="!isCollapsed">MENU CHÍNH</div>
         
         <el-menu
           :default-active="activeMenu"
           class="admin-menu-lux border-0"
           router
+          :collapse="isCollapsed"
         >
           <el-menu-item index="/admin/dashboard" class="lux-nav-item">
             <el-icon><DataBoard /></el-icon>
-            <span class="ls-wide">Tổng Quan</span>
+            <span class="ls-wide" v-if="!isCollapsed">Tổng Quan</span>
           </el-menu-item>
           <el-menu-item index="/admin/products" class="lux-nav-item">
             <el-icon><Goods /></el-icon>
-            <span class="ls-wide">Sản Phẩm</span>
+            <span class="ls-wide" v-if="!isCollapsed">Quản Lý Sản Phẩm</span>
           </el-menu-item>
           <el-menu-item index="/admin/orders" class="lux-nav-item">
             <el-icon><List /></el-icon>
-            <span class="ls-wide">Đơn Hàng</span>
+            <span class="ls-wide" v-if="!isCollapsed">Quản Lý Đơn Hàng</span>
           </el-menu-item>
           <el-menu-item index="/admin/users" class="lux-nav-item">
             <el-icon><User /></el-icon>
-            <span class="ls-wide">Người Dùng</span>
+            <span class="ls-wide" v-if="!isCollapsed">Quản Lý Người Dùng</span>
           </el-menu-item>
-          
-          <div class="sidebar-divider my-4 mx-4"></div>
-          
-          <el-menu-item @click="handleLogout" class="lux-nav-item logout-btn">
-            <el-icon><SwitchButton /></el-icon>
-            <span class="ls-wide uppercase">Thoát Hệ Thống</span>
-          </el-menu-item>
-        </el-menu>
-      </div>
 
-      <div class="sidebar-footer p-4">
-        <div class="admin-badge d-flex align-items-center gap-2">
-          <div class="badge-dot"></div>
-          <span class="smaller fw-bold ls-wide">ADMIN SYSTEM v2.0</span>
-        </div>
+          <el-menu-item index="/admin/vouchers" class="lux-nav-item">
+            <el-icon><Ticket /></el-icon>
+            <span class="ls-wide" v-if="!isCollapsed">Quản Lý Khuyến Mãi</span>
+          </el-menu-item>
+
+          <div class="sidebar-divider my-4 mx-4" v-if="!isCollapsed"></div>
+          
+          <div @click="handleLogout" class="lux-nav-item logout-btn d-flex align-items-center px-4 clickable" :class="isCollapsed ? 'justify-content-center' : 'mx-3'">
+            <el-icon><SwitchButton /></el-icon>
+            <span class="ls-wide uppercase" v-if="!isCollapsed">Thoát Hệ Thống</span>
+          </div>
+          
+          <div class="admin-badge d-flex align-items-center gap-2 mt-5 px-4 pb-5 opacity-50" v-if="!isCollapsed">
+            <div class="badge-dot"></div>
+            <span class="smaller fw-bold ls-wide text-white">ADMIN SYSTEM v2.0</span>
+          </div>
+        </el-menu>
       </div>
     </el-aside>
     
     <el-container>
       <!-- Top Header -->
       <el-header class="lux-header d-flex align-items-center justify-content-between px-5">
-        <div class="header-left">
-          <h4 class="mb-0 fw-800 text-main ls-tight">{{ currentPageName }}</h4>
-          <span class="text-muted smaller ls-wide">{{ currentSubtitle }}</span>
+        <div class="header-left d-flex align-items-center">
+          <div class="sidebar-toggle me-4 clickable" @click="isCollapsed = !isCollapsed">
+            <i class="bi" :class="isCollapsed ? 'bi-list' : 'bi-text-indent-left'"></i>
+          </div>
+          <div>
+            <h4 class="mb-0 fw-800 text-main ls-tight">{{ currentPageName }}</h4>
+            <span class="text-muted smaller ls-wide">{{ currentSubtitle }}</span>
+          </div>
         </div>
         
         <div class="header-right d-flex align-items-center gap-4">
           <div class="search-trigger">
             <i class="bi bi-search text-muted"></i>
           </div>
-          <div class="notification-trigger">
-            <span class="badge-count">3</span>
-            <i class="bi bi-bell text-muted"></i>
-          </div>
+          <el-dropdown trigger="click" @command="handleNotifCommand">
+            <div class="notification-trigger">
+              <span v-if="unreadCount > 0" class="badge-count">{{ unreadCount }}</span>
+              <i class="bi bi-bell text-muted"></i>
+            </div>
+            <template #dropdown>
+              <div class="notif-dropdown-lux shadow-lg">
+                <div class="dropdown-header-lux d-flex justify-content-between align-items-center p-3 border-bottom">
+                  <span class="fw-800 ls-wide small">THÔNG BÁO</span>
+                  <el-button link type="primary" size="small" @click="markAllAsRead" class="smaller">Đánh dấu tất cả đã đọc</el-button>
+                </div>
+                <div class="notif-list-lux">
+                  <div 
+                    v-for="n in notifications" 
+                    :key="n.id" 
+                    class="notif-item-lux p-3 border-bottom d-flex gap-3 clickable"
+                    :class="{ unread: !n.read }"
+                    @click="markAsRead(n)"
+                  >
+                    <div class="notif-icon-wrap">
+                      <i :class="getNotifIcon(n.type)"></i>
+                    </div>
+                    <div class="notif-content-lux">
+                      <div class="fw-800 smaller ls-tight mb-1">{{ n.title }}</div>
+                      <p class="text-muted x-small mb-1">{{ n.message }}</p>
+                      <span class="x-small opacity-50">{{ timeAgo(n.createdAt) }}</span>
+                    </div>
+                  </div>
+                  <div v-if="notifications.length === 0" class="p-5 text-center opacity-50">
+                    <i class="bi bi-bell-slash d-block fs-3 mb-2"></i>
+                    <span class="smaller fw-bold">Không có thông báo mới</span>
+                  </div>
+                </div>
+                <div class="dropdown-footer-lux p-2 text-center border-top">
+                  <el-button link class="smaller w-100">Xem tất cả thông báo</el-button>
+                </div>
+              </div>
+            </template>
+          </el-dropdown>
           
           <div class="user-block-lux d-flex align-items-center gap-3 ps-4 border-start">
             <div class="user-info-text text-end">
@@ -97,23 +141,96 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { DataBoard, Goods, List, User, SwitchButton } from '@element-plus/icons-vue';
+import { DataBoard, Goods, List, User, SwitchButton, Ticket, Expand, Fold } from '@element-plus/icons-vue';
 import useStore from '../store/index';
+import api from '../../services/axios';
 import Swal from 'sweetalert2';
+
+const isCollapsed = ref(false);
 
 const route = useRoute();
 const router = useRouter();
 const { logout, user } = useStore();
 
 const activeMenu = computed(() => route.path);
+const notifications = ref([]);
+const unreadCount = ref(0);
+const notificationVisible = ref(false);
+
+const fetchNotifications = async () => {
+  try {
+    const res = await api.get('/notifications');
+    notifications.value = res.data;
+    const countRes = await api.get('/notifications/unread-count');
+    unreadCount.value = countRes.data;
+  } catch (error) {
+    console.error('Error fetching notifications');
+  }
+};
+
+const markAsRead = async (notif) => {
+  try {
+    await api.patch(`/notifications/${notif.id}/read`);
+    fetchNotifications();
+    if (notif.targetUrl) {
+      router.push(notif.targetUrl);
+    }
+  } catch (error) {
+    console.error('Error marking as read');
+  }
+};
+
+const markAllAsRead = async () => {
+  try {
+    await api.patch('/notifications/read-all');
+    fetchNotifications();
+  } catch (error) {
+    console.error('Error marking all as read');
+  }
+};
+
+const getNotifIcon = (type) => {
+  if (type === 'ORDER_NEW') return 'bi bi-bag-plus text-success';
+  if (type === 'ORDER_STATUS') return 'bi bi-arrow-repeat text-primary';
+  if (type === 'ORDER_ASSIGN') return 'bi bi-person-check text-warning';
+  return 'bi bi-bell text-info';
+};
+
+const timeAgo = (date) => {
+  const seconds = Math.floor((new Date() - new Date(date)) / 1000);
+  let interval = seconds / 31536000;
+  if (interval > 1) return Math.floor(interval) + " năm trước";
+  interval = seconds / 2592000;
+  if (interval > 1) return Math.floor(interval) + " tháng trước";
+  interval = seconds / 86400;
+  if (interval > 1) return Math.floor(interval) + " ngày trước";
+  interval = seconds / 3600;
+  if (interval > 1) return Math.floor(interval) + " giờ trước";
+  interval = seconds / 60;
+  if (interval > 1) return Math.floor(interval) + " phút trước";
+  return Math.floor(seconds) + " giây trước";
+};
+
+const handleNotifCommand = (command) => {
+  console.log('Notification command:', command);
+};
+
+let pollInterval = null;
+
+onMounted(() => {
+  fetchNotifications();
+  pollInterval = setInterval(fetchNotifications, 60000); // Poll every minute
+});
+
 const currentPageName = computed(() => {
   const path = route.path;
   if (path.includes('dashboard')) return 'Trung Tâm Điều Khiển';
   if (path.includes('products')) return 'Kho Lưu Trữ Sản Phẩm';
   if (path.includes('orders')) return 'Hệ Thống Đơn Hàng';
   if (path.includes('users')) return 'Danh Mục Nhân Sự';
+  if (path.includes('vouchers')) return 'Chiến Dịch Khuyến Mãi';
   return 'Quản Trị Hệ Thống';
 });
 
@@ -123,6 +240,7 @@ const currentSubtitle = computed(() => {
   if (path.includes('products')) return 'Quản lý danh mục và tồn kho';
   if (path.includes('orders')) return 'Theo dõi & Xử lý yêu cầu khách hàng';
   if (path.includes('users')) return 'Quản lý tài khoản & Quyền truy cập';
+  if (path.includes('vouchers')) return 'Quản lý mã giảm giá & Chương trình ưu đãi';
   return 'Chào mừng trở lại, Admin';
 });
 
@@ -175,7 +293,8 @@ const handleLogout = () => {
   display: flex;
   flex-direction: column;
   z-index: 100;
-  transition: all 0.3s ease;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow-x: hidden;
 }
 
 .sidebar-header {
@@ -233,6 +352,141 @@ const handleLogout = () => {
 
 .logout-btn {
   color: #ff4d4f !important;
+}
+
+.lux-submenu :deep(.el-sub-menu__title) {
+  color: #888 !important;
+  font-weight: 600;
+  border-radius: 12px;
+}
+
+.lux-submenu :deep(.el-sub-menu__title:hover) {
+  background: rgba(255,255,255,0.05) !important;
+  color: white !important;
+}
+
+.sub-item {
+  padding-left: 50px !important;
+  height: 40px !important;
+  line-height: 40px !important;
+  margin-top: 2px;
+}
+
+.sub-item .ls-wide {
+  opacity: 0.8;
+}
+
+.custom-nav-trigger {
+  cursor: pointer;
+  color: #888;
+  height: 50px;
+  border-radius: 12px;
+  transition: all 0.3s ease;
+  margin: 0 0 5px 0; /* Remove horizontal margin */
+  padding: 0 20px; /* Match el-menu-item padding */
+  white-space: nowrap; 
+  overflow: hidden;
+}
+
+.custom-nav-trigger:hover {
+  background: rgba(255,255,255,0.05);
+  color: white;
+  transform: translateX(5px);
+}
+
+.custom-nav-trigger.is-active {
+  background: rgba(255,255,255,0.08);
+  color: white;
+  box-shadow: inset 4px 0 0 -1px #28a745;
+}
+
+.custom-nav-trigger.collapsed {
+  margin: 0 15px 5px 15px;
+  padding: 0 !important;
+  justify-content: center;
+  width: 54px;
+}
+
+.sidebar-toggle {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8f9fa;
+  border-radius: 12px;
+  font-size: 1.25rem;
+  color: #111;
+  transition: all 0.3s ease;
+}
+
+.sidebar-toggle:hover {
+  background: #111;
+  color: white;
+  transform: rotate(180deg);
+}
+
+/* Global styles for popper (important for teleported elements) */
+</style>
+
+<style>
+.lux-popper-dark.el-popover.el-popper {
+  background: #111 !important;
+  border: 1px solid rgba(255,255,255,0.1) !important;
+  border-radius: 16px !important;
+  padding: 12px 8px !important;
+  box-shadow: 20px 0 40px rgba(0,0,0,0.6) !important;
+}
+
+.lux-popper-dark .el-popper__arrow::before {
+  background: #111 !important;
+  border: 1px solid rgba(255,255,255,0.1) !important;
+}
+
+.pop-item {
+  color: #aaa;
+  border-radius: 10px;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.pop-item:hover {
+  background: rgba(255,255,255,0.05);
+  color: white;
+}
+
+.pop-item .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #444;
+}
+
+.pop-item:hover .dot {
+  background: #28a745;
+  box-shadow: 0 0 8px #28a745;
+}
+
+.pop-header {
+  color: rgba(255,255,255,0.3) !important;
+  border-bottom-color: rgba(255,255,255,0.05) !important;
+}
+</style>
+
+<style scoped>
+.overflow-y-auto {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.1) transparent;
+}
+
+.overflow-y-auto::-webkit-scrollbar {
+  width: 4px;
+}
+
+.overflow-y-auto::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.1);
+  border-radius: 10px;
 }
 
 .logout-btn:hover {
@@ -336,6 +590,47 @@ const handleLogout = () => {
 .fade-slide-leave-to {
   opacity: 0;
   transform: translateY(-10px);
+}
+
+/* Notifications */
+.notif-dropdown-lux {
+  width: 350px;
+  background: white;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.notif-list-lux {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.notif-item-lux {
+  transition: all 0.2s;
+}
+
+.notif-item-lux.unread {
+  background: rgba(40, 167, 69, 0.03);
+}
+
+.notif-item-lux:hover {
+  background: #f8f9fa;
+}
+
+.notif-icon-wrap {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #f1f3f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.clickable {
+  cursor: pointer;
 }
 
 @media (max-width: 991px) {

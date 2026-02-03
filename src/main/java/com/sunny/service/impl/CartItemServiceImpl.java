@@ -155,12 +155,14 @@ public class CartItemServiceImpl implements CartItemService {
         dto.setProductVariantId(entity.getProductVariant() != null ? entity.getProductVariant().getId() : null);
         dto.setName(entity.getProduct().getName());
         dto.setQuantity(entity.getQuantity());
+        dto.setProductSlug(entity.getProduct().getSlug());
         
         // Prices, Size, Color from Variant if exists, else from Product
         if (entity.getProductVariant() != null) {
             ProductVariant v = entity.getProductVariant();
             dto.setPrice(v.getPrice() != null ? v.getPrice() : entity.getProduct().getPrice());
-            dto.setSalePrice(v.getSalePrice());
+            // Fallback to product sale price if variant has no sale price
+            dto.setSalePrice(v.getSalePrice() != null ? v.getSalePrice() : entity.getProduct().getSalePrice());
             dto.setSize(v.getSize());
             dto.setColor(v.getColor());
             dto.setStockQuantity(v.getStockQuantity());

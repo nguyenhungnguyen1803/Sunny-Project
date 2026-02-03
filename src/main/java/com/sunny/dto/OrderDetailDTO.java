@@ -25,6 +25,7 @@ public class OrderDetailDTO {
     private String shippingName;
     private String shippingPhone;
     private String note;
+    private String cancelReason;
     private LocalDateTime createdAt;
     private List<OrderItemDTO> items;
 }

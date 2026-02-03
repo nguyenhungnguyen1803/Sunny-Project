@@ -20,5 +20,6 @@ public class CartItemDTO {
     private String color;
     private Integer quantity;
     private String imageUrl;
+    private String productSlug;
     private Integer stockQuantity;
 }

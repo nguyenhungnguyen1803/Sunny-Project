@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { orderService } from '../../../services/orderService';
 import { useToast } from 'vue-toastification';
 
@@ -9,6 +9,33 @@ const orders = ref([]);
 const selectedOrder = ref(null);
 const isLoading = ref(false);
 const showDetailModal = ref(false);
+const showCancelModal = ref(false);
+const isCancelling = ref(false);
+const currentTab = ref('ALL');
+
+const orderTabs = [
+    { label: 'Tất cả', value: 'ALL' },
+    { label: 'Chờ xác nhận', value: 'PENDING' },
+    { label: 'Chờ lấy hàng', value: 'PROCESSING' },
+    { label: 'Đang giao hàng', value: 'SHIPPING' },
+    { label: 'Đã giao', value: 'DELIVERED' },
+    { label: 'Đã hủy', value: 'CANCELLED' },
+    { label: 'Trả hàng/Hoàn tiền', value: 'RETURNED' }
+];
+
+const cancelReasons = [
+    'Thay đổi ý định mua hàng',
+    'Tìm thấy giá rẻ hơn ở nơi khác',
+    'Nhập sai thông tin giao hàng/sản phẩm',
+    'Thời gian giao hàng quá lâu',
+    'Khác'
+];
+
+const cancellationData = ref({
+    orderId: null,
+    reason: '',
+    customReason: ''
+});
 
 // Pagination
 const currentPage = ref(0);
@@ -21,8 +48,9 @@ onMounted(() => {
 
 const loadOrders = async (page = 0) => {
     isLoading.value = true;
+    orders.value = []; // Clear current list to avoid status leaks
     try {
-        const response = await orderService.getOrders(page, pageSize);
+        const response = await orderService.getOrders(page, pageSize, currentTab.value);
         if (response.success) {
             orders.value = response.orders;
             currentPage.value = response.currentPage;
@@ -54,8 +82,54 @@ const closeModal = () => {
     selectedOrder.value = null;
 };
 
+const openCancelModal = (orderId) => {
+    cancellationData.value = {
+        orderId: orderId,
+        reason: cancelReasons[0],
+        customReason: ''
+    };
+    showCancelModal.value = true;
+};
+
+const closeCancelModal = () => {
+    showCancelModal.value = false;
+    cancellationData.value = { orderId: null, reason: '', customReason: '' };
+};
+
+const confirmCancelOrder = async () => {
+    const finalReason = cancellationData.value.reason === 'Khác' 
+        ? cancellationData.value.customReason 
+        : cancellationData.value.reason;
+
+    if (!finalReason.trim()) {
+        toast.warning('Vui lòng chọn hoặc nhập lý do hủy đơn!');
+        return;
+    }
+
+    isCancelling.value = true;
+    try {
+        const response = await orderService.cancelOrder(cancellationData.value.orderId, finalReason);
+        if (response.success) {
+            toast.success('Đã hủy đơn hàng thành công!');
+            closeCancelModal();
+            closeModal();
+            loadOrders(currentPage.value);
+        }
+    } catch (error) {
+        console.error('Cancel order error:', error);
+        toast.error(error.message || 'Không thể hủy đơn hàng!');
+    } finally {
+        isCancelling.value = false;
+    }
+};
+
 const handlePageChange = (page) => {
     loadOrders(page - 1);
+};
+
+const handleTabChange = (status) => {
+    currentTab.value = status;
+    loadOrders(0);
 };
 
 const getStatusColor = (status) => {
@@ -73,7 +147,7 @@ const getStatusColor = (status) => {
 const getStatusText = (status) => {
     const texts = {
         'PENDING': 'Chờ xác nhận',
-        'PROCESSING': 'Đang xử lý',
+        'PROCESSING': 'Chờ lấy hàng',
         'SHIPPING': 'Đang giao',
         'DELIVERED': 'Đã giao',
         'CANCELLED': 'Đã hủy',
@@ -81,6 +155,13 @@ const getStatusText = (status) => {
     };
     return texts[status] || status;
 };
+
+const filteredOrders = computed(() => {
+    if (!orders.value) return [];
+    const filter = currentTab.value ? currentTab.value.toUpperCase() : 'ALL';
+    if (filter === 'ALL') return orders.value;
+    return orders.value.filter(o => o.status && o.status.toUpperCase() === filter);
+});
 </script>
 
 <template>
@@ -98,6 +179,20 @@ const getStatusText = (status) => {
             </div>
         </div>
 
+        <!-- Tabs Filter -->
+        <div class="orders-tabs-lux">
+            <div class="tabs-scroll-container">
+                <button 
+                    v-for="tab in orderTabs" 
+                    :key="tab.value"
+                    :class="['tab-item-lux', { active: currentTab === tab.value }]"
+                    @click="handleTabChange(tab.value)"
+                >
+                    {{ tab.label }}
+                </button>
+            </div>
+        </div>
+
         <!-- Loading State -->
         <div v-if="isLoading" class="loading-state">
             <div class="loading-spinner">
@@ -107,12 +202,13 @@ const getStatusText = (status) => {
         </div>
 
         <!-- Empty State -->
-        <div v-else-if="!orders || orders.length === 0" class="empty-state-lux">
+        <div v-else-if="!filteredOrders || filteredOrders.length === 0" class="empty-state-lux">
             <div class="empty-icon">
                 <i class="bi bi-box-seam"></i>
             </div>
             <h4>Chưa có đơn hàng nào</h4>
-            <p>Bạn chưa đặt đơn hàng nào. Hãy bắt đầu mua sắm ngay!</p>
+            <p v-if="currentTab === 'ALL'">Bạn chưa đặt đơn hàng nào. Hãy bắt đầu mua sắm ngay!</p>
+            <p v-else>Bạn không có đơn hàng nào trong mục "{{ orderTabs.find(t => t.value === currentTab)?.label }}".</p>
             <router-link to="/products" class="btn-lux btn-gold">
                 <i class="bi bi-shop"></i>
                 Mua sắm ngay
@@ -121,7 +217,7 @@ const getStatusText = (status) => {
 
         <!-- Orders List -->
         <div v-else class="orders-list-lux">
-            <div v-for="order in orders" :key="order.id" class="order-card-lux">
+            <div v-for="order in filteredOrders" :key="order.id" class="order-card-lux">
                 <div class="order-header">
                     <div class="order-info">
                         <div class="order-number">
@@ -148,10 +244,16 @@ const getStatusText = (status) => {
                             <span class="amount">{{ order.totalAmount.toLocaleString('vi-VN') }}đ</span>
                         </div>
                     </div>
-                    <button @click="viewOrderDetail(order.id)" class="btn-lux btn-outline">
-                        <i class="bi bi-eye"></i>
-                        Xem chi tiết
-                    </button>
+                    <div class="card-actions">
+                        <button v-if="order.status === 'PENDING'" @click.stop="openCancelModal(order.id)" class="btn-lux btn-danger btn-sm">
+                            <i class="bi bi-x-circle"></i>
+                            Hủy đơn
+                        </button>
+                        <button @click="viewOrderDetail(order.id)" class="btn-lux btn-outline">
+                            <i class="bi bi-eye"></i>
+                            Xem chi tiết
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -274,8 +376,62 @@ const getStatusText = (status) => {
                     </div>
 
                     <div class="modal-footer-lux">
+                        <button v-if="selectedOrder.status === 'PENDING'" class="btn-lux btn-danger me-auto" @click="openCancelModal(selectedOrder.id)">
+                            <i class="bi bi-x-circle"></i>
+                            Hủy đơn hàng
+                        </button>
                         <button class="btn-lux btn-outline" @click="closeModal">
                             Đóng
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </Teleport>
+
+        <!-- Cancel Order Modal -->
+        <Teleport to="body">
+            <div v-if="showCancelModal" class="modal-overlay-lux second-modal" @click.self="closeCancelModal">
+                <div class="modal-content-lux modal-sm shadow-lg">
+                    <div class="modal-header-lux">
+                        <h3>
+                            <i class="bi bi-exclamation-triangle-fill text-danger"></i>
+                            Xác nhận hủy đơn
+                        </h3>
+                        <button class="close-btn" @click="closeCancelModal">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="modal-body-lux">
+                        <p class="mb-4 text-muted-lux small">Vui lòng chọn lý do bạn muốn hủy đơn hàng này. Hành động này không thể hoàn tác.</p>
+                        
+                        <div class="cancel-reasons">
+                            <div v-for="reason in cancelReasons" :key="reason" class="reason-option mb-3">
+                                <label class="custom-radio">
+                                    <input type="radio" :value="reason" v-model="cancellationData.reason">
+                                    <span class="radio-box"></span>
+                                    <span class="radio-text">{{ reason }}</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div v-if="cancellationData.reason === 'Khác'" class="mt-3">
+                            <textarea 
+                                v-model="cancellationData.customReason"
+                                class="form-control-lux" 
+                                rows="3" 
+                                placeholder="Nhập lý do của bạn..."
+                            ></textarea>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer-lux">
+                        <button class="btn-lux btn-outline" @click="closeCancelModal" :disabled="isCancelling">
+                            Quay lại
+                        </button>
+                        <button class="btn-lux btn-danger" @click="confirmCancelOrder" :disabled="isCancelling">
+                            <span v-if="isCancelling" class="spinner-border spinner-border-sm me-2"></span>
+                            {{ isCancelling ? 'Đang xử lý...' : 'Xác nhận hủy' }}
                         </button>
                     </div>
                 </div>
@@ -289,6 +445,58 @@ const getStatusText = (status) => {
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
+}
+
+/* Tabs Filter */
+.orders-tabs-lux {
+    background: rgba(30, 30, 30, 0.5);
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    padding: 0.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    backdrop-filter: blur(10px);
+}
+
+.tabs-scroll-container {
+    display: flex;
+    overflow-x: auto;
+    gap: 0.5rem;
+    padding-bottom: 2px;
+}
+
+.tabs-scroll-container::-webkit-scrollbar {
+    height: 3px;
+}
+
+.tabs-scroll-container::-webkit-scrollbar-thumb {
+    background: rgba(212, 175, 55, 0.3);
+    border-radius: 10px;
+}
+
+.tab-item-lux {
+    padding: 0.75rem 1.25rem;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 0.9rem;
+    font-weight: 600;
+    white-space: nowrap;
+    border-radius: 12px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.tab-item-lux:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.tab-item-lux.active {
+    background: linear-gradient(135deg, #d4af37 0%, #c9a227 100%);
+    color: #0f0f0f;
+    box-shadow: 0 4px 12px rgba(212, 175, 55, 0.2);
 }
 
 /* Page Header */
@@ -789,6 +997,96 @@ const getStatusText = (status) => {
     border-top: 1px solid rgba(255, 255, 255, 0.05);
     display: flex;
     justify-content: flex-end;
+    gap: 1rem;
+}
+
+.second-modal {
+    z-index: 1100;
+}
+
+.modal-sm {
+    max-width: 450px;
+}
+
+.card-actions {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.cancel-reasons {
+    display: flex;
+    flex-direction: column;
+}
+
+.custom-radio {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    cursor: pointer;
+    user-select: none;
+    color: #ffffff;
+    font-size: 0.95rem;
+    transition: all 0.2s ease;
+}
+
+.custom-radio:hover {
+    color: #d4af37;
+}
+
+.custom-radio input {
+    display: none;
+}
+
+.radio-box {
+    width: 20px;
+    height: 20px;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    position: relative;
+    transition: all 0.3s ease;
+}
+
+.custom-radio input:checked + .radio-box {
+    border-color: #f44336;
+    background: rgba(244, 67, 54, 0.1);
+}
+
+.custom-radio input:checked + .radio-box::after {
+    content: '';
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    background: #f44336;
+    border-radius: 50%;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.custom-radio:hover .radio-box {
+    border-color: rgba(244, 67, 54, 0.5);
+}
+
+.form-control-lux {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    color: #fff;
+    padding: 0.75rem 1rem;
+    font-size: 0.9rem;
+    outline: none;
+    transition: all 0.3s ease;
+}
+
+.form-control-lux:focus {
+    border-color: rgba(244, 67, 54, 0.5);
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.modal-body-lux .text-muted-lux {
+    color: rgba(255, 255, 255, 0.6) !important;
 }
 
 /* Buttons */
@@ -827,6 +1125,24 @@ const getStatusText = (status) => {
 .btn-gold:hover {
     transform: translateY(-2px);
     box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4);
+}
+
+.btn-danger {
+    background: rgba(244, 67, 54, 0.1);
+    border: 1px solid rgba(244, 67, 54, 0.3);
+    color: #f44336;
+}
+
+.btn-danger:hover:not(:disabled) {
+    background: #f44336;
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(244, 67, 54, 0.4);
+}
+
+.btn-sm {
+    padding: 0.5rem 1rem;
+    font-size: 0.8rem;
+    border-radius: 8px;
 }
 
 /* Responsive */

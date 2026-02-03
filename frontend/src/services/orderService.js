@@ -16,9 +16,9 @@ const usersApiClient = axios.create({
 });
 
 export const orderService = {
-    async getOrders(page = 0, size = 10) {
+    async getOrders(page = 0, size = 10, status = 'ALL') {
         try {
-            const response = await usersApiClient.get(`/orders?page=${page}&size=${size}`);
+            const response = await usersApiClient.get(`/orders?page=${page}&size=${size}&status=${status}`);
             return response.data;
         } catch (error) {
             throw error.response?.data || { message: 'Không thể tải danh sách đơn hàng!' };
@@ -51,6 +51,15 @@ export const orderService = {
             return response.data;
         } catch (error) {
             throw error.response?.data || { message: 'Không thể tải thông tin thanh toán!' };
+        }
+    },
+
+    async cancelOrder(orderId, cancelReason) {
+        try {
+            const response = await apiClient.put(`/orders/${orderId}/cancel`, { cancelReason });
+            return response.data;
+        } catch (error) {
+            throw error.response?.data || { message: 'Không thể hủy đơn hàng!' };
         }
     }
 };

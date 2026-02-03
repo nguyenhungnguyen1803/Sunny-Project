@@ -76,12 +76,22 @@ const routes = [
             {
                 path: 'orders',
                 name: 'AdminOrders',
-                component: () => import('../pages/admin/DashboardPage.vue'), // Placeholder
+                component: () => import('../pages/admin/AdminOrderPage.vue'),
             },
             {
                 path: 'users',
                 name: 'AdminUsers',
                 component: () => import('../pages/admin/AdminUserPage.vue'),
+            },
+            {
+                path: 'vouchers',
+                name: 'AdminVouchers',
+                component: () => import('../pages/admin/VoucherPage.vue'),
+            },
+            {
+                path: 'vouchers/create',
+                name: 'AdminVoucherCreate',
+                component: () => import('../pages/admin/VoucherPage.vue'),
             }
         ]
     },

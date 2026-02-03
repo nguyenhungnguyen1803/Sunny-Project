@@ -131,7 +131,8 @@ public class UserController {
     @GetMapping("/orders")
     public ResponseEntity<Map<String, Object>> getOrders(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String status) {
 
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         User user = findCurrentUser(auth);
@@ -141,7 +142,18 @@ public class UserController {
         }
 
         Pageable pageable = PageRequest.of(page, size);
-        Page<Order> orderPage = orderRepository.findByUserIdOrderByCreatedAtDesc(user.getId(), pageable);
+        Page<Order> orderPage;
+
+        if (status != null && !status.trim().isEmpty() && !"ALL".equalsIgnoreCase(status)) {
+            try {
+                Order.Status orderStatus = Order.Status.valueOf(status.toUpperCase());
+                orderPage = orderRepository.findByUserIdAndStatus(user.getId(), orderStatus, pageable);
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Trạng thái đơn hàng không hợp lệ!"));
+            }
+        } else {
+            orderPage = orderRepository.findByUserIdOrderByCreatedAtDesc(user.getId(), pageable);
+        }
 
         List<OrderDTO> orders = orderPage.getContent().stream()
                 .map(this::convertToOrderDTO)
@@ -227,6 +239,7 @@ public class UserController {
 
         Address address = new Address();
         address.setUser(user);
+        address.setLabel(addressDTO.getLabel());
         address.setRecipientName(addressDTO.getRecipientName());
         address.setPhone(addressDTO.getPhone());
         address.setAddressLine1(addressDTO.getAddressLine1());
@@ -281,6 +294,7 @@ public class UserController {
         }
 
         // Update fields
+        address.setLabel(addressDTO.getLabel());
         address.setRecipientName(addressDTO.getRecipientName());
         address.setPhone(addressDTO.getPhone());
         address.setAddressLine1(addressDTO.getAddressLine1());
@@ -505,6 +519,7 @@ public class UserController {
     private AddressDTO convertToAddressDTO(Address address) {
         AddressDTO dto = new AddressDTO();
         dto.setId(address.getId());
+        dto.setLabel(address.getLabel());
         dto.setRecipientName(address.getRecipientName());
         dto.setPhone(address.getPhone());
         dto.setAddressLine1(address.getAddressLine1());

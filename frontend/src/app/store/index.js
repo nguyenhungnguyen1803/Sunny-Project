@@ -145,6 +145,25 @@ const updateQuantity = async (cartItemId, quantity) => {
     return false;
 };
 
+const updateVariant = async (cartItemId, variantId) => {
+    try {
+        const response = await cartService.updateVariant(cartItemId, variantId);
+        if (response.data.success) {
+            await loadCart();
+            return true;
+        }
+    } catch (error) {
+        Swal.fire({
+            title: 'Lỗi!',
+            text: error.response?.data?.message || 'Không thể cập nhật phân loại.',
+            icon: 'error',
+            confirmButtonColor: '#d4af37'
+        });
+        return false;
+    }
+    return false;
+};
+
 const clearCart = async () => {
     try {
         const response = await cartService.clearCart();
@@ -213,6 +232,7 @@ const useStore = () => {
         addToCart,
         removeFromCart,
         updateQuantity,
+        updateVariant,
         loadCart,
         clearCart,
         addToWishlist,

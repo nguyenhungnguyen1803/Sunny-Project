@@ -173,6 +173,10 @@
                   <el-input v-model="productForm.name" placeholder="Ví dụ: Luxury Silk Shirt v2..." />
                 </el-form-item>
 
+                <el-form-item label="Thương hiệu" class="lux-form-item">
+                  <el-input v-model="productForm.brand" placeholder="Ví dụ: Dior, Chanel, Gucci..." />
+                </el-form-item>
+
                 <div class="row g-3">
                   <div class="col-md-6">
                     <el-form-item label="Mã SKU" prop="sku" class="lux-form-item">
@@ -589,7 +593,7 @@ const handleDelete = (product) => {
       ElMessage.success('Đã xóa sản phẩm');
       fetchProducts();
     } catch (error) {
-      ElMessage.error('Không thể xóa sản phẩm');
+      ElMessage.error(error.response?.data?.message || 'Không thể xóa sản phẩm');
     }
   }).catch(() => {});
 };

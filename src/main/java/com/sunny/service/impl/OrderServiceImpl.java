@@ -1,5 +1,6 @@
 package com.sunny.service.impl;
 
+import com.sunny.dto.CancelOrderRequest;
 import com.sunny.dto.CreateOrderRequest;
 import com.sunny.dto.OrderDetailDTO;
 import com.sunny.dto.OrderItemDTO;
@@ -130,8 +131,8 @@ public class OrderServiceImpl implements OrderService {
         Order.PaymentMethod paymentMethod = Order.PaymentMethod.COD;
         if (request.getPaymentMethod() != null) {
             String pm = request.getPaymentMethod().toUpperCase().replace(" ", "_");
-            if ("VNPAY".equals(pm) || "BANK_TRANSFER".equals(pm)) {
-                paymentMethod = Order.PaymentMethod.VNPAY;
+            if ("INTERNET_BANKING".equals(pm) || "VNPAY".equals(pm) || "BANK_TRANSFER".equals(pm)) {
+                paymentMethod = Order.PaymentMethod.INTERNET_BANKING;
             }
         }
 
@@ -169,11 +170,11 @@ public class OrderServiceImpl implements OrderService {
             orderItemRepository.save(oi);
         }
 
-        // 7) Payment record cho VNPAY (PENDING)
-        if (paymentMethod == Order.PaymentMethod.VNPAY) {
+        // 7) Payment record cho INTERNET_BANKING (PENDING)
+        if (paymentMethod == Order.PaymentMethod.INTERNET_BANKING) {
             Payment payment = new Payment();
             payment.setOrder(order);
-            payment.setPaymentMethod("VNPAY");
+            payment.setPaymentMethod("INTERNET_BANKING");
             payment.setAmount(totalAmount);
             payment.setStatus(Payment.Status.PENDING);
             paymentRepository.save(payment);
@@ -189,19 +190,52 @@ public class OrderServiceImpl implements OrderService {
         return toOrderDetailDTO(saved);
     }
 
+    @Override
+    @Transactional
+    public OrderDetailDTO cancelOrder(Long userId, Long orderId, CancelOrderRequest request) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng!"));
+
+        if (!order.getUser().getId().equals(userId)) {
+            throw new RuntimeException("Bạn không có quyền hủy đơn hàng này!");
+        }
+
+        if (order.getStatus() != Order.Status.PENDING) {
+            throw new RuntimeException("Chỉ có thể hủy đơn hàng ở trạng thái chờ xác nhận!");
+        }
+
+        order.setStatus(Order.Status.CANCELLED);
+        order.setCancelReason(request.getCancelReason());
+        order = orderRepository.save(order);
+
+        return toOrderDetailDTO(order);
+    }
+
     private BigDecimal getUnitPrice(Product product, ProductVariant variant) {
+        BigDecimal salePrice = null;
+        BigDecimal listPrice = null;
+
         if (variant != null) {
-            if (variant.getSalePrice() != null && variant.getSalePrice().compareTo(BigDecimal.ZERO) > 0) {
-                return variant.getSalePrice();
-            }
-            if (variant.getPrice() != null) {
-                return variant.getPrice();
-            }
+            salePrice = variant.getSalePrice();
+            listPrice = variant.getPrice();
         }
-        if (product.getSalePrice() != null && product.getSalePrice().compareTo(BigDecimal.ZERO) > 0) {
-            return product.getSalePrice();
+
+        // Fallback to product sale price if variant doesn't have one
+        if (salePrice == null || salePrice.compareTo(BigDecimal.ZERO) <= 0) {
+            salePrice = product.getSalePrice();
         }
-        return product.getPrice();
+
+        // If a sale price is found (either variant or product), use it
+        if (salePrice != null && salePrice.compareTo(BigDecimal.ZERO) > 0) {
+            return salePrice;
+        }
+
+        // Otherwise return list price, falling back to product list price if variant list price is null
+        if (listPrice == null || listPrice.compareTo(BigDecimal.ZERO) <= 0) {
+            listPrice = product.getPrice();
+        }
+
+        return listPrice;
     }
 
     private String formatAddress(Address a) {
@@ -230,6 +264,7 @@ public class OrderServiceImpl implements OrderService {
         dto.setShippingName(order.getShippingName());
         dto.setShippingPhone(order.getShippingPhone());
         dto.setNote(order.getNote());
+        dto.setCancelReason(order.getCancelReason());
         dto.setCreatedAt(order.getCreatedAt());
         List<OrderItemDTO> items = order.getItems().stream()
                 .map(this::toOrderItemDTO)

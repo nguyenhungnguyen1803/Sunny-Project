@@ -10,6 +10,7 @@ import com.sunny.entity.ProductVariant;
 import com.sunny.entity.User;
 import com.sunny.repository.CategoryRepository;
 import com.sunny.repository.OrderRepository;
+import com.sunny.repository.OrderItemRepository;
 import com.sunny.repository.ProductImageRepository;
 import com.sunny.repository.ProductRepository;
 import com.sunny.repository.UserRepository;
@@ -39,7 +40,9 @@ public class AdminController {
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
     private final ProductImageRepository productImageRepository;
+    private final OrderItemRepository orderItemRepository;
     private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
+    private final com.sunny.service.NotificationService notificationService;
 
     @GetMapping("/dashboard/stats")
     public ResponseEntity<Map<String, Object>> getDashboardStats() {
@@ -134,6 +137,14 @@ public class AdminController {
 
         staff = userRepository.save(staff);
 
+        notificationService.createNotification(
+            staff,
+            "Chào mừng bạn",
+            "Tài khoản nhân viên của bạn đã được tạo. Vui lòng đổi mật khẩu trong lần đăng nhập đầu tiên.",
+            "SYSTEM",
+            "/staff/profile"
+        );
+
         return ResponseEntity.status(HttpStatus.CREATED).body(mapToUserDTO(staff));
     }
 
@@ -148,6 +159,13 @@ public class AdminController {
             Map<String, String> error = new HashMap<>();
             error.put("message", "Không thể xóa tài khoản Admin");
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+        }
+
+        // Check for existing orders
+        if (orderRepository.countByUserId(id) > 0) {
+            Map<String, String> error = new HashMap<>();
+            error.put("message", "Không thể xóa người dùng này vì đã có dữ liệu đơn hàng liên kết");
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
         }
 
         userRepository.delete(user);
@@ -245,6 +263,22 @@ public class AdminController {
 
         product = productRepository.save(product);
 
+        notificationService.createNotificationForRole(
+            User.Role.STAFF,
+            "Sản phẩm mới",
+            "Sản phẩm '" + product.getName() + "' vừa được thêm vào hệ thống.",
+            "PRODUCT_NEW",
+            "/staff/products"
+        );
+        
+        notificationService.createNotificationForRole(
+            User.Role.ADMIN,
+            "Sản phẩm mới",
+            "Sản phẩm '" + product.getName() + "' vừa được thêm vào hệ thống.",
+            "PRODUCT_NEW",
+            "/admin/products"
+        );
+
         return ResponseEntity.status(HttpStatus.CREATED).body(mapToAdminDTO(product));
     }
 
@@ -328,9 +362,16 @@ public class AdminController {
 
     @DeleteMapping("/products/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Map<String, String>> deleteProduct(@PathVariable Long id) {
+    public ResponseEntity<?> deleteProduct(@PathVariable Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Sản phẩm không tồn tại"));
+
+        // Check for existing order items
+        if (orderItemRepository.countByProductId(id) > 0) {
+            Map<String, String> error = new HashMap<>();
+            error.put("message", "Không thể xóa sản phẩm này vì đã có dữ liệu đơn hàng liên kết");
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+        }
 
         productRepository.delete(product);
 
@@ -467,12 +508,18 @@ public class AdminController {
         }
 
         // Remove variants that were not in the request
-        // Only if we are updating (i.e., we processed at least one variant or explicit
-        // empty list passed)
-        if (!existingVariantsMap.isEmpty())
+        if (!existingVariantsMap.isEmpty()) {
+            List<ProductVariant> variantsToRemove = product.getVariants().stream()
+                    .filter(v -> v.getId() != null && !processedVariantIds.contains(v.getId()))
+                    .toList();
 
-        {
-            product.getVariants().removeIf(v -> v.getId() != null && !processedVariantIds.contains(v.getId()));
+            for (ProductVariant v : variantsToRemove) {
+                if (orderItemRepository.countByProductVariantId(v.getId()) > 0) {
+                    throw new RuntimeException("Không thể xóa biến thể " + (v.getName() != null ? v.getName() : v.getSku())
+                            + " vì đã có dữ liệu đơn hàng liên kết. Hãy vô hiệu hóa thay vì xóa.");
+                }
+            }
+            product.getVariants().removeAll(variantsToRemove);
         }
     }
 

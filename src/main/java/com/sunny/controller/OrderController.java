@@ -1,5 +1,6 @@
 package com.sunny.controller;
 
+import com.sunny.dto.CancelOrderRequest;
 import com.sunny.dto.CreateOrderRequest;
 import com.sunny.dto.OrderDetailDTO;
 import com.sunny.entity.Order;
@@ -25,15 +26,33 @@ public class OrderController {
     private final OrderService orderService;
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
+    private final com.sunny.service.NotificationService notificationService;
+    private final com.sunny.service.AuthService authService;
 
     @PostMapping
     public ResponseEntity<Map<String, Object>> createOrder(@RequestBody CreateOrderRequest request) {
-        User user = getCurrentUser();
+        User user = authService.getCurrentUserEntity();
         if (user == null) {
             return ResponseEntity.status(401).body(Map.of("success", false, "message", "Chưa đăng nhập!"));
         }
         try {
             OrderDetailDTO order = orderService.createOrder(user.getId(), request);
+            
+            notificationService.createNotificationForAdmins(
+                "Đơn hàng mới",
+                "Có đơn hàng mới #" + order.getOrderNumber() + " từ khách hàng " + user.getFirstName() + " " + user.getLastName(),
+                "ORDER_NEW",
+                "/admin/orders"
+            );
+
+            notificationService.createNotification(
+                user,
+                "Đặt hàng thành công",
+                "Đơn hàng #" + order.getOrderNumber() + " đang chờ xác nhận.",
+                "ORDER_NEW",
+                "/account/orders"
+            );
+
             Map<String, Object> body = new HashMap<>();
             body.put("success", true);
             body.put("message", "Đặt hàng thành công!");
@@ -57,7 +76,7 @@ public class OrderController {
     public ResponseEntity<Map<String, Object>> getVnpayQrInfo(
             @RequestParam String orderNumber,
             @RequestParam(required = false) java.math.BigDecimal amount) {
-        User user = getCurrentUser();
+        User user = authService.getCurrentUserEntity();
         if (user == null) {
             return ResponseEntity.status(401).body(Map.of("success", false, "message", "Chưa đăng nhập!"));
         }
@@ -77,16 +96,32 @@ public class OrderController {
         body.put("orderNumber", order.getOrderNumber());
         return ResponseEntity.ok(body);
     }
-
-    private User getCurrentUser() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
-            return null;
+    @PutMapping("/{id}/cancel")
+    public ResponseEntity<Map<String, Object>> cancelOrder(
+            @PathVariable Long id,
+            @RequestBody CancelOrderRequest request) {
+        User user = authService.getCurrentUserEntity();
+        if (user == null) {
+            return ResponseEntity.status(401).body(Map.of("success", false, "message", "Chưa đăng nhập!"));
         }
-        String identifier = auth.getName();
-        return userRepository.findByUsername(identifier)
-                .or(() -> userRepository.findByGoogleId(identifier))
-                .or(() -> userRepository.findByEmail(identifier))
-                .orElse(null);
+        try {
+            OrderDetailDTO order = orderService.cancelOrder(user.getId(), id, request);
+            
+            notificationService.createNotificationForAdmins(
+                "Đơn hàng bị khách hủy",
+                "Đơn hàng #" + order.getOrderNumber() + " đã bị khách hàng hủy. Lý do: " + order.getCancelReason(),
+                "ORDER_CANCELLED",
+                "/admin/orders"
+            );
+
+            return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", "Hủy đơn hàng thành công!",
+                "order", order
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("success", false, "message", e.getMessage()));
+        }
     }
 }

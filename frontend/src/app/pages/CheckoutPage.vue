@@ -88,7 +88,6 @@
                     :id="`addr-${addr.id}`"
                     :value="addr.id"
                     v-model="selectedAddressId"
-                    @change="addressMode = 'existing'"
                   >
                   <label class="form-check-label w-100" :for="`addr-${addr.id}`">
                     <div class="address-card p-3 rounded-3" :class="{ 'selected': selectedAddressId === addr.id }">
@@ -106,43 +105,56 @@
               </div>
             </div>
 
-            <!-- Manual Address Input -->
-            <div class="manual-address-form">
-              <div class="form-check mb-3">
+          </div>
+
+          <!-- Payment Method Section (Inline) -->
+          <div class="glass-card rounded-4 p-4 mb-4">
+            <h3 class="h5 fw-800 mb-4 luxury-text-gold ls-wide text-uppercase">
+              <i class="bi bi-credit-card me-2"></i>Phương Thức Thanh Toán
+            </h3>
+            <div class="payment-methods">
+              <div class="form-check payment-option mb-3">
                 <input 
                   class="form-check-input" 
                   type="radio" 
-                  name="address" 
-                  id="manual-address"
-                  value="manual"
-                  v-model="addressMode"
-                  @change="selectedAddressId = null"
+                  name="paymentMethod" 
+                  id="cod"
+                  value="COD"
+                  v-model="paymentMethod"
                 >
-                <label class="form-check-label" for="manual-address">
-                  <strong>Nhập địa chỉ mới</strong>
+                <label class="form-check-label w-100" for="cod">
+                  <div class="payment-card p-3 rounded-3" :class="{ 'selected': paymentMethod === 'COD' }">
+                    <div class="d-flex align-items-center gap-3">
+                      <i class="bi bi-cash-stack fs-3 text-success"></i>
+                      <div>
+                        <div class="fw-bold">COD (tiền mặt)</div>
+                        <div class="text-muted small">Thanh toán khi nhận hàng</div>
+                      </div>
+                    </div>
+                  </div>
                 </label>
               </div>
-              <div v-if="addressMode === 'manual'" class="row g-3">
-                <div class="col-md-6">
-                  <label class="form-label">Tên người nhận <span class="text-danger">*</span></label>
-                  <input v-model="manualAddress.recipientName" type="text" class="form-control" required>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label">Số điện thoại <span class="text-danger">*</span></label>
-                  <input v-model="manualAddress.phone" type="tel" class="form-control" required>
-                </div>
-                <div class="col-12">
-                  <label class="form-label">Địa chỉ chi tiết <span class="text-danger">*</span></label>
-                  <textarea v-model="manualAddress.addressLine1" class="form-control" rows="2" required></textarea>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label">Thành phố/Tỉnh <span class="text-danger">*</span></label>
-                  <input v-model="manualAddress.city" type="text" class="form-control" required>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label">Quận/Huyện</label>
-                  <input v-model="manualAddress.state" type="text" class="form-control">
-                </div>
+
+              <div class="form-check payment-option">
+                <input 
+                  class="form-check-input" 
+                  type="radio" 
+                  name="paymentMethod" 
+                  id="internet_banking"
+                  value="INTERNET_BANKING"
+                  v-model="paymentMethod"
+                >
+                <label class="form-check-label w-100" for="internet_banking">
+                  <div class="payment-card p-3 rounded-3" :class="{ 'selected': paymentMethod === 'INTERNET_BANKING' }">
+                    <div class="d-flex align-items-center gap-3">
+                      <i class="bi bi-bank fs-3 text-primary"></i>
+                      <div>
+                        <div class="fw-bold">Chuyển khoản ngân hàng</div>
+                        <div class="text-muted small">Quét mã QR để thanh toán</div>
+                      </div>
+                    </div>
+                  </div>
+                </label>
               </div>
             </div>
           </div>
@@ -172,91 +184,6 @@
             </div>
           </div>
 
-          <!-- Payment Method Section -->
-          <div class="glass-card rounded-4 p-4 mb-4">
-            <h3 class="h5 fw-800 mb-4 luxury-text-gold ls-wide text-uppercase">
-              <i class="bi bi-credit-card me-2"></i>Phương Thức Thanh Toán
-            </h3>
-            <div class="payment-methods">
-              <div class="form-check payment-option mb-3">
-                <input 
-                  class="form-check-input" 
-                  type="radio" 
-                  name="paymentMethod" 
-                  id="cod"
-                  value="COD"
-                  v-model="paymentMethod"
-                >
-                <label class="form-check-label w-100" for="cod">
-                  <div class="payment-card p-3 rounded-3" :class="{ 'selected': paymentMethod === 'COD' }">
-                    <div class="d-flex align-items-center gap-3">
-                      <i class="bi bi-cash-coin fs-3 text-success"></i>
-                      <div>
-                        <div class="fw-bold">Thanh toán khi nhận hàng (COD)</div>
-                        <div class="text-muted small">Thanh toán bằng tiền mặt khi nhận hàng</div>
-                      </div>
-                    </div>
-                  </div>
-                </label>
-              </div>
-
-              <div class="form-check payment-option">
-                <input 
-                  class="form-check-input" 
-                  type="radio" 
-                  name="paymentMethod" 
-                  id="vnpay"
-                  value="VNPAY"
-                  v-model="paymentMethod"
-                >
-                <label class="form-check-label w-100" for="vnpay">
-                  <div class="payment-card p-3 rounded-3" :class="{ 'selected': paymentMethod === 'VNPAY' }">
-                    <div class="d-flex align-items-center gap-3">
-                      <i class="bi bi-qr-code fs-3 text-primary"></i>
-                      <div class="flex-grow-1">
-                        <div class="fw-bold">Internet Banking (VNPAY)</div>
-                        <div class="text-muted small">Chuyển khoản qua ngân hàng</div>
-                      </div>
-                    </div>
-                  </div>
-                </label>
-              </div>
-
-              <!-- VNPAY QR Code Display -->
-              <div v-if="paymentMethod === 'VNPAY'" class="vnpay-qr-section mt-4 p-4 rounded-3 bg-light">
-                <h5 class="fw-bold mb-3">Quét mã QR để thanh toán</h5>
-                <div class="row g-4">
-                  <div class="col-md-6 text-center">
-                    <div class="qr-code-wrapper mb-3">
-                      <img :src="qrCodeUrl" alt="VNPAY QR Code" class="qr-code-img">
-                    </div>
-                    <p class="text-muted small">Quét mã QR bằng ứng dụng ngân hàng của bạn</p>
-                    <p class="text-muted small mt-2">
-                      <i class="bi bi-info-circle me-1"></i>
-                      Máy sẽ tự động điền số tiền và nội dung khi quét
-                    </p>
-                  </div>
-                  <div class="col-md-6">
-                    <div class="payment-info">
-                      <div class="info-item mb-3">
-                        <label class="text-muted small d-block mb-1">Số tiền:</label>
-                        <div class="h5 fw-bold text-success">{{ formatPrice(vnpayAmount) }}</div>
-                      </div>
-                      <div class="info-item mb-3">
-                        <label class="text-muted small d-block mb-1">Nội dung chuyển khoản:</label>
-                        <div class="fw-bold text-dark">{{ vnpayContent }}</div>
-                        <div class="text-muted small mt-1">(Nội dung cố định - máy sẽ tự động điền khi quét QR)</div>
-                      </div>
-                      <div v-if="vnpayInfo && vnpayInfo.orderNumber" class="info-item">
-                        <label class="text-muted small d-block mb-1">Mã đơn hàng:</label>
-                        <div class="fw-bold">{{ vnpayInfo.orderNumber }}</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
 
         <!-- Right Column: Order Summary -->
@@ -307,6 +234,69 @@
       </div>
     </div>
 
+    <!-- Banking QR Code Modal -->
+    <Teleport to="body">
+      <div v-if="showBankingModal" class="modal-overlay" @click.self="() => {}">
+        <div class="modal-content glass-card rounded-4 p-4" style="max-width: 1200px;">
+          <div class="d-flex justify-content-between align-items-start mb-4">
+            <div class="text-center flex-grow-1 ps-4">
+              <h4 class="fw-800 luxury-text-gold ls-wide text-uppercase mb-2">Thanh Toán Chuyển Khoản</h4>
+              <p class="text-muted mb-0">Vui lòng quét mã QR bên dưới để hoàn tất đơn hàng</p>
+            </div>
+            <button @click="showBankingModal = false" class="btn btn-link p-0 ms-2">
+              <i class="bi bi-x-lg text-dark fs-4"></i>
+            </button>
+          </div>
+
+          <div class="vnpay-qr-section p-4 rounded-3 bg-light mb-4 text-center">
+            <div class="qr-code-wrapper mb-3 d-inline-block bg-white p-2 rounded border">
+              <img :src="qrCodeUrl" alt="Banking QR Code" class="qr-code-img img-fluid" style="width: 100%; max-width: 800px;">
+            </div>
+            
+            <div class="payment-info text-start mx-auto" style="max-width: 400px;">
+              <div class="d-flex justify-content-between mb-2">
+                <span class="text-muted">Ngân hàng:</span>
+                <span class="fw-bold">MB Bank</span>
+              </div>
+              <div class="d-flex justify-content-between mb-2">
+                <span class="text-muted">Số tài khoản:</span>
+                <span class="fw-bold text-primary fs-5">0368913982</span>
+              </div>
+              <div class="d-flex justify-content-between mb-2">
+                <span class="text-muted">Chủ tài khoản:</span>
+                <span class="fw-bold text-uppercase">NGUYEN HUNG NGUYEN</span>
+              </div>
+              <div class="d-flex justify-content-between mb-2">
+                <span class="text-muted">Số tiền:</span>
+                <span class="fw-bold text-success fs-5">{{ formatPrice(vnpayAmount) }}</span>
+              </div>
+              <div class="d-flex justify-content-between align-items-center bg-white p-2 rounded border">
+                <span class="text-muted small">Nội dung:</span>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="fw-bold text-primary">{{ vnpayContent }}</span>
+                  <button class="btn btn-sm btn-light" @click="copyContent(vnpayContent)">
+                    <i class="bi bi-files"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-grid gap-2">
+             <button 
+              @click="finishBankingOrder" 
+              class="btn btn-dark py-3 rounded-pill fw-bold text-uppercase ls-widest"
+              style="background-color: #000; border-color: #000;"
+            >
+              <i class="bi bi-check2-circle me-2"></i>XÁC NHẬN ĐÃ CHUYỂN KHOẢN
+            </button>
+            <p class="text-center text-muted small mt-2 fst-italic">
+              *Đơn hàng của bạn sẽ được xử lý sau khi chúng tôi nhận được thanh toán.
+            </p>
+          </div>
+        </div>
+      </div>
+    </Teleport>
     <!-- Add Address Modal (reuse fields from MyAddresses.vue) -->
     <Teleport to="body">
       <div v-if="showFormModal" class="modal-overlay" @click.self="closeModal">
@@ -462,20 +452,14 @@ const loading = ref(true);
 const checkoutItems = ref([]);
 const addresses = ref([]);
 const selectedAddressId = ref(null);
-const addressMode = ref('existing'); // 'existing' or 'manual'
-const manualAddress = ref({
-  recipientName: '',
-  phone: '',
-  addressLine1: '',
-  city: '',
-  state: ''
-});
 const voucherCode = ref('');
 const appliedVoucher = ref(null);
 const discountAmount = ref(0);
 const paymentMethod = ref('COD');
 const placingOrder = ref(false);
 const orderCreated = ref(false);
+const showBankingModal = ref(false);
+const showPaymentModal = ref(false); // Deprecated but kept for compatibility if needed
 const vnpayInfo = ref(null);
 
 // Reuse add-address form fields/logic from MyAddresses.vue
@@ -521,12 +505,7 @@ const totalAmount = computed(() => {
 
 const canPlaceOrder = computed(() => {
   if (checkoutItems.value.length === 0) return false;
-  if (addressMode.value === 'existing' && !selectedAddressId.value) return false;
-  if (addressMode.value === 'manual') {
-    if (!manualAddress.value.recipientName || !manualAddress.value.phone || !manualAddress.value.addressLine1 || !manualAddress.value.city) {
-      return false;
-    }
-  }
+  if (!selectedAddressId.value) return false;
   return true;
 });
 
@@ -545,11 +524,22 @@ const vnpayContent = computed(() => {
 });
 
 const qrCodeUrl = computed(() => {
-  if (paymentMethod.value !== 'VNPAY') return '';
-  // Generate QR code URL with amount and content
-  // Format: content|amount for Vietnamese banking apps to auto-fill
-  const qrData = `${vnpayContent.value}|${vnpayAmount.value}`;
-  return `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(qrData)}`;
+  if (paymentMethod.value !== 'INTERNET_BANKING') return '';
+  
+  // OPTION 1: Dynamic VietQR (Tự động tạo mã QR theo số tiền đơn hàng)
+  // Fix: Ensure amount is integer and correct account name
+  const bankId = 'MB';
+  const accountNo = '0368913982';
+  const template = 'compact2'; 
+  const amount = Math.trunc(vnpayAmount.value); // Loại bỏ số thập phân
+  const content = encodeURIComponent(vnpayContent.value);
+  const accountName = encodeURIComponent('NGUYEN HUNG NGUYEN');
+  
+  return `https://img.vietqr.io/image/${bankId}-${accountNo}-${template}.png?amount=${amount}&addInfo=${content}&accountName=${accountName}`;
+
+  // OPTION 2: Static QR Image (Nếu bác muốn dùng ảnh tĩnh tự chụp)
+  // Bỏ comment dòng dưới và thay link ảnh của bác vào
+  // return 'https://example.com/my-qr-code.jpg';
 });
 
 // Methods
@@ -575,7 +565,6 @@ const loadAddresses = async () => {
       const defaultAddr = addresses.value.find(a => a.isDefault);
       if (defaultAddr) {
         selectedAddressId.value = defaultAddr.id;
-        addressMode.value = 'existing';
       }
     }
   } catch (error) {
@@ -681,6 +670,7 @@ const handleSubmit = async () => {
 
   // IMPORTANT: send only fields that backend AddressDTO supports
   const payload = {
+    label: formData.label,
     recipientName: formData.recipientName,
     phone: formData.phone,
     addressLine1: formData.addressLine1,
@@ -701,7 +691,6 @@ const handleSubmit = async () => {
       await loadAddresses();
       if (response.address?.id) {
         selectedAddressId.value = response.address.id;
-        addressMode.value = 'existing';
       }
     }
   } catch (error) {
@@ -729,6 +718,11 @@ const removeVoucher = () => {
   discountAmount.value = 0;
 };
 
+const copyContent = (text) => {
+  navigator.clipboard.writeText(text);
+  toast.success('Đã sao chép nội dung chuyển khoản');
+};
+
 const handlePlaceOrder = async () => {
   if (!canPlaceOrder.value) {
     toast.warning('Vui lòng điền đầy đủ thông tin!');
@@ -745,10 +739,10 @@ const handlePlaceOrder = async () => {
         productVariantId: item.productVariantId,
         quantity: item.quantity
       })) : null,
-      addressId: addressMode.value === 'existing' ? selectedAddressId.value : null,
-      shippingName: addressMode.value === 'manual' ? manualAddress.value.recipientName : null,
-      shippingPhone: addressMode.value === 'manual' ? manualAddress.value.phone : null,
-      shippingAddressText: addressMode.value === 'manual' ? formatAddress(manualAddress.value) : null,
+      addressId: selectedAddressId.value,
+      shippingName: null,
+      shippingPhone: null,
+      shippingAddressText: null,
       paymentMethod: paymentMethod.value,
       voucherCode: appliedVoucher.value || null,
       note: ''
@@ -759,7 +753,7 @@ const handlePlaceOrder = async () => {
     if (response.success) {
       orderCreated.value = true;
       
-      // If COD, redirect to orders page
+      // If COD, redirect to orders page immediately
       if (paymentMethod.value === 'COD') {
         toast.success('Đặt hàng thành công!');
         await loadCart(); // Refresh cart
@@ -767,22 +761,14 @@ const handlePlaceOrder = async () => {
         return;
       }
 
-      // If VNPAY, update QR code with actual order info
-      if (paymentMethod.value === 'VNPAY') {
+      // If INTERNET_BANKING, show QR code modal
+      if (paymentMethod.value === 'INTERNET_BANKING') {
         vnpayInfo.value = {
           amount: response.vnpayAmount || response.order.totalAmount,
           content: response.vnpayTransferContent || `SUNNY ${response.order.orderNumber}`,
           orderNumber: response.order.orderNumber
         };
-        toast.success('Đơn hàng đã được tạo! Vui lòng quét QR để thanh toán.');
-        await loadCart(); // Refresh cart
-        // Scroll to QR section
-        setTimeout(() => {
-          const qrSection = document.querySelector('.vnpay-qr-section');
-          if (qrSection) {
-            qrSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }
-        }, 300);
+        showBankingModal.value = true;
       }
     }
   } catch (error) {
@@ -790,6 +776,17 @@ const handlePlaceOrder = async () => {
   } finally {
     placingOrder.value = false;
   }
+};
+
+const finishBankingOrder = async () => {
+    toast.success('Đã xác nhận! Vui lòng chờ chúng tôi kiểm tra.');
+    await loadCart();
+    router.push('/account/orders');
+};
+
+const confirmOrder = async () => {
+  // Deprecated wrapper for handlePlaceOrder if needed
+  await handlePlaceOrder();
 };
 
 // Initialize checkout items from route state or query

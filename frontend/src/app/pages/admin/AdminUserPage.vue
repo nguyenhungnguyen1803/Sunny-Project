@@ -72,8 +72,8 @@
       <div class="col-lg-12">
         <div class="filter-cluster-lux">
           <div class="lux-data-card p-4">
-            <div class="row g-3 align-items-center">
-              <div class="col-md-4">
+            <div class="row g-4 align-items-center">
+              <div class="col-md-5">
                 <div class="search-input-lux">
                   <i class="bi bi-search search-icon"></i>
                   <input 
@@ -85,21 +85,34 @@
                   >
                 </div>
               </div>
-              <div class="col-md-8">
-                <div class="d-flex gap-3 justify-content-end">
-                  <el-select v-model="filters.role" placeholder="Vai trò" class="lux-select" @change="handleFilter">
-                    <el-option label="Tất cả vai trò" value="" />
-                    <el-option label="Khách hàng" value="CUSTOMER" />
-                    <el-option label="Nhân viên" value="STAFF" />
-                    <el-option label="Admin" value="ADMIN" />
-                  </el-select>
-                  <el-select v-model="filters.status" placeholder="Trạng thái" class="lux-select" @change="handleFilter">
-                    <el-option label="Tất cả trạng thái" value="" />
-                    <el-option label="Hoạt động" :value="true" />
-                    <el-option label="Ngưng hoạt động" :value="false" />
-                  </el-select>
-                  <button class="lux-secondary-btn x-small-btn" @click="handleClearFilters">
-                    <i class="bi bi-eraser me-2"></i>XOÁ BỘ LỌC
+              <div class="col-md-7">
+                <div class="d-flex gap-3 justify-content-end align-items-center flex-wrap">
+                  <span class="filter-label">VAI TRÒ:</span>
+                  <div class="lux-filter-pills">
+                    <button 
+                      class="filter-pill" 
+                      :class="{ active: filters.role === '' }"
+                      @click="filters.role = ''; handleFilter()"
+                    >
+                      <i class="bi bi-people me-1"></i>Tất cả
+                    </button>
+                    <button 
+                      class="filter-pill customer" 
+                      :class="{ active: filters.role === 'CUSTOMER' }"
+                      @click="filters.role = 'CUSTOMER'; handleFilter()"
+                    >
+                      <i class="bi bi-person me-1"></i>Khách hàng
+                    </button>
+                    <button 
+                      class="filter-pill staff" 
+                      :class="{ active: filters.role === 'STAFF' }"
+                      @click="filters.role = 'STAFF'; handleFilter()"
+                    >
+                      <i class="bi bi-person-badge me-1"></i>Nhân viên
+                    </button>
+                  </div>
+                  <button v-if="filters.search || filters.role || filters.status !== ''" class="lux-clear-btn" @click="handleClearFilters">
+                    <i class="bi bi-x-circle"></i>
                   </button>
                 </div>
               </div>
@@ -389,7 +402,9 @@ const userStats = computed(() => ({
 }));
 
 const filteredUsers = computed(() => {
-  let res = users.value;
+  // Exclude admin accounts from the list
+  let res = users.value.filter(u => u.role !== 'ADMIN');
+  
   if (filters.value.search) {
     const s = filters.value.search.toLowerCase();
     res = res.filter(u => (u.email + u.username + u.firstName + u.lastName).toLowerCase().includes(s));
@@ -459,7 +474,7 @@ const handleDelete = (u) => {
         await api.delete(`/admin/users/${u.id}`);
         ElMessage.success('Đã xoá người dùng');
         fetchUsers();
-      } catch (error) { ElMessage.error('Thao tác thất bại'); }
+      } catch (error) { ElMessage.error(error.response?.data?.message || 'Thao tác thất bại'); }
     }).catch(() => {});
 };
 
@@ -551,6 +566,78 @@ onMounted(fetchUsers);
 
 .lux-alert-box {
   background: #f0f4ff; color: #0052cc; padding: 1rem; border-radius: 12px; font-size: 0.85rem; font-weight: 600;
+}
+
+/* Filter Pills */
+.filter-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #adb5bd;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.lux-filter-pills {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.filter-pill {
+  padding: 0.5rem 1rem;
+  border-radius: 20px;
+  border: 2px solid #e5e7eb;
+  background: white;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #6b7280;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.filter-pill:hover {
+  border-color: #d1d5db;
+  background: #f9fafb;
+}
+
+.filter-pill.active {
+  background: #1a1a1a;
+  border-color: #1a1a1a;
+  color: white;
+}
+
+.filter-pill.customer.active {
+  background: #16a34a;
+  border-color: #16a34a;
+}
+
+.filter-pill.staff.active {
+  background: #d97706;
+  border-color: #d97706;
+}
+
+.lux-clear-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: #fee2e2;
+  color: #dc2626;
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lux-clear-btn:hover {
+  background: #dc2626;
+  color: white;
+  transform: rotate(90deg);
 }
 
 @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }

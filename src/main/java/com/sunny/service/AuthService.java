@@ -48,6 +48,10 @@ public class AuthService {
             return AuthResponse.error("Mật khẩu không chính xác!");
         }
 
+        // Update last login timestamp
+        user.setLastLoginAt(java.time.LocalDateTime.now());
+        userRepository.save(user);
+
         // Create authorities with ROLE_ prefix (same as CustomUserDetailsService)
         String authority = "ROLE_" + user.getRole().name();
         Collection<GrantedAuthority> authorities = Collections.singletonList(
@@ -83,6 +87,39 @@ public class AuthService {
         userRepository.save(user);
 
         return AuthResponse.success("Đăng ký thành công!", user);
+    }
+
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public User getCurrentUserEntity() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth.getPrincipal().equals("anonymousUser")) {
+            return null;
+        }
+
+        User user = null;
+
+        if (auth.getPrincipal() instanceof org.springframework.security.oauth2.core.user.OAuth2User) {
+            org.springframework.security.oauth2.core.user.OAuth2User oAuth2User = (org.springframework.security.oauth2.core.user.OAuth2User) auth
+                    .getPrincipal();
+            String email = oAuth2User.getAttribute("email");
+            if (email != null) {
+                user = userRepository.findByEmail(email).orElse(null);
+            }
+        }
+
+        if (user == null) {
+            String identifier = auth.getName();
+            user = userRepository.findByUsername(identifier)
+                    .or(() -> userRepository.findByGoogleId(identifier))
+                    .or(() -> userRepository.findByEmail(identifier))
+                    .orElse(null);
+        }
+
+        if (user != null) {
+            return userRepository.findById(user.getId()).orElse(user);
+        }
+
+        return null;
     }
 
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
