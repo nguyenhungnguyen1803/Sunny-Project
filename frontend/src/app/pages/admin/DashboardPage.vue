@@ -88,28 +88,37 @@
               <h5 class="fw-800 text-main mb-1">GIAO DỊCH MỚI</h5>
               <p class="text-muted x-small ls-wide text-uppercase mb-0">Theo Dõi Đơn Hàng Vừa Khởi Tạo</p>
             </div>
-            <router-link to="/staff/orders" class="text-accent fw-800 smaller ls-wide td-none hover-link">
+            <router-link to="/admin/orders" class="text-accent fw-800 smaller ls-wide td-none hover-link">
               XEM TẤT CẢ <i class="bi bi-arrow-right ms-1"></i>
             </router-link>
           </div>
           
           <div class="recent-list-lux px-1">
-            <div v-for="order in recentOrders" :key="order.id" class="order-item-lux d-flex align-items-center justify-content-between p-3 rounded-4 mb-3 border">
+            <div 
+              v-for="order in recentOrders" 
+              :key="order.id" 
+              class="order-item-lux d-flex align-items-center justify-content-between p-3 rounded-4 mb-3 border clickable"
+              @click="router.push('/admin/orders')"
+            >
               <div class="order-left-lux d-flex align-items-center gap-3">
                 <div class="order-avatar-lux" :class="getStatusClass(order.status)">
-                  {{ order.customer.charAt(0) }}
+                  {{ order.shippingName.charAt(0) }}
                 </div>
                 <div class="order-meta">
-                  <span class="d-block text-main fw-800 smaller ls-wide">#ORD-{{ order.id }}</span>
-                  <span class="text-muted x-small fw-600">{{ order.customer }}</span>
+                  <span class="d-block text-main fw-800 smaller ls-wide">#{{ order.orderNumber }}</span>
+                  <span class="text-muted x-small fw-600">{{ order.shippingName }}</span>
                 </div>
               </div>
               <div class="order-right-lux text-end">
-                <div class="text-main fw-800 small mb-1">{{ order.amount }}</div>
+                <div class="text-main fw-800 small mb-1">{{ formatCurrency(order.totalAmount) }}</div>
                 <span class="status-dot-lux" :class="getStatusClass(order.status)">
-                  {{ order.status }}
+                  {{ getStatusLabel(order.status) }}
                 </span>
               </div>
+            </div>
+            <div v-if="recentOrders.length === 0" class="text-center py-5 opacity-50">
+               <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+               <span class="x-small fw-bold ls-wide">CHƯA CÓ GIAO DỊCH MỚI</span>
             </div>
           </div>
         </div>
@@ -161,7 +170,7 @@ const statCards = ref([
     trendText: '+5.2%', 
     icon: 'bi bi-bag-check',
     progress: 65,
-    route: '/staff/orders' 
+    route: '/admin/orders' 
   },
   { 
     title: 'Sản Phẩm', 
@@ -185,20 +194,21 @@ const statCards = ref([
   }
 ]);
 
-const recentOrders = ref([
-    { id: '8910', customer: 'Hoàng Minh Quân', amount: '2.450.000đ', status: 'Đã giao' },
-    { id: '8911', customer: 'Lê Diễm Quỳnh', amount: '890.000đ', status: 'Đang xử lý' },
-    { id: '8912', customer: 'Phạm Gia Bảo', amount: '1.150.000đ', status: 'Chờ xác nhận' },
-    { id: '8913', customer: 'Nguyễn Thanh Tùng', amount: '350.000đ', status: 'Đã hủy' },
-]);
+const recentOrders = ref([]);
+
+const getStatusLabel = (s) => (
+  { PENDING: 'Chờ xác nhận', PROCESSING: 'Chờ lấy hàng', SHIPPING: 'Đang giao', DELIVERED: 'Hoàn tất', CANCELLED: 'Đã hủy', RETURNED: 'Đổi trả' }[s] || s
+);
 
 const getStatusClass = (status) => {
-    if (status === 'Đã giao') return 'status-success';
-    if (status === 'Đang xử lý') return 'status-warning';
-    if (status === 'Chờ xác nhận') return 'status-info';
-    if (status === 'Đã hủy') return 'status-danger';
+    if (status === 'DELIVERED') return 'status-success';
+    if (status === 'PROCESSING' || status === 'SHIPPING') return 'status-warning';
+    if (status === 'PENDING') return 'status-info';
+    if (status === 'CANCELLED' || status === 'RETURNED') return 'status-danger';
     return '';
 };
+
+const formatCurrency = (v) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(v);
 
 const formatPrice = (value) => {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value || 0);
@@ -213,8 +223,12 @@ const fetchData = async () => {
     statCards.value[1].value = stats.value.totalOrders.toLocaleString();
     statCards.value[2].value = stats.value.totalProducts.toLocaleString();
     statCards.value[3].value = stats.value.totalUsers.toLocaleString();
+
+    // Fetch recent orders
+    const ordersRes = await api.get('/admin/orders');
+    recentOrders.value = ordersRes.data.slice(0, 5);
   } catch (error) {
-    console.error('Error fetching dashboard stats');
+    console.error('Error fetching dashboard data');
   }
 };
 
@@ -312,6 +326,7 @@ onMounted(fetchData);
 
 /* Recent Transactions */
 .order-item-lux { border-color: rgba(0,0,0,0.03) !important; transition: all 0.3s ease; background: white; }
+.order-item-lux.clickable { cursor: pointer; }
 .order-item-lux:hover { transform: translateX(5px); border-color: #1a1a1a !important; box-shadow: 0 5px 15px rgba(0,0,0,0.03); }
 
 .order-avatar-lux {

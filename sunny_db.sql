@@ -48,6 +48,7 @@ CREATE TABLE users (
 CREATE TABLE addresses (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL,
+    label VARCHAR(50),
     recipient_name VARCHAR(100) NOT NULL,
     phone VARCHAR(20) NOT NULL,
     address_line1 VARCHAR(255) NOT NULL,
@@ -138,7 +139,28 @@ CREATE TABLE product_images (
 );
 
 -- =========================================
--- 7. ORDERS
+-- 7. VOUCHERS
+-- =========================================
+CREATE TABLE vouchers (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    code VARCHAR(50) UNIQUE NOT NULL,
+    description TEXT,
+    discount_type ENUM('PERCENTAGE', 'FIXED_AMOUNT') NOT NULL,
+    discount_value DECIMAL(10,2) NOT NULL,
+    min_order_amount DECIMAL(10,2) DEFAULT 0,
+    max_discount_amount DECIMAL(10,2),
+    start_date TIMESTAMP NOT NULL,
+    end_date TIMESTAMP NOT NULL,
+    usage_limit INT DEFAULT NULL,
+    usage_count INT DEFAULT 0,
+    per_user_limit INT DEFAULT 1,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- =========================================
+-- 8. ORDERS
 -- =========================================
 CREATE TABLE orders (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -150,18 +172,23 @@ CREATE TABLE orders (
     total_amount DECIMAL(10,2) NOT NULL,
     status ENUM('PENDING','PROCESSING','SHIPPING','DELIVERED','CANCELLED','RETURNED') DEFAULT 'PENDING',
     payment_status ENUM('PENDING','PAID','FAILED','REFUNDED') DEFAULT 'PENDING',
-    payment_method ENUM('COD','BANK_TRANSFER','VNPAY','PAYPAL') DEFAULT 'COD',
+    payment_method ENUM('COD','INTERNET_BANKING') DEFAULT 'COD',
     shipping_address_text TEXT NOT NULL,
     shipping_name VARCHAR(100),
     shipping_phone VARCHAR(20),
     note TEXT,
+    cancel_reason TEXT,
+    assigned_staff_id BIGINT,
+    voucher_id BIGINT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id)
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (assigned_staff_id) REFERENCES users(id) ON DELETE SET NULL,
+    FOREIGN KEY (voucher_id) REFERENCES vouchers(id) ON DELETE SET NULL
 );
 
 -- =========================================
--- 8. ORDER ITEMS
+-- 9. ORDER ITEMS
 -- =========================================
 CREATE TABLE order_items (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -182,7 +209,7 @@ CREATE TABLE order_items (
 );
 
 -- =========================================
--- 9. CART ITEMS
+-- 10. CART ITEMS
 -- =========================================
 CREATE TABLE cart_items (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -198,7 +225,7 @@ CREATE TABLE cart_items (
 );
 
 -- =========================================
--- 10. REVIEWS
+-- 11. REVIEWS
 -- =========================================
 CREATE TABLE reviews (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -212,7 +239,7 @@ CREATE TABLE reviews (
 );
 
 -- =========================================
--- 11. PAYMENTS
+-- 12. PAYMENTS
 -- =========================================
 CREATE TABLE payments (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -235,6 +262,25 @@ INSERT INTO categories (name, slug, description) VALUES
 ('Accessories','accessories','Phụ kiện thời trang'),
 ('Shoes','shoes','Giày dép các loại'),
 ('Dresses','dresses','Váy đầm thời trang');
+
+CREATE TABLE notifications (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    message TEXT NOT NULL,
+    type VARCHAR(50) DEFAULT 'GENERAL',
+    target_url VARCHAR(255),
+    is_read BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+-- =========================================
+-- SAMPLE DATA - VOUCHERS
+-- =========================================
+INSERT INTO vouchers (code, description, discount_type, discount_value, min_order_amount, start_date, end_date, usage_limit) VALUES
+('SUNNYNEW', 'Giảm 10% cho đơn hàng đầu tiên', 'PERCENTAGE', 10.00, 0, CURRENT_TIMESTAMP, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 30 DAY), 100),
+('GIAM50K', 'Giảm 50k cho đơn từ 500k', 'FIXED_AMOUNT', 50000.00, 500000.00, CURRENT_TIMESTAMP, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 14 DAY), 50),
+('FREESHIP', 'Miễn phí vận chuyển (giảm 30k)', 'FIXED_AMOUNT', 30000.00, 200000.00, DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 10 DAY), DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 DAY), 200);
 
 -- =========================================
 -- SAMPLE DATA - USERS
@@ -621,6 +667,7 @@ INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity
 INSERT INTO product_images (product_id, image_url, is_primary, sort_order) VALUES
 (@product_12, 'https://images.unsplash.com/photo-1627123424574-724758594e93?w=800', TRUE, 1),
 (@product_12, 'https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?w=800', FALSE, 2);
+
 
 -- =========================================
 -- DATABASE SETUP COMPLETE

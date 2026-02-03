@@ -53,6 +53,45 @@
             </form>
 
             <div class="action-icons d-flex align-items-center gap-3">
+              <!-- Notifications -->
+              <div v-if="user" class="dropdown">
+                <button class="icon-btn-lux position-relative dropdown-toggle border-0 bg-transparent p-0" type="button" id="notifDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                  <i class="bi bi-bell"></i>
+                  <span v-if="unreadCount > 0" class="badge-count">{{ unreadCount }}</span>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end notif-dropdown-lux shadow-lg animate-on-show" aria-labelledby="notifDropdown">
+                  <div class="dropdown-header-lux d-flex justify-content-between align-items-center p-3 border-bottom">
+                    <span class="fw-800 ls-wide small">THÔNG BÁO</span>
+                    <button class="btn btn-link btn-sm text-decoration-none smaller" @click="markAllAsRead">Đánh dấu tất cả đã đọc</button>
+                  </div>
+                  <div class="notif-list-lux">
+                    <div 
+                      v-for="n in notifications" 
+                      :key="n.id" 
+                      class="notif-item-lux p-3 border-bottom d-flex gap-3 clickable"
+                      :class="{ unread: !n.read }"
+                      @click="handleNotifClick(n)"
+                    >
+                      <div class="notif-icon-wrap">
+                        <i :class="getNotifIcon(n.type)"></i>
+                      </div>
+                      <div class="notif-content-lux">
+                        <div class="fw-800 smaller ls-tight mb-1">{{ n.title }}</div>
+                        <p class="text-muted x-small mb-1">{{ n.message }}</p>
+                        <span class="x-small opacity-50">{{ timeAgo(n.createdAt) }}</span>
+                      </div>
+                    </div>
+                    <div v-if="notifications.length === 0" class="p-5 text-center opacity-50">
+                      <i class="bi bi-bell-slash d-block fs-3 mb-2"></i>
+                      <span class="smaller fw-bold">Không có thông báo mới</span>
+                    </div>
+                  </div>
+                  <div class="dropdown-footer-lux p-2 text-center border-top">
+                    <router-link to="/profile" class="smaller w-100 text-decoration-none text-main fw-bold">Xem tất cả thông báo</router-link>
+                  </div>
+                </div>
+              </div>
+
               <!-- Wishlist -->
               <router-link to="/wishlist" class="icon-btn-lux position-relative">
                 <i class="bi bi-heart"></i>
@@ -101,13 +140,85 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import useStore from '../store/index';
+import api from '../../services/axios';
 import Swal from 'sweetalert2';
 
 const router = useRouter();
 const { cartCount, wishlistCount, user, logout } = useStore();
+
+const notifications = ref([]);
+const unreadCount = ref(0);
+let pollInterval = null;
+
+const fetchNotifications = async () => {
+  if (!user.value) return;
+  try {
+    const res = await api.get('/notifications');
+    notifications.value = res.data;
+    const countRes = await api.get('/notifications/unread-count');
+    unreadCount.value = countRes.data;
+  } catch (error) {
+    console.error('Error fetching notifications');
+  }
+};
+
+const handleNotifClick = async (notif) => {
+  try {
+    await api.patch(`/notifications/${notif.id}/read`);
+    fetchNotifications();
+    if (notif.targetUrl) {
+      router.push(notif.targetUrl);
+    }
+  } catch (error) {
+    console.error('Error marking as read');
+  }
+};
+
+const markAllAsRead = async (e) => {
+  e.stopPropagation();
+  try {
+    await api.patch('/notifications/read-all');
+    fetchNotifications();
+  } catch (error) {
+    console.error('Error marking all as read');
+  }
+};
+
+const getNotifIcon = (type) => {
+  if (type === 'ORDER_NEW') return 'bi bi-bag-plus text-success';
+  if (type === 'ORDER_STATUS') return 'bi bi-arrow-repeat text-primary';
+  if (type === 'CART_ABANDONED') return 'bi bi-cart-check text-warning';
+  return 'bi bi-bell text-info';
+};
+
+const timeAgo = (date) => {
+  const seconds = Math.floor((new Date() - new Date(date)) / 1000);
+  let interval = seconds / 31536000;
+  if (interval > 1) return Math.floor(interval) + " năm trước";
+  interval = seconds / 2592000;
+  if (interval > 1) return Math.floor(interval) + " tháng trước";
+  interval = seconds / 86400;
+  if (interval > 1) return Math.floor(interval) + " ngày trước";
+  interval = seconds / 3600;
+  if (interval > 1) return Math.floor(interval) + " giờ trước";
+  interval = seconds / 60;
+  if (interval > 1) return Math.floor(interval) + " phút trước";
+  return Math.floor(seconds) + " giây trước";
+};
+
+onMounted(() => {
+  if (user.value) {
+    fetchNotifications();
+    pollInterval = setInterval(fetchNotifications, 60000);
+  }
+});
+
+onUnmounted(() => {
+  if (pollInterval) clearInterval(pollInterval);
+});
 
 const searchQuery = ref('');
 
@@ -387,6 +498,52 @@ const handleLogout = async () => {
 @keyframes slideInUp {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* Notifications */
+.notif-dropdown-lux {
+  width: 350px;
+  background: white;
+  border-radius: 16px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.notif-list-lux {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.notif-item-lux {
+  transition: all 0.2s;
+}
+
+.notif-item-lux.unread {
+  background: rgba(40, 167, 69, 0.03);
+}
+
+.notif-item-lux:hover {
+  background: #f8f9fa;
+}
+
+.notif-icon-wrap {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #f1f3f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+.icon-btn-lux.dropdown-toggle::after {
+  display: none;
 }
 
 @media (max-width: 991px) {

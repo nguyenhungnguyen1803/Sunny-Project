@@ -38,6 +38,12 @@ const routes = [
         meta: { customerOnly: true },
     },
     {
+        path: '/checkout',
+        name: 'Checkout',
+        component: () => import('../pages/CheckoutPage.vue'),
+        meta: { requiresAuth: true, customerOnly: true },
+    },
+    {
         path: '/login',
         name: 'Login',
         component: () => import('../pages/LoginPage.vue'),
@@ -70,12 +76,22 @@ const routes = [
             {
                 path: 'orders',
                 name: 'AdminOrders',
-                component: () => import('../pages/admin/DashboardPage.vue'), // Placeholder
+                component: () => import('../pages/admin/AdminOrderPage.vue'),
             },
             {
                 path: 'users',
                 name: 'AdminUsers',
                 component: () => import('../pages/admin/AdminUserPage.vue'),
+            },
+            {
+                path: 'vouchers',
+                name: 'AdminVouchers',
+                component: () => import('../pages/admin/VoucherPage.vue'),
+            },
+            {
+                path: 'vouchers/create',
+                name: 'AdminVoucherCreate',
+                component: () => import('../pages/admin/VoucherPage.vue'),
             }
         ]
     },

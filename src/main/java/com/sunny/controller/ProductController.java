@@ -46,6 +46,11 @@ public class ProductController {
         return ResponseEntity.ok(productService.getFilteredProducts(categoryIdList, minPrice, maxPrice, sortBy, searchKeyword));
     }
 
+    @GetMapping("/get-by-id/{id}")
+    public ResponseEntity<ProductDetailDTO> getProductDetailById(@PathVariable Long id) {
+        return ResponseEntity.ok(productService.getProductById(id));
+    }
+
     @GetMapping("/{slug}")
     public ResponseEntity<ProductDetailDTO> getProductDetail(@PathVariable String slug) {
         return ResponseEntity.ok(productService.getProductBySlug(slug));

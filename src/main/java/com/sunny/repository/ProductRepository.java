@@ -42,4 +42,6 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @EntityGraph(attributePaths = {"images", "category"})
     @Override
     Optional<Product> findById(Long id);
+
+    boolean existsByCategoryId(Long categoryId);
 }

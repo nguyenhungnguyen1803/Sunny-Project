@@ -40,7 +40,18 @@ export const getProductBySlug = async (slug) => {
     }
 };
 
+export const getProductById = async (id) => {
+    try {
+        const response = await api.get(`/products/get-by-id/${id}`);
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching product detail by ID:', error);
+        throw error;
+    }
+};
+
 export default {
     getAllProducts,
     getProductBySlug,
+    getProductById
 };

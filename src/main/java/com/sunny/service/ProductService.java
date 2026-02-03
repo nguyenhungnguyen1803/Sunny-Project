@@ -10,4 +10,5 @@ public interface ProductService {
     List<ProductCardDTO> getAllActiveProducts();
     List<ProductCardDTO> getFilteredProducts(List<Long> categoryIds, BigDecimal minPrice, BigDecimal maxPrice, String sortBy, String searchKeyword);
     ProductDetailDTO getProductBySlug(String slug);
+    ProductDetailDTO getProductById(Long id);
 }
