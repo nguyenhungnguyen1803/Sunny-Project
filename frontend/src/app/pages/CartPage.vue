@@ -137,14 +137,14 @@
                   <span class="text-secondary small">Tạm tính ({{ selectedItems.length }} sản phẩm)</span>
                   <span class="fw-bold text-dark">{{ formatPrice(selectedTotal) }}</span>
                 </div>
-                <div class="d-flex justify-content-between">
-                  <span class="text-secondary small">Phí vận chuyển</span>
-                  <span class="text-success fw-medium small">Miễn phí</span>
+                <div v-if="discountAmount > 0" class="d-flex justify-content-between">
+                  <span class="text-secondary small">Giảm giá</span>
+                  <span class="fw-bold text-success">-{{ formatPrice(discountAmount) }}</span>
                 </div>
               </div>
               <div class="total-row d-flex justify-content-between align-items-center border-top pt-4 mb-4">
                 <span class="h6 fw-800 mb-0">TỔNG CỘNG</span>
-                <span class="h4 fw-800 text-gold mb-0">{{ formatPrice(selectedTotal) }}</span>
+                <span class="h4 fw-800 text-gold mb-0">{{ formatPrice(finalTotal) }}</span>
               </div>
               <button 
                 @click="handleCheckout" 
@@ -158,15 +158,38 @@
               </div>
             </div>
 
-            <!-- Promotion -->
             <div class="glass-card rounded-4 p-4 shadow-sm">
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <i class="bi bi-ticket-perforated text-gold"></i>
-                    <span class="fw-bold small ls-wide">MÃ GIẢM GIÁ</span>
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-ticket-perforated text-gold"></i>
+                        <span class="fw-bold small ls-wide">MÃ GIẢM GIÁ</span>
+                    </div>
+                    <button v-if="appliedVoucher" @click="removeVoucher" class="btn btn-sm text-danger p-0 border-0 small fw-bold">Xóa</button>
                 </div>
-                <div class="input-group">
-                    <input type="text" class="form-control glass-input rounded-start" placeholder="Nhập mã ưu đãi...">
-                    <button class="btn btn-luxury-gold rounded-end py-1 px-3 fw-bold small">ÁP DỤNG</button>
+                
+                <div v-if="!appliedVoucher" class="input-group">
+                    <input 
+                      v-model="voucherCode" 
+                      type="text" 
+                      class="form-control glass-input rounded-start" 
+                      placeholder="Nhập mã ưu đãi..."
+                      @keyup.enter="applyVoucher"
+                    >
+                    <button 
+                      @click="applyVoucher" 
+                      class="btn btn-luxury-gold rounded-end py-1 px-3 fw-bold small"
+                      :disabled="isApplyingVoucher"
+                    >
+                      <span v-if="isApplyingVoucher" class="spinner-border spinner-border-sm"></span>
+                      <span v-else>ÁP DỤNG</span>
+                    </button>
+                </div>
+                
+                <div v-else class="applied-voucher-info p-3 rounded-3 bg-success-soft border border-success-subtle">
+                    <div class="d-flex align-items-center gap-2 text-success">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span class="fw-bold small">Đã áp dụng: {{ appliedVoucher }}</span>
+                    </div>
                 </div>
             </div>
           </div>
@@ -181,7 +204,10 @@
                 <div class="container d-flex justify-content-between align-items-center">
                     <div class="summary-info">
                         <div class="text-muted smaller">Đã chọn {{ selectedIds.length }} sản phẩm</div>
-                        <div class="h5 fw-800 mb-0 text-gold">{{ formatPrice(selectedTotal) }}</div>
+                        <div class="d-flex align-items-center gap-2">
+                           <div class="h5 fw-800 mb-0 text-gold">{{ formatPrice(finalTotal) }}</div>
+                           <div v-if="discountAmount > 0" class="smaller text-success fw-bold">(-{{ formatPrice(discountAmount) }})</div>
+                        </div>
                     </div>
                     <button @click="handleCheckout" class="btn-luxury-gold px-4 py-2 rounded-pill fw-bold small">MUA NGAY</button>
                 </div>
@@ -288,11 +314,18 @@ import useStore from '../store/index';
 const router = useRouter();
 const toast = useToast();
 const { cart, removeFromCart, updateQuantity, updateVariant, clearCart, loadCart } = useStore();
+import voucherService from '../../services/voucherService';
 import { getProductBySlug, getProductById } from '../../services/productService';
 
 const loading = ref(false);
 const selectedIds = ref([]);
 const unselectedIds = ref(JSON.parse(localStorage.getItem('unselected_cart_ids') || '[]'));
+
+// Voucher State
+const voucherCode = ref('');
+const appliedVoucher = ref(null);
+const discountAmount = ref(0);
+const isApplyingVoucher = ref(false);
 
 // Watch cart to auto-select new items and maintain persistence
 watch(cart, (newCart) => {
@@ -319,6 +352,11 @@ const selectedTotal = computed(() => {
         const price = item.salePrice || item.price;
         return total + (price * item.quantity);
     }, 0);
+});
+
+const finalTotal = computed(() => {
+    const total = selectedTotal.value - discountAmount.value;
+    return Math.max(0, total);
 });
 
 const isAllSelected = computed(() => {
@@ -522,10 +560,64 @@ const handleCheckout = () => {
         path: '/checkout',
         query: {
             from: 'cart',
-            ids: selectedIds.value.join(',')
+            ids: selectedIds.value.join(','),
+            voucherCode: appliedVoucher.value || undefined
         }
     });
 };
+
+const applyVoucher = async () => {
+    if (!voucherCode.value.trim()) {
+        toast.warning('Vui lòng nhập mã giảm giá!');
+        return;
+    }
+
+    if (selectedTotal.value <= 0) {
+        toast.warning('Vui lòng chọn sản phẩm trước khi áp dụng mã!');
+        return;
+    }
+
+    isApplyingVoucher.value = true;
+    try {
+        const response = await voucherService.applyVoucher(voucherCode.value, selectedTotal.value);
+        if (response.success) {
+            appliedVoucher.value = response.code;
+            discountAmount.value = response.discountAmount;
+            toast.success(`Đã áp dụng mã giảm giá! Giảm ${formatPrice(discountAmount.value)}`);
+        }
+    } catch (error) {
+        toast.error(error.response?.data?.message || 'Mã giảm giá không hợp lệ!');
+        removeVoucher();
+    } finally {
+        isApplyingVoucher.value = false;
+    }
+};
+
+const removeVoucher = () => {
+    appliedVoucher.value = null;
+    discountAmount.value = 0;
+    voucherCode.value = '';
+};
+
+// Re-validate voucher if subtotal changes
+watch(selectedTotal, (newTotal) => {
+    if (appliedVoucher.value && newTotal > 0) {
+        // Debounce or just re-apply if it falls below some threshold if needed
+        // For simplicity, we can just re-apply to get the latest discount amount
+        voucherService.applyVoucher(appliedVoucher.value, newTotal)
+            .then(response => {
+                if (response.success) {
+                    discountAmount.value = response.discountAmount;
+                }
+            })
+            .catch(() => {
+                toast.warning('Mã giảm giá không còn hiệu lực cho đơn hàng này');
+                removeVoucher();
+            });
+    } else if (newTotal === 0) {
+        removeVoucher();
+    }
+});
 
 onMounted(async () => {
     loading.value = true;
@@ -780,6 +872,20 @@ onMounted(async () => {
 .glass-effect {
   background: rgba(255, 255, 255, 0.8);
   backdrop-filter: blur(10px);
+}
+
+.bg-success-soft {
+  background-color: rgba(40, 167, 69, 0.05);
+}
+
+.applied-voucher-info {
+  transition: all 0.3s ease;
+  animation: fadeIn 0.4s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 /* Floating Mobile Summary */

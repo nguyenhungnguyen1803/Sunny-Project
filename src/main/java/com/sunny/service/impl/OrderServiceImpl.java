@@ -34,6 +34,8 @@ public class OrderServiceImpl implements OrderService {
     private final ProductRepository productRepository;
     private final ProductVariantRepository productVariantRepository;
     private final PaymentRepository paymentRepository;
+    private final VoucherRepository voucherRepository;
+    private final com.sunny.service.VoucherService voucherService;
 
     @Override
     @Transactional
@@ -41,7 +43,8 @@ public class OrderServiceImpl implements OrderService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng!"));
 
-        // 1) Xây dòng đơn hàng (productName, sku, size, color, quantity, price, totalPrice)
+        // 1) Xây dòng đơn hàng (productName, sku, size, color, quantity, price,
+        // totalPrice)
         List<OrderLine> lines = new ArrayList<>();
         List<Long> cartItemIdsToRemove = new ArrayList<>();
 
@@ -56,10 +59,12 @@ public class OrderServiceImpl implements OrderService {
                 BigDecimal unitPrice = getUnitPrice(ci.getProduct(), ci.getProductVariant());
                 int qty = ci.getQuantity();
                 String name = ci.getProduct().getName();
-                String sku = ci.getProductVariant() != null ? ci.getProductVariant().getSku() : ci.getProduct().getSku();
+                String sku = ci.getProductVariant() != null ? ci.getProductVariant().getSku()
+                        : ci.getProduct().getSku();
                 String size = ci.getProductVariant() != null ? ci.getProductVariant().getSize() : null;
                 String color = ci.getProductVariant() != null ? ci.getProductVariant().getColor() : null;
-                lines.add(new OrderLine(ci.getProduct(), ci.getProductVariant(), name, sku, size, color, qty, unitPrice));
+                lines.add(
+                        new OrderLine(ci.getProduct(), ci.getProductVariant(), name, sku, size, color, qty, unitPrice));
                 cartItemIdsToRemove.add(ci.getId());
             }
         } else if (request.getBuyNowItems() != null && !request.getBuyNowItems().isEmpty()) {
@@ -124,7 +129,15 @@ public class OrderServiceImpl implements OrderService {
         BigDecimal shippingFee = subtotal.compareTo(FREE_SHIPPING_THRESHOLD) >= 0
                 ? BigDecimal.ZERO
                 : SHIPPING_FEE;
-        BigDecimal discountAmount = BigDecimal.ZERO; // TODO: voucher
+
+        BigDecimal discountAmount = BigDecimal.ZERO;
+        Voucher appliedVoucher = null;
+        if (request.getVoucherCode() != null && !request.getVoucherCode().isBlank()) {
+            appliedVoucher = voucherRepository.findByCode(request.getVoucherCode())
+                    .orElseThrow(() -> new RuntimeException("Mã voucher không hợp lệ!"));
+            discountAmount = voucherService.calculateDiscount(appliedVoucher.getCode(), subtotal);
+        }
+
         BigDecimal totalAmount = subtotal.add(shippingFee).subtract(discountAmount).setScale(2, RoundingMode.HALF_UP);
 
         // 4) Payment method
@@ -137,7 +150,8 @@ public class OrderServiceImpl implements OrderService {
         }
 
         // 5) Tạo Order
-        String orderNumber = "SUN-" + System.currentTimeMillis() + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+        String orderNumber = "SUN-" + System.currentTimeMillis() + "-"
+                + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
         Order order = new Order();
         order.setOrderNumber(orderNumber);
         order.setUser(user);
@@ -152,7 +166,13 @@ public class OrderServiceImpl implements OrderService {
         order.setShippingName(shippingName);
         order.setShippingPhone(shippingPhone);
         order.setNote(request.getNote());
+        order.setVoucher(appliedVoucher);
         order = orderRepository.save(order);
+
+        // Update voucher usage
+        if (appliedVoucher != null) {
+            voucherService.incrementUsageCount(appliedVoucher.getCode());
+        }
 
         // 6) Tạo OrderItem
         for (OrderLine line : lines) {
@@ -166,7 +186,8 @@ public class OrderServiceImpl implements OrderService {
             oi.setColor(line.color);
             oi.setQuantity(line.quantity);
             oi.setPrice(line.unitPrice);
-            oi.setTotalPrice(line.unitPrice.multiply(BigDecimal.valueOf(line.quantity)).setScale(2, RoundingMode.HALF_UP));
+            oi.setTotalPrice(
+                    line.unitPrice.multiply(BigDecimal.valueOf(line.quantity)).setScale(2, RoundingMode.HALF_UP));
             orderItemRepository.save(oi);
         }
 
@@ -230,7 +251,8 @@ public class OrderServiceImpl implements OrderService {
             return salePrice;
         }
 
-        // Otherwise return list price, falling back to product list price if variant list price is null
+        // Otherwise return list price, falling back to product list price if variant
+        // list price is null
         if (listPrice == null || listPrice.compareTo(BigDecimal.ZERO) <= 0) {
             listPrice = product.getPrice();
         }
@@ -240,12 +262,18 @@ public class OrderServiceImpl implements OrderService {
 
     private String formatAddress(Address a) {
         StringBuilder sb = new StringBuilder();
-        if (a.getAddressLine1() != null) sb.append(a.getAddressLine1());
-        if (a.getAddressLine2() != null && !a.getAddressLine2().isEmpty()) sb.append(", ").append(a.getAddressLine2());
-        if (a.getCity() != null) sb.append(", ").append(a.getCity());
-        if (a.getState() != null && !a.getState().isEmpty()) sb.append(", ").append(a.getState());
-        if (a.getCountry() != null) sb.append(", ").append(a.getCountry());
-        if (a.getPostalCode() != null && !a.getPostalCode().isEmpty()) sb.append(" - ").append(a.getPostalCode());
+        if (a.getAddressLine1() != null)
+            sb.append(a.getAddressLine1());
+        if (a.getAddressLine2() != null && !a.getAddressLine2().isEmpty())
+            sb.append(", ").append(a.getAddressLine2());
+        if (a.getCity() != null)
+            sb.append(", ").append(a.getCity());
+        if (a.getState() != null && !a.getState().isEmpty())
+            sb.append(", ").append(a.getState());
+        if (a.getCountry() != null)
+            sb.append(", ").append(a.getCountry());
+        if (a.getPostalCode() != null && !a.getPostalCode().isEmpty())
+            sb.append(" - ").append(a.getPostalCode());
         return sb.toString();
     }
 
@@ -296,7 +324,8 @@ public class OrderServiceImpl implements OrderService {
         final int quantity;
         final BigDecimal unitPrice;
 
-        OrderLine(Product product, ProductVariant variant, String productName, String sku, String size, String color, int quantity, BigDecimal unitPrice) {
+        OrderLine(Product product, ProductVariant variant, String productName, String sku, String size, String color,
+                int quantity, BigDecimal unitPrice) {
             this.product = product;
             this.variant = variant;
             this.productName = productName;

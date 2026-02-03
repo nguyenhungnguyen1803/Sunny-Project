@@ -177,9 +177,15 @@
               </button>
             </div>
             <div v-if="appliedVoucher" class="mt-3">
-              <div class="alert alert-success d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-check-circle me-2"></i>Đã áp dụng mã: {{ appliedVoucher }}</span>
-                <button @click="removeVoucher" class="btn btn-sm btn-link text-danger p-0">Xóa</button>
+              <div class="alert alert-success d-flex justify-content-between align-items-center mb-0">
+                <div class="d-flex align-items-center gap-2">
+                  <i class="bi bi-check-circle-fill"></i>
+                  <div>
+                    <span class="fw-bold">Mã đã áp dụng: {{ appliedVoucher }}</span>
+                    <div class="small">Đã giảm {{ formatPrice(discountAmount) }}</div>
+                  </div>
+                </div>
+                <button @click="removeVoucher" class="btn btn-sm btn-link text-danger p-0 text-decoration-none fw-bold">Xóa</button>
               </div>
             </div>
           </div>
@@ -440,6 +446,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useToast } from 'vue-toastification';
 import { addressService } from '../../services/addressService';
 import { orderService } from '../../services/orderService';
+import voucherService from '../../services/voucherService';
 import useStore from '../store/index';
 
 const route = useRoute();
@@ -700,16 +707,26 @@ const handleSubmit = async () => {
   }
 };
 
-const applyVoucher = () => {
+const applyVoucher = async () => {
   if (!voucherCode.value.trim()) {
     toast.warning('Vui lòng nhập mã giảm giá!');
     return;
   }
-  // TODO: Call API to validate voucher
-  // For now, stub
-  toast.info('Mã giảm giá sẽ được xử lý sau!');
-  appliedVoucher.value = voucherCode.value;
-  discountAmount.value = 0; // TODO: Calculate discount
+  
+  try {
+    const response = await voucherService.applyVoucher(voucherCode.value, subtotal.value);
+    if (response.success) {
+      appliedVoucher.value = response.code;
+      discountAmount.value = response.discountAmount;
+      toast.success(`Đã áp dụng mã giảm giá! Giảm ${formatPrice(discountAmount.value)}`);
+    } else {
+      toast.error(response.message || 'Mã giảm giá không hợp lệ!');
+    }
+  } catch (error) {
+    toast.error(error.response?.data?.message || 'Không thể áp dụng mã giảm giá!');
+    appliedVoucher.value = null;
+    discountAmount.value = 0;
+  }
 };
 
 const removeVoucher = () => {
@@ -824,9 +841,19 @@ const initializeCheckoutItems = () => {
 
 onMounted(async () => {
   loading.value = true;
-  await loadProvinces();
-  await loadAddresses();
+  await Promise.all([
+    loadProvinces(),
+    loadAddresses()
+  ]);
   initializeCheckoutItems();
+  
+  // Auto-apply voucher if passed from Cart
+  if (route.query.voucherCode) {
+    voucherCode.value = route.query.voucherCode;
+    // We need to wait for items to load before applying if validation depends on subtotal
+    await applyVoucher();
+  }
+  
   loading.value = false;
 });
 </script>
