@@ -32,7 +32,13 @@ public class AuthService {
             return AuthResponse.error("Username hoặc Email không tồn tại!");
         }
 
+
         User user = userOptional.get();
+
+        // Check if account is locked
+        if (Boolean.FALSE.equals(user.getIsActive())) {
+            return AuthResponse.error("Tài khoản đã bị khóa!");
+        }
 
         // Manual password verification for default accounts or BCrypt for others
         boolean passwordMatches;

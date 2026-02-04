@@ -44,6 +44,12 @@ const routes = [
         meta: { requiresAuth: true, customerOnly: true },
     },
     {
+        path: '/checkout/success',
+        name: 'OrderSuccess',
+        component: () => import('../pages/OrderSuccessPage.vue'),
+        meta: { requiresAuth: true, customerOnly: true },
+    },
+    {
         path: '/login',
         name: 'Login',
         component: () => import('../pages/LoginPage.vue'),

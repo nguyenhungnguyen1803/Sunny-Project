@@ -100,7 +100,8 @@ public class VoucherService {
                         order.getUser().getEmail(),
                         order.getCreatedAt(),
                         order.getTotalAmount(),
-                        order.getDiscountAmount()
+                        order.getDiscountAmount(),
+                        order.getStatus().name()
                 ))
                 .collect(Collectors.toList());
     }
@@ -115,7 +116,7 @@ public class VoucherService {
         return mapToDTO(voucher);
     }
 
-    public void validateVoucher(String code, BigDecimal orderAmount) {
+    public void validateVoucher(String code, BigDecimal orderAmount, Long userId) {
         Voucher voucher = voucherRepository.findByCode(code)
                 .orElseThrow(() -> new RuntimeException("Mã voucher không hợp lệ!"));
 
@@ -138,13 +139,20 @@ public class VoucherService {
         if (voucher.getMinOrderAmount() != null && orderAmount.compareTo(voucher.getMinOrderAmount()) < 0) {
             throw new RuntimeException("Đơn hàng chưa đạt giá trị tối thiểu để áp dụng voucher!");
         }
+
+        if (userId != null && voucher.getPerUserLimit() != null) {
+            long userUsage = orderRepository.countByUserIdAndVoucherId(userId, voucher.getId());
+            if (userUsage >= voucher.getPerUserLimit()) {
+                throw new RuntimeException("Bạn đã hết lượt sử dụng voucher này!");
+            }
+        }
     }
 
-    public BigDecimal calculateDiscount(String code, BigDecimal orderAmount) {
+    public BigDecimal calculateDiscount(String code, BigDecimal orderAmount, Long userId) {
         Voucher voucher = voucherRepository.findByCode(code)
                 .orElseThrow(() -> new RuntimeException("Mã voucher không hợp lệ!"));
 
-        validateVoucher(code, orderAmount);
+        validateVoucher(code, orderAmount, userId);
 
         BigDecimal discount = BigDecimal.ZERO;
         if (voucher.getDiscountType() == Voucher.DiscountType.PERCENTAGE) {
@@ -169,6 +177,15 @@ public class VoucherService {
         Voucher voucher = voucherRepository.findByCode(code).orElse(null);
         if (voucher != null) {
             voucher.setUsageCount(voucher.getUsageCount() + 1);
+            voucherRepository.save(voucher);
+        }
+    }
+
+    @Transactional
+    public void decrementUsageCount(String code) {
+        Voucher voucher = voucherRepository.findByCode(code).orElse(null);
+        if (voucher != null && voucher.getUsageCount() > 0) {
+            voucher.setUsageCount(voucher.getUsageCount() - 1);
             voucherRepository.save(voucher);
         }
     }

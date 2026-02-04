@@ -345,6 +345,12 @@
                      <span class="fw-700">{{ formatPrice(scope.row.orderTotal) }}</span>
                  </template>
              </el-table-column>
+             <el-table-column label="TRẠNG THÁI" width="120" align="center">
+                 <template #default="scope">
+                     <span v-if="scope.row.orderStatus === 'CANCELLED'" class="badge bg-danger text-white">ĐÃ HỦY</span>
+                     <span v-else class="badge bg-success text-white">HOÀN THÀNH</span>
+                 </template>
+             </el-table-column>
          </el-table>
       </div>
        <template #footer>

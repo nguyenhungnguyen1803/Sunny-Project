@@ -36,4 +36,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     @Query("SELECT o FROM Order o JOIN FETCH o.user WHERE o.voucher.id = :voucherId ORDER BY o.createdAt DESC")
     List<Order> findByVoucherId(@Param("voucherId") Long voucherId);
+
+    @Query("SELECT COUNT(o) FROM Order o WHERE o.user.id = :userId AND o.voucher.id = :voucherId AND o.status != 'CANCELLED'")
+    long countByUserIdAndVoucherId(@Param("userId") Long userId, @Param("voucherId") Long voucherId);
 }

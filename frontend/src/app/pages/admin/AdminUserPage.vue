@@ -189,6 +189,11 @@
                     <i class="bi bi-eye"></i>
                   </button>
                 </el-tooltip>
+                <el-tooltip v-if="scope.row.role !== 'ADMIN'" :content="scope.row.isActive ? 'Khóa tài khoản' : 'Mở khóa'" placement="top">
+                  <button class="lux-icon-btn warning" @click="handleToggleStatus(scope.row)">
+                    <i class="bi" :class="scope.row.isActive ? 'bi-lock' : 'bi-unlock'"></i>
+                  </button>
+                </el-tooltip>
                 <el-tooltip v-if="scope.row.role !== 'ADMIN'" content="Xoá tài khoản" placement="top">
                   <button class="lux-icon-btn danger" @click="handleDelete(scope.row)">
                     <i class="bi bi-trash3"></i>
@@ -476,6 +481,25 @@ const handleDelete = (u) => {
         fetchUsers();
       } catch (error) { ElMessage.error(error.response?.data?.message || 'Thao tác thất bại'); }
     }).catch(() => {});
+};
+
+const handleToggleStatus = async (user) => {
+  try {
+    const action = user.isActive ? 'khóa' : 'mở khóa';
+    await ElMessageBox.confirm(`Bạn có chắc chắn muốn ${action} tài khoản ${user.email}?`, 'Xác nhận', {
+      type: 'warning',
+      confirmButtonText: 'Đồng ý',
+      cancelButtonText: 'Hủy'
+    });
+    
+    await api.patch(`/admin/users/${user.id}/toggle-status`);
+    ElMessage.success(`Đã ${action} tài khoản thành công`);
+    fetchUsers();
+  } catch (error) {
+    if (error !== 'cancel') {
+        ElMessage.error(error.response?.data?.message || 'Có lỗi xảy ra');
+    }
+  }
 };
 
 onMounted(fetchUsers);

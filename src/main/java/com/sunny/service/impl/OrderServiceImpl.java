@@ -135,7 +135,7 @@ public class OrderServiceImpl implements OrderService {
         if (request.getVoucherCode() != null && !request.getVoucherCode().isBlank()) {
             appliedVoucher = voucherRepository.findByCode(request.getVoucherCode())
                     .orElseThrow(() -> new RuntimeException("Mã voucher không hợp lệ!"));
-            discountAmount = voucherService.calculateDiscount(appliedVoucher.getCode(), subtotal);
+            discountAmount = voucherService.calculateDiscount(appliedVoucher.getCode(), subtotal, userId);
         }
 
         BigDecimal totalAmount = subtotal.add(shippingFee).subtract(discountAmount).setScale(2, RoundingMode.HALF_UP);
@@ -228,6 +228,11 @@ public class OrderServiceImpl implements OrderService {
         order.setStatus(Order.Status.CANCELLED);
         order.setCancelReason(request.getCancelReason());
         order = orderRepository.save(order);
+
+        // Restore voucher usage
+        if (order.getVoucher() != null) {
+            voucherService.decrementUsageCount(order.getVoucher().getCode());
+        }
 
         return toOrderDetailDTO(order);
     }

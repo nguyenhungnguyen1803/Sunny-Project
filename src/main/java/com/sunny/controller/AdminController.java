@@ -175,6 +175,25 @@ public class AdminController {
         return ResponseEntity.ok(response);
     }
 
+    @PatchMapping("/users/{id}/toggle-status")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> toggleUserStatus(@PathVariable Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Người dùng không tồn tại"));
+
+        // Prevent locking admin accounts
+        if (user.getRole() == User.Role.ADMIN) {
+            Map<String, String> error = new HashMap<>();
+            error.put("message", "Không thể khóa tài khoản Admin");
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+        }
+
+        user.setIsActive(!Boolean.TRUE.equals(user.getIsActive()));
+        userRepository.save(user);
+
+        return ResponseEntity.ok(mapToUserDTO(user));
+    }
+
     // ========== PRODUCT MANAGEMENT ==========
 
     @GetMapping("/products")

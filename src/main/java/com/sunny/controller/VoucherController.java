@@ -21,8 +21,20 @@ public class VoucherController {
         String code = (String) request.get("code");
         BigDecimal amount = new BigDecimal(request.get("amount").toString());
 
+        Long userId = null;
         try {
-            BigDecimal discount = voucherService.calculateDiscount(code, amount);
+            org.springframework.security.core.Authentication authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            if (authentication != null && authentication.isAuthenticated() && !authentication.getPrincipal().equals("anonymousUser")) {
+                if (authentication.getPrincipal() instanceof com.sunny.security.CustomUserDetails) {
+                    userId = ((com.sunny.security.CustomUserDetails) authentication.getPrincipal()).getId();
+                }
+            }
+        } catch (Exception e) {
+            // Ignore error if user is not authenticated or context is invalid
+        }
+
+        try {
+            BigDecimal discount = voucherService.calculateDiscount(code, amount, userId);
             Map<String, Object> response = new HashMap<>();
             response.put("success", true);
             response.put("discountAmount", discount);

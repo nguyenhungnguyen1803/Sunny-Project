@@ -10,5 +10,6 @@ public record VoucherUsageDTO(
         String customerEmail,
         LocalDateTime usageDate,
         BigDecimal orderTotal,
-        BigDecimal discountAmount
+        BigDecimal discountAmount,
+        String orderStatus
 ) {}

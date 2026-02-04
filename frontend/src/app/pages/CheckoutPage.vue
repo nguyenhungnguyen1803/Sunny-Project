@@ -774,7 +774,7 @@ const handlePlaceOrder = async () => {
       if (paymentMethod.value === 'COD') {
         toast.success('Đặt hàng thành công!');
         await loadCart(); // Refresh cart
-        router.push('/account/orders');
+        router.push('/checkout/success');
         return;
       }
 
@@ -798,7 +798,7 @@ const handlePlaceOrder = async () => {
 const finishBankingOrder = async () => {
     toast.success('Đã xác nhận! Vui lòng chờ chúng tôi kiểm tra.');
     await loadCart();
-    router.push('/account/orders');
+    router.push('/checkout/success');
 };
 
 const confirmOrder = async () => {
