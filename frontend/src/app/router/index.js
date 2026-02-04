@@ -55,6 +55,11 @@ const routes = [
         component: () => import('../pages/LoginPage.vue'),
     },
     {
+        path: '/forgot-password',
+        name: 'ForgotPassword',
+        component: () => import('../pages/ForgotPasswordPage.vue'),
+    },
+    {
         path: '/oauth/callback',
         name: 'OAuthCallback',
         component: () => import('../pages/OAuthCallback.vue'),
