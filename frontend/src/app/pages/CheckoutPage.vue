@@ -428,7 +428,7 @@
 
             <div class="d-flex gap-2 mt-4">
               <button type="button" class="btn btn-outline-secondary flex-grow-1" @click="closeModal">Hủy</button>
-              <button type="submit" class="btn btn-luxury-gold flex-grow-1" :disabled="isSubmitting">
+              <button type="submit" class="btn btn-luxury-black flex-grow-1" :disabled="isSubmitting">
                 <span v-if="isSubmitting" class="spinner-border spinner-border-sm me-2"></span>
                 {{ isSubmitting ? 'Đang lưu...' : 'Thêm địa chỉ' }}
               </button>
@@ -944,6 +944,28 @@ onMounted(async () => {
 }
 
 .btn-luxury-gold:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+}
+
+.btn-luxury-black {
+  background: #111;
+  color: white !important;
+  border: none;
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 0.15em;
+  border-radius: 100px;
+  transition: var(--transition);
+}
+
+.btn-luxury-black:hover:not(:disabled) {
+  background: #333;
+  transform: translateY(-3px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+}
+
+.btn-luxury-black:disabled {
   background: #ccc;
   cursor: not-allowed;
 }

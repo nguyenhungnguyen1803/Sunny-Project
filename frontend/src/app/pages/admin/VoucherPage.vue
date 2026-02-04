@@ -163,6 +163,11 @@
                     <i class="bi bi-pencil-square"></i>
                   </button>
                 </el-tooltip>
+                <el-tooltip content="Danh sách sử dụng" placement="top" effect="dark">
+                  <button class="lux-icon-btn info" @click="openUsageDialog(scope.row)">
+                    <i class="bi bi-people"></i>
+                  </button>
+                </el-tooltip>
                 <el-tooltip content="Xóa" placement="top" effect="dark">
                   <button class="lux-icon-btn danger" @click="handleDelete(scope.row)">
                     <i class="bi bi-trash3"></i>
@@ -304,6 +309,50 @@
         </div>
       </template>
     </el-dialog>
+
+
+    <!-- Usage List Dialog -->
+    <el-dialog
+      v-model="usageDialogVisible"
+      title="DANH SÁCH SỬ DỤNG VOUCHER"
+      width="800px"
+      class="lux-premium-dialog"
+      destroy-on-close
+    >
+      <div v-loading="usageLoading" class="p-2">
+         <el-table :data="usageList" style="width: 100%" class="lux-premium-table" empty-text="Chưa có ai sử dụng voucher này">
+            <el-table-column prop="orderNumber" label="MÃ ĐƠN HÀNG" width="150" fw-bold />
+            <el-table-column prop="customerName" label="KHÁCH HÀNG" min-width="180">
+                <template #default="scope">
+                    <div>
+                        <div class="fw-700">{{ scope.row.customerName }}</div>
+                        <div class="text-muted x-small">{{ scope.row.customerEmail }}</div>
+                    </div>
+                </template>
+            </el-table-column>
+            <el-table-column label="THỜI GIAN" width="180">
+                <template #default="scope">
+                    {{ formatDate(scope.row.usageDate) }}
+                </template>
+            </el-table-column>
+             <el-table-column label="GIẢM GIÁ" width="150" align="right">
+                 <template #default="scope">
+                     <span class="text-accent fw-700">-{{ formatPrice(scope.row.discountAmount) }}</span>
+                 </template>
+             </el-table-column>
+             <el-table-column label="TỔNG ĐƠN" width="150" align="right">
+                 <template #default="scope">
+                     <span class="fw-700">{{ formatPrice(scope.row.orderTotal) }}</span>
+                 </template>
+             </el-table-column>
+         </el-table>
+      </div>
+       <template #footer>
+        <div class="dialog-lux-footer d-flex justify-content-end p-4 border-top">
+          <button class="lux-secondary-btn" @click="usageDialogVisible = false">ĐÓNG</button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -320,6 +369,9 @@ const dialogVisible = ref(false);
 const isEditMode = ref(false);
 const submitting = ref(false);
 const voucherFormRef = ref(null);
+const usageDialogVisible = ref(false);
+const usageLoading = ref(false);
+const usageList = ref([]);
 
 const voucherForm = ref({
   code: '',
@@ -439,6 +491,20 @@ const handleSubmit = async () => {
   });
 };
 
+
+
+const openUsageDialog = async (voucher) => {
+    usageDialogVisible.value = true;
+    usageLoading.value = true;
+    try {
+        usageList.value = await voucherService.getVoucherUsage(voucher.id);
+    } catch (error) {
+        ElMessage.error('Không thể tải danh sách sử dụng');
+    } finally {
+        usageLoading.value = false;
+    }
+};
+
 const handleToggleStatus = async (voucher) => {
   try {
     await voucherService.toggleVoucherStatus(voucher.id);
@@ -461,7 +527,8 @@ const handleDelete = (voucher) => {
       ElMessage.success('Đã xóa voucher');
       fetchVouchers();
     } catch (error) {
-      ElMessage.error('Không thể xóa voucher');
+      const errorMsg = error.response?.data?.message || 'Không thể xóa voucher';
+      ElMessage.error(errorMsg);
     }
   }).catch(() => {});
 };
@@ -651,6 +718,7 @@ onMounted(fetchVouchers);
 }
 
 .lux-icon-btn.primary { background: #f0f4ff; color: #0052cc; }
+.lux-icon-btn.info { background: #e6fffa; color: #00875a; }
 .lux-icon-btn.danger { background: #fff0f0; color: #de350b; }
 .lux-icon-btn:hover { transform: translateY(-2px); filter: brightness(0.9); }
 

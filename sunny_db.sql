@@ -149,14 +149,14 @@ CREATE TABLE vouchers (
     discount_value DECIMAL(10,2) NOT NULL,
     min_order_amount DECIMAL(10,2) DEFAULT 0,
     max_discount_amount DECIMAL(10,2),
-    start_date TIMESTAMP NOT NULL,
-    end_date TIMESTAMP NOT NULL,
+    start_date DATETIME NOT NULL,
+    end_date DATETIME NOT NULL,
     usage_limit INT DEFAULT NULL,
     usage_count INT DEFAULT 0,
     per_user_limit INT DEFAULT 1,
     is_active BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
 -- =========================================

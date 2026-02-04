@@ -1,7 +1,10 @@
 package com.sunny.service;
 
 import com.sunny.dto.VoucherDTO;
+import com.sunny.dto.VoucherUsageDTO;
+import com.sunny.entity.Order;
 import com.sunny.entity.Voucher;
+import com.sunny.repository.OrderRepository;
 import com.sunny.repository.VoucherRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,6 +20,7 @@ import java.util.stream.Collectors;
 public class VoucherService {
 
     private final VoucherRepository voucherRepository;
+    private final OrderRepository orderRepository;
 
     public List<VoucherDTO> getAllVouchers() {
         return voucherRepository.findAll().stream()
@@ -72,7 +76,33 @@ public class VoucherService {
         if (!voucherRepository.existsById(id)) {
             throw new RuntimeException("Voucher không tồn tại với ID: " + id);
         }
+
+        // Check if voucher has been used in any order
+        if (orderRepository.existsByVoucherId(id)) {
+            throw new RuntimeException("Không thể xóa voucher đã có người sử dụng!");
+        }
+
         voucherRepository.deleteById(id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<VoucherUsageDTO> getVoucherUsage(Long id) {
+        if (!voucherRepository.existsById(id)) {
+            throw new RuntimeException("Voucher không tồn tại với ID: " + id);
+        }
+
+        List<Order> orders = orderRepository.findByVoucherId(id);
+        return orders.stream()
+                .map(order -> new VoucherUsageDTO(
+                        order.getId(),
+                        order.getOrderNumber(),
+                        order.getUser().getLastName() + " " + order.getUser().getFirstName(), // Assuming User entity has these fields
+                        order.getUser().getEmail(),
+                        order.getCreatedAt(),
+                        order.getTotalAmount(),
+                        order.getDiscountAmount()
+                ))
+                .collect(Collectors.toList());
     }
 
     @Transactional

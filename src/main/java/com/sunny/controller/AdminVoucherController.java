@@ -19,6 +19,11 @@ public class AdminVoucherController {
 
     private final VoucherService voucherService;
 
+    @GetMapping("/{id}/usage")
+    public ResponseEntity<List<com.sunny.dto.VoucherUsageDTO>> getVoucherUsage(@PathVariable Long id) {
+        return ResponseEntity.ok(voucherService.getVoucherUsage(id));
+    }
+
     @GetMapping
     public ResponseEntity<List<VoucherDTO>> getAllVouchers(@RequestParam(required = false) String search) {
         if (search != null) {

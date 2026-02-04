@@ -65,6 +65,16 @@ export const toggleVoucherStatus = async (id) => {
     }
 };
 
+export const getVoucherUsage = async (id) => {
+    try {
+        const response = await api.get(`/admin/vouchers/${id}/usage`);
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching voucher usage:', error);
+        throw error;
+    }
+};
+
 export const applyVoucher = async (code, amount) => {
     try {
         const response = await api.post('/vouchers/apply', { code, amount });
@@ -82,5 +92,6 @@ export default {
     updateVoucher,
     deleteVoucher,
     toggleVoucherStatus,
+    getVoucherUsage,
     applyVoucher
 };
