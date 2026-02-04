@@ -101,7 +101,7 @@
                         </button>
                       </div>
                       <div class="d-flex justify-content-end mt-2">
-                        <a href="#" class="forgot-link">Quên mật khẩu?</a>
+                        <router-link to="/forgot-password" class="forgot-link">Quên mật khẩu?</router-link>
                       </div>
                     </div>
 
