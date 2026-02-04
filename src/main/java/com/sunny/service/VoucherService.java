@@ -21,6 +21,7 @@ public class VoucherService {
 
     private final VoucherRepository voucherRepository;
     private final OrderRepository orderRepository;
+    private final com.sunny.repository.VoucherUsageRepository voucherUsageRepository;
 
     public List<VoucherDTO> getAllVouchers() {
         return voucherRepository.findAll().stream()
@@ -119,7 +120,11 @@ public class VoucherService {
     public void validateVoucher(String code, BigDecimal orderAmount, Long userId) {
         Voucher voucher = voucherRepository.findByCode(code)
                 .orElseThrow(() -> new RuntimeException("Mã voucher không hợp lệ!"));
+        
+        validateVoucherLogic(voucher, orderAmount, userId);
+    }
 
+    public void validateVoucherLogic(Voucher voucher, BigDecimal orderAmount, Long userId) {
         if (!Boolean.TRUE.equals(voucher.getIsActive())) {
             throw new RuntimeException("Voucher này đã bị vô hiệu hóa!");
         }
@@ -141,7 +146,7 @@ public class VoucherService {
         }
 
         if (userId != null && voucher.getPerUserLimit() != null) {
-            long userUsage = orderRepository.countByUserIdAndVoucherId(userId, voucher.getId());
+            long userUsage = voucherUsageRepository.countByUserIdAndVoucherId(userId, voucher.getId());
             if (userUsage >= voucher.getPerUserLimit()) {
                 throw new RuntimeException("Bạn đã hết lượt sử dụng voucher này!");
             }

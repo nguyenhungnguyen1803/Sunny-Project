@@ -7,6 +7,8 @@ import com.sunny.dto.OrderItemDTO;
 import com.sunny.entity.*;
 import com.sunny.repository.*;
 import com.sunny.service.OrderService;
+import com.sunny.entity.VoucherUsage;
+import com.sunny.repository.VoucherUsageRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +37,7 @@ public class OrderServiceImpl implements OrderService {
     private final ProductVariantRepository productVariantRepository;
     private final PaymentRepository paymentRepository;
     private final VoucherRepository voucherRepository;
+    private final com.sunny.repository.VoucherUsageRepository voucherUsageRepository;
     private final com.sunny.service.VoucherService voucherService;
 
     @Override
@@ -133,9 +136,26 @@ public class OrderServiceImpl implements OrderService {
         BigDecimal discountAmount = BigDecimal.ZERO;
         Voucher appliedVoucher = null;
         if (request.getVoucherCode() != null && !request.getVoucherCode().isBlank()) {
-            appliedVoucher = voucherRepository.findByCode(request.getVoucherCode())
+            // Lock the voucher row for update to prevent race conditions
+            appliedVoucher = voucherRepository.findByCodeWithLock(request.getVoucherCode())
                     .orElseThrow(() -> new RuntimeException("Mã voucher không hợp lệ!"));
-            discountAmount = voucherService.calculateDiscount(appliedVoucher.getCode(), subtotal, userId);
+
+            // Validate strict logic with the locked entity
+            voucherService.validateVoucherLogic(appliedVoucher, subtotal, userId);
+
+            // Calculate discount
+            if (appliedVoucher.getDiscountType() == Voucher.DiscountType.PERCENTAGE) {
+                discountAmount = subtotal.multiply(appliedVoucher.getDiscountValue().divide(new BigDecimal("100")));
+                if (appliedVoucher.getMaxDiscountAmount() != null && discountAmount.compareTo(appliedVoucher.getMaxDiscountAmount()) > 0) {
+                    discountAmount = appliedVoucher.getMaxDiscountAmount();
+                }
+            } else {
+                discountAmount = appliedVoucher.getDiscountValue();
+            }
+            if (discountAmount.compareTo(subtotal) > 0) {
+                discountAmount = subtotal;
+            }
+            discountAmount = discountAmount.setScale(2, RoundingMode.HALF_UP);
         }
 
         BigDecimal totalAmount = subtotal.add(shippingFee).subtract(discountAmount).setScale(2, RoundingMode.HALF_UP);
@@ -172,6 +192,13 @@ public class OrderServiceImpl implements OrderService {
         // Update voucher usage
         if (appliedVoucher != null) {
             voucherService.incrementUsageCount(appliedVoucher.getCode());
+            
+            // Record user usage
+            VoucherUsage usage = new VoucherUsage();
+            usage.setVoucher(appliedVoucher);
+            usage.setUser(user);
+            usage.setOrder(order);
+            voucherUsageRepository.save(usage);
         }
 
         // 6) Tạo OrderItem
@@ -232,6 +259,14 @@ public class OrderServiceImpl implements OrderService {
         // Restore voucher usage
         if (order.getVoucher() != null) {
             voucherService.decrementUsageCount(order.getVoucher().getCode());
+            
+            // Delete usage record
+            VoucherUsage usage = voucherUsageRepository.findByUserIdAndVoucherIdAndOrderId(
+                userId, order.getVoucher().getId(), order.getId()
+            );
+            if (usage != null) {
+                voucherUsageRepository.delete(usage);
+            }
         }
 
         return toOrderDetailDTO(order);
