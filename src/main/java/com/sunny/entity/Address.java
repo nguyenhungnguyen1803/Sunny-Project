@@ -25,6 +25,9 @@ public class Address {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    @Column(length = 50)
+    private String label;
+
     @Column(name = "recipient_name", nullable = false, length = 100)
     private String recipientName;
 

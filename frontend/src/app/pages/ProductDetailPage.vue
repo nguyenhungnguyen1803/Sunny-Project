@@ -1,0 +1,1317 @@
+<template>
+  <div class="product-detail-page bg-white min-vh-100 pb-5">
+    <!-- Premium Breadcrumb -->
+    <div class="breadcrumb-container">
+      <div class="container py-4">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb-minimal">
+            <li><router-link to="/">Trang chủ</router-link></li>
+            <li class="separator">/</li>
+            <li><router-link to="/products">Sản phẩm</router-link></li>
+            <li class="separator">/</li>
+            <li class="active">{{ product?.name || 'Chi tiết' }}</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Loading state with better aesthetic -->
+    <div v-if="loading" class="loading-overlay">
+      <div class="luxury-loader">
+        <div class="loader-dot"></div>
+        <div class="loader-dot"></div>
+        <div class="loader-dot"></div>
+      </div>
+      <p class="mt-4 text-secondary ls-widest">ĐANG TẢI TUYỆT TÁC...</p>
+    </div>
+
+    <!-- Error state with better aesthetic -->
+    <div v-else-if="error" class="container py-5 text-center">
+      <div class="error-card glass-effect p-5 rounded-4 shadow-sm border-0 mx-auto" style="max-width: 500px;">
+        <i class="bi bi-exclamation-circle text-danger display-1 mb-4"></i>
+        <h3 class="fw-bold mb-3">Rất tiếc!</h3>
+        <p class="text-secondary mb-4">{{ error }}</p>
+        <router-link to="/products" class="btn-premium px-4 py-3 text-white text-decoration-none rounded-pill">
+          Quay lại cửa hàng
+        </router-link>
+      </div>
+    </div>
+
+    <!-- Product Detail -->
+    <div v-else-if="product" class="container product-container">
+      <div class="row g-lg-5">
+        <!-- High-End Image Gallery -->
+        <div class="col-lg-7">
+          <div class="luxury-gallery">
+            <div class="sticky-gallery-top">
+              <!-- Main Focal Image -->
+              <div class="main-stage mb-4 rounded-4 overflow-hidden shadow-sm">
+                <div class="ratio ratio-1x1 stage-container">
+                  <img 
+                    :src="selectedImage || (product.images && product.images.length > 0 ? product.images[0].imageUrl : 'https://via.placeholder.com/600x600?text=No+Image')" 
+                    :alt="product.name"
+                    class="stage-image h-100 w-100 object-fit-cover"
+                  >
+                  <div class="image-overlay"></div>
+                </div>
+              </div>
+
+              <!-- Refined Thumbnails -->
+              <div v-if="product.images && product.images.length > 1" class="luxury-thumbnails d-flex gap-3 overflow-auto pb-2">
+                <div 
+                  v-for="(image, index) in product.images" 
+                  :key="index"
+                  @click="selectedImage = image.imageUrl"
+                  class="thumb-box"
+                  :class="{ 'active': selectedImage === image.imageUrl || (selectedImage === null && index === 0) }"
+                >
+                  <img :src="image.imageUrl" :alt="`${product.name} ${index}`" class="thumb-img">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sophisticated Product Details -->
+        <div class="col-lg-5">
+          <div class="product-metadata">
+            <!-- Brand & Badges -->
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="brand-tag text-uppercase fw-bold ls-widest">{{ product.brand || 'Sunny Collection' }}</span>
+            </div>
+
+            <!-- Product Title -->
+            <h1 class="entry-title mb-1">{{ product.name }}</h1>
+            
+            <!-- Ratings & SKU -->
+            <div class="d-flex align-items-center gap-3 mb-4">
+              <div class="rating-minimal">
+                <i class="bi bi-star-fill text-warning"></i>
+                <span class="ms-1 fw-bold">4.8</span>
+                <span class="ms-1 text-muted">(120 đánh giá)</span>
+              </div>
+              <div class="sku-tag text-muted small">
+                SKU: <span class="fw-medium text-dark">{{ product.sku }}</span>
+              </div>
+            </div>
+
+            <!-- Price & Offers -->
+            <div class="pricing-card rounded-4 p-4 mb-4">
+              <div v-if="displayPrice.salePrice" class="price-flow">
+                <div class="price-wrap d-flex align-items-end gap-3 flex-wrap">
+                  <span class="current-price">{{ formatPrice(displayPrice.salePrice) }}</span>
+                  <span class="old-price">{{ formatPrice(displayPrice.price) }}</span>
+                  <span class="save-badge">TIẾT KIỆM {{ calculateDiscount(displayPrice.price, displayPrice.salePrice) }}%</span>
+                </div>
+              </div>
+              <div v-else>
+                <span class="current-price">{{ formatPrice(displayPrice.price) }}</span>
+              </div>
+              
+              <!-- Flash Sale Indicator Placeholder if needed -->
+              <div v-if="displayPrice.salePrice" class="mt-3 flash-offer d-flex align-items-center gap-2">
+                <i class="bi bi-lightning-fill text-warning"></i>
+                <span class="fw-bold fs-7">ƯU ĐÃI THỜI GIAN CÓ HẠN</span>
+              </div>
+            </div>
+
+            <!-- Short Teaser -->
+            <p v-if="product.shortDescription" class="teaser-text mb-4">
+              {{ product.shortDescription }}
+            </p>
+
+            <!-- Premium Variant Pickers -->
+            <div class="selection-area mb-5">
+              <!-- Size Picker -->
+              <div v-if="availableSizes.length > 0" class="option-container mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <span class="option-title">CHỌN KÍCH THƯỚC</span>
+                  <button class="size-guide-link btn btn-link p-0 text-decoration-none">Hướng dẫn chọn size</button>
+                </div>
+                <div class="swatch-grid">
+                  <div
+                    v-for="size in availableSizes"
+                    :key="size"
+                    @click="selectSize(size)"
+                    class="swatch-item"
+                    :class="{ 'active': selectedSize === size }"
+                  >
+                    {{ size }}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Color Picker -->
+              <div v-if="availableColors.length > 0" class="option-container mb-4">
+                <span class="option-title d-block mb-3">CHỌN MÀU SẮC</span>
+                <div class="color-grid">
+                  <div
+                    v-for="color in availableColors"
+                    :key="color"
+                    @click="selectColor(color)"
+                    class="color-node"
+                    :class="{ 'active': selectedColor === color }"
+                    :style="{ backgroundColor: getColorValue(color) }"
+                    title="color"
+                  >
+                    <div class="ring"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quantity & Actions -->
+              <div class="purchase-stack mt-5">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                  <div class="premium-quantity">
+                    <button @click="decreaseQuantity" :disabled="quantity <= 1">
+                      <i class="bi bi-dash"></i>
+                    </button>
+                    <input type="number" v-model.number="quantity" @input="validateQuantity">
+                    <button @click="increaseQuantity" :disabled="quantity >= stockQuantity">
+                      <i class="bi bi-plus"></i>
+                    </button>
+                  </div>
+                  <div class="stock-status text-small">
+                    <span v-if="stockQuantity > 0" class="text-secondary">Chỉ còn <span class="fw-bold text-dark">{{ stockQuantity }}</span> sản phẩm</span>
+                  </div>
+                </div>
+
+                <div class="action-grid d-flex flex-column gap-3">
+                  <button 
+                    @click="handleAddToCart"
+                    class="btn-cart-main w-100"
+                  >
+                    <i class="bi bi-bag-plus me-2"></i>
+                    THÊM VÀO GIỎ HÀNG
+                  </button>
+                  <div class="d-flex gap-2">
+                    <button @click="handleBuyNow" class="btn-buy-now flex-grow-1">MUA NGAY</button>
+                    <button 
+                      @click="handleWishlistToggle"
+                      class="btn-heart-luxury"
+                      :class="{ 'is-active': isWishlisted }"
+                    >
+                      <i class="bi" :class="isWishlisted ? 'bi-heart-fill' : 'bi-heart'"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Trust Indicators -->
+            <div class="trust-indicators glass-effect rounded-4 p-4 mt-2">
+              <div class="row g-3">
+                <div class="col-6">
+                  <div class="trust-item d-flex align-items-center gap-3">
+                    <div class="trust-icon-box"><i class="bi bi-truck"></i></div>
+                    <div class="trust-text">
+                      <span class="d-block fw-bold">Giao hàng miễn phí</span>
+                      <span class="small text-muted">Đơn từ 500k</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="trust-item d-flex align-items-center gap-3">
+                    <div class="trust-icon-box"><i class="bi bi-patch-check"></i></div>
+                    <div class="trust-text">
+                      <span class="d-block fw-bold">Chính hãng 100%</span>
+                      <span class="small text-muted">Bảo hành trọn đời</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div> <!-- Close trust-indicators -->
+          </div> <!-- Close product-metadata -->
+        </div> <!-- Close col-lg-5 -->
+      </div> <!-- Close main product row -->
+
+      <!-- Detailed Info Section -->
+      <div class="row mt-5">
+        <div class="col-12">
+          <div class="tabs-lux-container rounded-4 shadow-sm bg-white p-2">
+            <div class="product-tabs mb-0">
+              <ul class="nav nav-tabs custom-tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                  <button 
+                    class="nav-link" 
+                    :class="{ 'active': activeTab === 'description' }"
+                    @click="activeTab = 'description'"
+                    type="button"
+                  >
+                    Description
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button 
+                    class="nav-link" 
+                    :class="{ 'active': activeTab === 'material' }"
+                    @click="activeTab = 'material'"
+                    type="button"
+                  >
+                    Material & Care
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button 
+                    class="nav-link" 
+                    :class="{ 'active': activeTab === 'sizeguide' }"
+                    @click="activeTab = 'sizeguide'"
+                    type="button"
+                  >
+                    Size Guide
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button 
+                    class="nav-link" 
+                    :class="{ 'active': activeTab === 'reviews' }"
+                    @click="activeTab = 'reviews'"
+                    type="button"
+                  >
+                    Reviews
+                  </button>
+                </li>
+              </ul>
+
+              <div class="tab-content pt-4">
+                <!-- Description Tab -->
+                <div v-show="activeTab === 'description'" class="tab-pane">
+                  <p class="text-muted mb-4" v-if="product.shortDescription">{{ product.shortDescription }}</p>
+                  <div v-if="product.description">
+                    <ul class="description-list">
+                      <li v-for="(line, index) in getDescriptionLines(product.description)" :key="index">{{ line }}</li>
+                    </ul>
+                  </div>
+                  <p class="text-muted" v-else-if="!product.shortDescription">Chưa có mô tả chi tiết cho sản phẩm này.</p>
+                </div>
+
+                <!-- Material & Care Tab -->
+                <div v-show="activeTab === 'material'" class="tab-pane">
+                  <div v-if="product.brand || product.weight">
+                    <table class="table table-borderless">
+                      <tbody>
+                        <tr v-if="product.brand">
+                          <td class="fw-semibold" style="width: 150px;">Thương hiệu</td>
+                          <td>{{ product.brand }}</td>
+                        </tr>
+                        <tr v-if="product.weight">
+                          <td class="fw-semibold">Trọng lượng</td>
+                          <td>{{ product.weight }} kg</td>
+                        </tr>
+                        <tr v-if="product.dimensions">
+                          <td class="fw-semibold">Kích thước</td>
+                          <td>{{ product.dimensions }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <p class="text-muted" v-else>Chưa có thông tin về chất liệu và cách bảo quản.</p>
+                </div>
+
+                <!-- Size Guide Tab -->
+                <div v-show="activeTab === 'sizeguide'" class="tab-pane">
+                  <p class="text-muted">Hướng dẫn chọn size sẽ được cập nhật sớm.</p>
+                </div>
+
+                <!-- Reviews Tab -->
+                <div v-show="activeTab === 'reviews'" class="tab-pane">
+                  <p class="text-muted">Chưa có đánh giá nào cho sản phẩm này.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted, computed, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useToast } from 'vue-toastification';
+import { getProductBySlug } from '../../services/productService';
+import useStore from '../store/index';
+
+const route = useRoute();
+const router = useRouter();
+const toast = useToast();
+const { wishlist, addToWishlist, removeFromWishlist, addToCart } = useStore();
+
+// State
+const product = ref(null);
+const loading = ref(true);
+const error = ref(null);
+const selectedImage = ref(null);
+const selectedSize = ref(null);
+const selectedColor = ref(null);
+const quantity = ref(1);
+const activeTab = ref('description');
+const rating = ref(4.5); // Mock rating, can be fetched from API later
+
+// Color mapping for color swatches (English and Vietnamese)
+const colorMap = {
+  // English
+  'Black': '#000000',
+  'White': '#FFFFFF',
+  'Blue': '#0066CC',
+  'Red': '#CC0000',
+  'Green': '#00CC00',
+  'Yellow': '#FFCC00',
+  'Pink': '#FF99CC',
+  'Gray': '#808080',
+  'Grey': '#808080',
+  'Navy': '#000080',
+  'Brown': '#8B4513',
+  'Beige': '#F5F5DC',
+  'Khaki': '#C3B091',
+  'Orange': '#FF6600',
+  'Purple': '#800080',
+  // Vietnamese
+  'Đen': '#000000',
+  'Trắng': '#FFFFFF',
+  'Xanh': '#0066CC',
+  'Xanh dương': '#0066CC',
+  'Xanh lá': '#00CC00',
+  'Xanh lá cây': '#00CC00',
+  'Đỏ': '#CC0000',
+  'Vàng': '#FFCC00',
+  'Hồng': '#FF99CC',
+  'Xám': '#808080',
+  'Nâu': '#8B4513',
+  'Cam': '#FF6600',
+  'Tím': '#800080',
+  'Kem': '#F5F5DC',
+  'Be': '#F5F5DC'
+};
+
+// Computed Properties
+const isWishlisted = computed(() => 
+  product.value ? wishlist.value.some(item => item.id === product.value.id) : false
+);
+
+const availableSizes = computed(() => {
+  if (!product.value?.variants || product.value.variants.length === 0) return [];
+  const sizes = [...new Set(product.value.variants.map(v => v.size).filter(Boolean))];
+  
+  // Sort sizes: letter sizes first (XS, S, M, L, XL), then numeric sizes (36, 38, 40)
+  const sizeOrder = { 'XS': 1, 'S': 2, 'M': 3, 'L': 4, 'XL': 5, 'XXL': 6, 'XXXL': 7 };
+  
+  return [...sizes].sort((a, b) => {
+    const aUpper = a.toUpperCase();
+    const bUpper = b.toUpperCase();
+    
+    // Check if sizes are numeric
+    const aIsNumeric = !isNaN(parseFloat(a)) && isFinite(a);
+    const bIsNumeric = !isNaN(parseFloat(b)) && isFinite(b);
+    
+    // If both are letter sizes, use defined order
+    if (!aIsNumeric && !bIsNumeric) {
+      const orderA = sizeOrder[aUpper] || 999;
+      const orderB = sizeOrder[bUpper] || 999;
+      return orderA - orderB;
+    }
+    
+    // If both are numeric, sort numerically
+    if (aIsNumeric && bIsNumeric) {
+      return parseFloat(a) - parseFloat(b);
+    }
+    
+    // Letter sizes come before numeric sizes
+    return aIsNumeric ? 1 : -1;
+  });
+});
+
+const availableColors = computed(() => {
+  if (!product.value?.variants || product.value.variants.length === 0) return [];
+  
+  // If a size is selected, only show colors available for that size
+  if (selectedSize.value) {
+    const colors = product.value.variants
+      .filter(v => v.size === selectedSize.value)
+      .map(v => v.color)
+      .filter(Boolean);
+    const uniqueColors = [...new Set(colors)];
+    return sortColors(uniqueColors);
+  }
+  
+  // Otherwise show all colors
+  const colors = [...new Set(product.value.variants.map(v => v.color).filter(Boolean))];
+  return sortColors(colors);
+});
+
+// Helper function to sort colors in logical order
+const sortColors = (colors) => {
+  const colorOrder = {
+    // Neutrals
+    'Đen': 1, 'Black': 1,
+    'Trắng': 2, 'White': 2,
+    'Xám': 3, 'Gray': 3, 'Grey': 3,
+    'Xám đậm': 4, 'Dark Gray': 4,
+    'Xám nhạt': 5, 'Light Gray': 5,
+    
+    // Warm colors
+    'Đỏ': 10, 'Red': 10,
+    'Đỏ tươi': 11, 'Bright Red': 11,
+    'Đỏ đô': 12, 'Dark Red': 12,
+    'Hồng': 13, 'Pink': 13,
+    'Hồng nhạt': 14, 'Light Pink': 14,
+    'Hồng đậm': 15, 'Hot Pink': 15,
+    'Cam': 16, 'Orange': 16,
+    'Cam nhạt': 17, 'Light Orange': 17,
+    'Vàng': 18, 'Yellow': 18,
+    'Vàng nhạt': 19, 'Light Yellow': 19,
+    'Vàng gold': 20, 'Gold': 20,
+    
+    // Cool colors
+    'Xanh lá': 30, 'Green': 30,
+    'Xanh lá cây': 31, 'Forest Green': 31,
+    'Xanh rêu': 32, 'Olive': 32, 'Rêu': 32,
+    'Xanh mint': 33, 'Mint': 33,
+    'Xanh': 34, 'Blue': 34,
+    'Xanh dương': 35, 'Navy': 35,
+    'Xanh navy': 36, 'Navy Blue': 36,
+    'Xanh nhạt': 37, 'Light Blue': 37,
+    'Xanh lam': 38, 'Sky Blue': 38,
+    'Xanh da trời': 39,
+    'Tím': 40, 'Purple': 40,
+    'Tím nhạt': 41, 'Light Purple': 41,
+    
+    // Earth tones
+    'Nâu': 50, 'Brown': 50,
+    'Nâu đất': 51, 'Dark Brown': 51,
+    'Nâu nhạt': 52, 'Light Brown': 52,
+    'Be': 53, 'Beige': 53,
+    'Kem': 54, 'Cream': 54,
+    'Bạc': 55, 'Silver': 55
+  };
+  
+  return [...colors].sort((a, b) => {
+    const orderA = colorOrder[a] || 999;
+    const orderB = colorOrder[b] || 999;
+    return orderA - orderB;
+  });
+};
+
+const currentVariant = computed(() => {
+  if (!product.value?.variants || product.value.variants.length === 0) return null;
+  if (!selectedSize.value || !selectedColor.value) return null;
+  
+  return product.value.variants.find(
+    v => v.size === selectedSize.value && v.color === selectedColor.value
+  );
+});
+
+const stockQuantity = computed(() => {
+  if (currentVariant.value) {
+    return currentVariant.value.stockQuantity || 0;
+  }
+  return product.value?.stockQuantity || 0;
+});
+
+const displayPrice = computed(() => {
+  if (currentVariant.value) {
+    return {
+      price: currentVariant.value.price || product.value.price,
+      salePrice: currentVariant.value.salePrice || product.value.salePrice
+    };
+  }
+  return {
+    price: product.value?.price || 0,
+    salePrice: product.value?.salePrice
+  };
+});
+
+
+
+// Methods
+const fetchProductDetail = async () => {
+  try {
+    loading.value = true;
+    error.value = null;
+    const data = await getProductBySlug(route.params.slug);
+    product.value = data;
+
+    // Set default image
+    if (data.images && data.images.length > 0) {
+      // Sort images by sortOrder or isPrimary
+      const sortedImages = [...data.images].sort((a, b) => {
+        if (a.isPrimary) return -1;
+        if (b.isPrimary) return 1;
+        return (a.sortOrder || 0) - (b.sortOrder || 0);
+      });
+      selectedImage.value = sortedImages[0].imageUrl;
+    }
+
+    // Auto-select if only one size/color available
+    if (availableSizes.value.length === 1) {
+      selectedSize.value = availableSizes.value[0];
+    }
+    if (availableColors.value.length === 1) {
+      selectedColor.value = availableColors.value[0];
+    }
+  } catch (err) {
+    console.error('Error fetching product:', err);
+    error.value = err.response?.data?.message || 'Không tìm thấy sản phẩm';
+  } finally {
+    loading.value = false;
+  }
+};
+
+const selectSize = (size) => {
+  selectedSize.value = size;
+  
+  // Reset color if current color is not available for this size
+  if (selectedColor.value && !availableColors.value.includes(selectedColor.value)) {
+    selectedColor.value = null;
+  }
+  
+  // Auto-select if only one color available for this size
+  if (availableColors.value.length === 1) {
+    selectedColor.value = availableColors.value[0];
+  }
+};
+
+const selectColor = (color) => {
+  selectedColor.value = color;
+};
+
+const increaseQuantity = () => {
+  if (quantity.value < stockQuantity.value) {
+    quantity.value++;
+  }
+};
+
+const decreaseQuantity = () => {
+  if (quantity.value > 1) {
+    quantity.value--;
+  }
+};
+
+const validateQuantity = () => {
+  if (quantity.value < 1) {
+    quantity.value = 1;
+  } else if (quantity.value > stockQuantity.value) {
+    quantity.value = stockQuantity.value;
+    toast.warning(`Chỉ còn ${stockQuantity.value} sản phẩm trong kho`);
+  }
+};
+
+const validateSelection = () => {
+  if (availableSizes.value.length > 0 && !selectedSize.value) {
+    toast.warning('Vui lòng chọn kích thước sản phẩm');
+    return false;
+  }
+  if (availableColors.value.length > 0 && !selectedColor.value) {
+    toast.warning('Vui lòng chọn màu sắc sản phẩm');
+    return false;
+  }
+  if (stockQuantity.value <= 0) {
+    toast.error('Sản phẩm hiện đang hết hàng');
+    return false;
+  }
+  return true;
+};
+
+const handleAddToCart = async () => {
+  if (!validateSelection()) return;
+
+  const success = await addToCart(product.value, quantity.value, selectedSize.value, selectedColor.value);
+  if (success) {
+    toast.success('Đã thêm vào giỏ hàng');
+  }
+};
+
+const handleBuyNow = async () => {
+  if (!validateSelection()) return;
+  
+  // Find variant if selected
+  const variant = currentVariant.value;
+  const variantId = variant ? variant.id : null;
+  
+  // Get product image
+  const imageUrl = product.value.images && product.value.images.length > 0 
+    ? product.value.images[0].imageUrl 
+    : null;
+  
+  // Prepare buy now item
+  const buyNowItem = {
+    productId: product.value.id,
+    productVariantId: variantId,
+    quantity: quantity.value,
+    name: product.value.name,
+    price: displayPrice.value.price,
+    salePrice: displayPrice.value.salePrice,
+    imageUrl: imageUrl,
+    size: selectedSize.value,
+    color: selectedColor.value
+  };
+  
+  // Navigate to checkout with buy now item
+  // Store in sessionStorage as Vue Router doesn't persist state on page reload
+  sessionStorage.setItem('buyNowItem', JSON.stringify(buyNowItem));
+  router.push({
+    path: '/checkout',
+    query: {
+      from: 'product'
+    }
+  });
+};
+
+const handleWishlistToggle = () => {
+  if (isWishlisted.value) {
+    removeFromWishlist(product.value.id);
+    toast.success('Đã xóa khỏi danh sách yêu thích');
+  } else {
+    const success = addToWishlist(product.value);
+    if (success) {
+      toast.success('Đã thêm vào danh sách yêu thích');
+    }
+  }
+};
+
+const formatPrice = (price) => {
+  if (!price) return '0₫';
+  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
+};
+
+const calculateDiscount = (originalPrice, salePrice) => {
+  if (!originalPrice || !salePrice) return 0;
+  const discount = ((originalPrice - salePrice) / originalPrice) * 100;
+  return Math.round(discount);
+};
+
+const getColorValue = (colorName) => {
+  if (!colorName) return '#CCCCCC';
+  const normalizedColor = colorName.trim();
+  
+  // Try exact match first (case-sensitive for Vietnamese)
+  if (colorMap[normalizedColor]) {
+    return colorMap[normalizedColor];
+  }
+  
+  // Try with first letter capitalized (for Vietnamese with accents)
+  const capitalized = normalizedColor.charAt(0).toUpperCase() + normalizedColor.slice(1);
+  if (colorMap[capitalized]) {
+    return colorMap[capitalized];
+  }
+  
+  // Try all lowercase (for English)
+  if (colorMap[normalizedColor.toLowerCase()]) {
+    return colorMap[normalizedColor.toLowerCase()];
+  }
+  
+  // Try all uppercase (for English)
+  if (colorMap[normalizedColor.toUpperCase()]) {
+    return colorMap[normalizedColor.toUpperCase()];
+  }
+  
+  // Try capitalized version (English style)
+  const englishCapitalized = normalizedColor.charAt(0).toUpperCase() + normalizedColor.slice(1).toLowerCase();
+  if (colorMap[englishCapitalized]) {
+    return colorMap[englishCapitalized];
+  }
+  
+  // Default gray if not found
+  return '#CCCCCC';
+};
+
+const getStarClass = (index) => {
+  const fullStars = Math.floor(rating.value);
+  const hasHalfStar = rating.value % 1 >= 0.5;
+  
+  if (index <= fullStars) {
+    return 'bi-star-fill text-warning';
+  } else if (index === fullStars + 1 && hasHalfStar) {
+    return 'bi-star-half text-warning';
+  } else {
+    return 'bi-star text-muted';
+  }
+};
+
+const getDescriptionLines = (description) => {
+  if (!description) return [];
+  // Split by newlines or bullet points
+  return description
+    .split(/\n|•|·/)
+    .map(line => line.trim())
+    .filter(line => line.length > 0)
+    .map(line => line.startsWith('-') ? line.substring(1).trim() : line);
+};
+
+// Watch for route changes
+watch(() => route.params.slug, (newSlug) => {
+  if (newSlug) {
+    fetchProductDetail();
+  }
+});
+
+// Lifecycle
+onMounted(() => {
+  fetchProductDetail();
+});
+</script>
+
+<style scoped>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+:host, .product-detail-page {
+  --accent-color: #28a745;
+  --accent-hover: #218838;
+  --text-main: #1a1a1a;
+  --text-muted: #666666;
+  --bg-soft: #f8f9fa;
+  --glass-bg: rgba(255, 255, 255, 0.9);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.12);
+  --transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+
+.product-detail-page {
+  background-color: #ffffff;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: var(--text-main);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Minimalist Breadcrumb */
+.breadcrumb-container {
+  background: white;
+}
+
+.breadcrumb-minimal {
+  display: flex;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.breadcrumb-minimal li a {
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: var(--transition);
+}
+
+.breadcrumb-minimal li a:hover {
+  color: var(--accent-color);
+}
+
+.breadcrumb-minimal .separator {
+  margin: 0 12px;
+  color: #ddd;
+  font-weight: 300;
+}
+
+.breadcrumb-minimal .active {
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+/* Luxury Loader */
+.loading-overlay {
+  height: 60vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.luxury-loader {
+  display: flex;
+  gap: 12px;
+}
+
+.loader-dot {
+  width: 12px;
+  height: 12px;
+  background: var(--accent-color);
+  border-radius: 50%;
+  animation: luxPulse 1.5s infinite ease-in-out;
+}
+
+.loader-dot:nth-child(2) { animation-delay: 0.2s; }
+.loader-dot:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes luxPulse {
+  0%, 100% { transform: scale(0.6); opacity: 0.4; }
+  50% { transform: scale(1.2); opacity: 1; }
+}
+
+.ls-widest { letter-spacing: 0.2em; }
+
+/* Premium Elements */
+.glass-effect {
+  background: var(--glass-bg);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.btn-premium {
+  background: linear-gradient(135deg, #1a1a1a 0%, #333333 100%);
+  transition: var(--transition);
+  display: inline-block;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+.btn-premium:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+  color: white;
+}
+
+/* High-End Gallery */
+.luxury-gallery {
+  position: relative;
+}
+
+.sticky-gallery-top {
+  position: sticky;
+  top: 100px;
+}
+
+.main-stage {
+  position: relative;
+  background: var(--bg-soft);
+  cursor: zoom-in;
+  transition: var(--transition);
+}
+
+.main-stage:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-md);
+}
+
+.stage-image {
+  transition: transform 0.6s cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+
+.main-stage:hover .stage-image {
+  transform: scale(1.05);
+}
+
+.image-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(to bottom, transparent 60%, rgba(0,0,0,0.02));
+  pointer-events: none;
+}
+
+.luxury-thumbnails {
+  scrollbar-width: none; /* Firefox */
+}
+
+.luxury-thumbnails::-webkit-scrollbar {
+  display: none; /* Chrome/Safari */
+}
+
+.thumb-box {
+  flex: 0 0 80px;
+  height: 80px;
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: var(--transition);
+  padding: 4px;
+  background: white;
+  box-shadow: var(--shadow-sm);
+}
+
+.thumb-box:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent-color);
+}
+
+.thumb-box.active {
+  border-color: var(--accent-color);
+  box-shadow: 0 5px 15px rgba(108, 189, 126, 0.2);
+}
+
+.thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+/* Sophisticated Metadata */
+.product-metadata {
+  padding-left: 1rem;
+}
+
+.brand-tag {
+  color: var(--accent-color);
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+}
+
+.badge-stock {
+  font-size: 0.7rem;
+  padding: 4px 12px;
+  background: #e8f5e9;
+  color: #2e7d32;
+  border-radius: 100px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.badge-oos {
+  font-size: 0.7rem;
+  padding: 4px 12px;
+  background: #ffebee;
+  color: #c62828;
+  border-radius: 100px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.entry-title {
+  font-size: 2.75rem;
+  font-weight: 800;
+  color: var(--text-main);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.rating-minimal {
+  font-size: 0.95rem;
+}
+
+.sku-tag {
+  border-left: 1px solid #eee;
+  padding-left: 1rem;
+}
+
+/* Luxury Pricing Card */
+.pricing-card {
+  background: var(--bg-soft);
+  border-left: 4px solid var(--accent-color);
+}
+
+.current-price {
+  font-size: 2.25rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.old-price {
+  font-size: 1.25rem;
+  color: var(--text-muted);
+  text-decoration: line-through;
+  font-weight: 500;
+}
+
+.save-badge {
+  background: #ff5252;
+  color: white;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 4px;
+  letter-spacing: 0.05em;
+}
+
+.flash-offer {
+  color: #ff9800;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+}
+
+.teaser-text {
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: var(--text-muted);
+}
+/* Luxury Tabs */
+.tabs-lux-container {
+  border: 1px solid #f0f0f0;
+}
+
+.custom-tabs {
+  border-bottom: 2px solid #f8f9fa;
+  gap: 20px;
+  padding: 0 20px;
+}
+
+.custom-tabs .nav-link {
+  border: none;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 20px 0;
+  position: relative;
+  background: transparent;
+  transition: var(--transition);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.custom-tabs .nav-link::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: var(--text-main);
+  transition: var(--transition);
+}
+
+.custom-tabs .nav-link:hover {
+  color: var(--text-main);
+}
+
+.custom-tabs .nav-link.active {
+  color: var(--text-main);
+}
+
+.custom-tabs .nav-link.active::after {
+  width: 100%;
+}
+
+.tab-content {
+  padding: 30px;
+}
+/* Premium Selectors */
+.option-container {
+  border-top: 1px solid var(--bg-soft);
+  padding-top: 1.5rem;
+}
+
+.option-title {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  letter-spacing: 0.1em;
+}
+
+.swatch-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.swatch-item {
+  min-width: 60px;
+  height: 45px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #e0e0e0;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: var(--transition);
+  background: #ffffff;
+}
+
+.swatch-item:hover {
+  border-color: #28a745;
+  color: #28a745;
+}
+
+.swatch-item.active {
+  background: #212529;
+  color: #ffffff;
+  border-color: #212529;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.color-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.color-node {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  position: relative;
+  transition: var(--transition);
+}
+
+.color-node .ring {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  right: -4px;
+  bottom: -4px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  transition: var(--transition);
+}
+
+.color-node:hover .ring {
+  border-color: #eee;
+}
+
+.color-node.active .ring {
+  border-color: #28a745;
+}
+
+/* Premium Quantity */
+.premium-quantity {
+  display: flex;
+  align-items: center;
+  background: var(--bg-soft);
+  border-radius: 100px;
+  padding: 6px;
+  border: 1px solid #eee;
+}
+
+.premium-quantity button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition);
+}
+
+.premium-quantity button:hover:not(:disabled) {
+  background: var(--accent-color);
+  color: white;
+}
+
+.premium-quantity input {
+  width: 50px;
+  border: none;
+  background: transparent;
+  text-align: center;
+  font-weight: 800;
+  font-size: 1rem;
+}
+
+/* Action Stack */
+.btn-cart-main {
+  height: 60px;
+  background: #212529; /* Deep charcoal for high contrast */
+  color: #ffffff !important;
+  border: none;
+  border-radius: 14px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  transition: var(--transition);
+  box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+}
+
+.btn-cart-main:hover:not(:disabled) {
+  background: #000000;
+  transform: translateY(-3px);
+  box-shadow: 0 15px 30px rgba(0,0,0,0.25);
+}
+
+.btn-buy-now {
+  height: 56px;
+  background: transparent;
+  color: #212529;
+  border: 2px solid #212529;
+  border-radius: 14px;
+  font-weight: 700;
+  transition: var(--transition);
+}
+
+.btn-buy-now:hover {
+  background: #212529;
+  color: #ffffff;
+}
+
+.btn-heart-luxury {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  border: 1px solid #eee;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  transition: var(--transition);
+}
+
+.btn-heart-luxury:hover {
+  background: #fff5f5;
+  color: #ff5252;
+  border-color: #ffcdd2;
+}
+
+.btn-heart-luxury.is-active {
+  background: #ff5252;
+  color: white;
+  border-color: #ff5252;
+}
+
+/* Responsive Refinements */
+@media (max-width: 1200px) {
+  .entry-title { font-size: 2.25rem; }
+}
+
+@media (max-width: 991.98px) {
+  .sticky-gallery-top {
+    position: relative;
+    top: 0;
+  }
+  
+  .product-metadata {
+    padding-left: 0;
+    margin-top: 2rem;
+  }
+
+  .entry-title { font-size: 2rem; }
+  
+  .purchase-stack {
+    margin-top: 2rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .main-stage {
+    margin-bottom: 1rem;
+  }
+  
+  .luxury-thumbnails {
+    gap: 10px;
+  }
+  
+  .thumb-box {
+    flex: 0 0 60px;
+    height: 60px;
+  }
+  
+  .entry-title { font-size: 1.75rem; }
+  
+  .current-price { font-size: 1.75rem; }
+}
+
+@media (max-width: 575.98px) {
+  .action-grid > .d-flex {
+    flex-direction: column;
+  }
+  
+  .btn-heart-luxury {
+    width: 100%;
+  }
+  
+  .trust-item {
+    flex-direction: column;
+    text-align: center;
+    gap: 10px !important;
+  }
+}
+</style>

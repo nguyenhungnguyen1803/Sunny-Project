@@ -14,6 +14,12 @@ const routes = [
         meta: { customerOnly: true },
     },
     {
+        path: '/products/:slug',
+        name: 'ProductDetail',
+        component: () => import('../pages/ProductDetailPage.vue'),
+        meta: { customerOnly: true },
+    },
+    {
         path: '/about',
         name: 'About',
         component: () => import('../pages/AboutPage.vue'),
@@ -32,9 +38,26 @@ const routes = [
         meta: { customerOnly: true },
     },
     {
+        path: '/checkout',
+        name: 'Checkout',
+        component: () => import('../pages/CheckoutPage.vue'),
+        meta: { requiresAuth: true, customerOnly: true },
+    },
+    {
+        path: '/checkout/success',
+        name: 'OrderSuccess',
+        component: () => import('../pages/OrderSuccessPage.vue'),
+        meta: { requiresAuth: true, customerOnly: true },
+    },
+    {
         path: '/login',
         name: 'Login',
         component: () => import('../pages/LoginPage.vue'),
+    },
+    {
+        path: '/forgot-password',
+        name: 'ForgotPassword',
+        component: () => import('../pages/ForgotPasswordPage.vue'),
     },
     {
         path: '/oauth/callback',
@@ -64,12 +87,22 @@ const routes = [
             {
                 path: 'orders',
                 name: 'AdminOrders',
-                component: () => import('../pages/admin/DashboardPage.vue'), // Placeholder
+                component: () => import('../pages/admin/AdminOrderPage.vue'),
             },
             {
                 path: 'users',
                 name: 'AdminUsers',
                 component: () => import('../pages/admin/AdminUserPage.vue'),
+            },
+            {
+                path: 'vouchers',
+                name: 'AdminVouchers',
+                component: () => import('../pages/admin/VoucherPage.vue'),
+            },
+            {
+                path: 'vouchers/create',
+                name: 'AdminVoucherCreate',
+                component: () => import('../pages/admin/VoucherPage.vue'),
             }
         ]
     },
@@ -123,6 +156,11 @@ const routes = [
                 path: 'products',
                 name: 'StaffProducts',
                 component: () => import('../pages/staff/StaffProductPage.vue'),
+            },
+            {
+                path: 'profile',
+                name: 'StaffProfile',
+                component: () => import('../pages/admin/ProfilePage.vue'),
             }
         ]
     },

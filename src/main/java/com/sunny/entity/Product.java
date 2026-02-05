@@ -91,4 +91,25 @@ public class Product {
     @lombok.EqualsAndHashCode.Exclude
     @lombok.ToString.Exclude
     private java.util.Set<ProductImage> images = new java.util.HashSet<>();
+
+    // Helper methods for bidirectional relationships
+    public void addImage(ProductImage image) {
+        images.add(image);
+        image.setProduct(this);
+    }
+
+    public void removeImage(ProductImage image) {
+        images.remove(image);
+        image.setProduct(null);
+    }
+
+    public void addVariant(ProductVariant variant) {
+        variants.add(variant);
+        variant.setProduct(this);
+    }
+
+    public void removeVariant(ProductVariant variant) {
+        variants.remove(variant);
+        variant.setProduct(null);
+    }
 }

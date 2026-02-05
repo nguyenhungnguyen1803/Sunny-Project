@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class AddressDTO {
     private Long id;
+    private String label;
     private String recipientName;
     private String phone;
     private String addressLine1;

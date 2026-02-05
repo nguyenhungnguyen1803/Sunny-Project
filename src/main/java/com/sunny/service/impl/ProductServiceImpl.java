@@ -76,7 +76,14 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public ProductDetailDTO getProductBySlug(String slug) {
         Product product = productRepository.findBySlug(slug)
-                .orElseThrow(() -> new RuntimeException("Product not found"));
+                .orElseThrow(() -> new RuntimeException("Product not found with slug: " + slug));
+        return mapToDetailDTO(product);
+    }
+
+    @Override
+    public ProductDetailDTO getProductById(Long id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Product not found with id: " + id));
         return mapToDetailDTO(product);
     }
 

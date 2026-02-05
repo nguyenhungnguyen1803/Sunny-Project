@@ -37,4 +37,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @return Optional containing the user if found
      */
     Optional<User> findByGoogleId(String googleId);
+
+    java.util.List<User> findByRole(User.Role role);
 }

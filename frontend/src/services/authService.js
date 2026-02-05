@@ -47,6 +47,37 @@ export const authService = {
         }
     },
 
+    async forgotPassword(email) {
+        try {
+            const response = await apiClient.post('/forgot-password', { email });
+            return response.data;
+        } catch (error) {
+            throw error.response?.data || { message: 'Không thể gửi mã OTP!' };
+        }
+    },
+
+    async verifyOtp(email, otp) {
+        try {
+            const response = await apiClient.post('/verify-otp', { email, otp });
+            return response.data;
+        } catch (error) {
+            throw error.response?.data || { message: 'Mã OTP không đúng!' };
+        }
+    },
+
+    async resetPassword(email, otp, newPassword) {
+        try {
+            const response = await apiClient.post('/reset-password', {
+                email,
+                otp,
+                newPassword
+            });
+            return response.data;
+        } catch (error) {
+            throw error.response?.data || { message: 'Không thể đặt lại mật khẩu!' };
+        }
+    },
+
     async logout() {
         try {
             await apiClient.post('/logout');

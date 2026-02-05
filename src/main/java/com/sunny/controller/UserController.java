@@ -68,8 +68,19 @@ public class UserController {
             return ResponseEntity.status(404).body(AuthResponse.error("Không tìm thấy người dùng!"));
         }
 
-        // Parse fullName into firstName and lastName
-        if (request.getFullName() != null && !request.getFullName().trim().isEmpty()) {
+        // Update firstName and lastName
+        if (request.getFirstName() != null && !request.getFirstName().trim().isEmpty()) {
+            user.setFirstName(request.getFirstName().trim());
+        }
+        
+        if (request.getLastName() != null && !request.getLastName().trim().isEmpty()) {
+            user.setLastName(request.getLastName().trim());
+        }
+
+        // Fallback: Parse fullName into firstName and lastName if individual fields not provided
+        if ((request.getFirstName() == null || request.getFirstName().trim().isEmpty()) &&
+            (request.getLastName() == null || request.getLastName().trim().isEmpty()) &&
+            request.getFullName() != null && !request.getFullName().trim().isEmpty()) {
             String[] nameParts = request.getFullName().trim().split("\\s+", 2);
             user.setFirstName(nameParts[0]);
             if (nameParts.length > 1) {
@@ -89,6 +100,37 @@ public class UserController {
             user.setAvatarUrl(request.getAvatarUrl().trim().isEmpty() ? null : request.getAvatarUrl().trim());
         }
 
+        // Update email with validation
+        if (request.getEmail() != null && !request.getEmail().trim().isEmpty()) {
+            String newEmail = request.getEmail().trim().toLowerCase();
+            
+            // Check if email is different from current
+            if (!newEmail.equals(user.getEmail())) {
+                // Prevent Google OAuth users from changing email
+                if (user.getProvider() == User.AuthProvider.GOOGLE) {
+                    return ResponseEntity.badRequest()
+                        .body(AuthResponse.error("Tài khoản Google không thể thay đổi email!"));
+                }
+                
+                // Check if email already exists
+                if (userRepository.findByEmail(newEmail).isPresent()) {
+                    return ResponseEntity.badRequest()
+                        .body(AuthResponse.error("Email đã được sử dụng bởi tài khoản khác!"));
+                }
+                user.setEmail(newEmail);
+            }
+        }
+
+        // Update phone
+        if (request.getPhone() != null) {
+            user.setPhone(request.getPhone().trim().isEmpty() ? null : request.getPhone().trim());
+        }
+
+        // Update avatar (support both base64 and URL)
+        if (request.getAvatarUrl() != null && !request.getAvatarUrl().trim().isEmpty()) {
+            user.setAvatarUrl(request.getAvatarUrl().trim());
+        }
+
         userRepository.save(user);
 
         return ResponseEntity.ok(AuthResponse.success("Cập nhật thành công!", user));
@@ -99,7 +141,8 @@ public class UserController {
     @GetMapping("/orders")
     public ResponseEntity<Map<String, Object>> getOrders(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String status) {
 
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         User user = findCurrentUser(auth);
@@ -109,7 +152,36 @@ public class UserController {
         }
 
         Pageable pageable = PageRequest.of(page, size);
-        Page<Order> orderPage = orderRepository.findByUserIdOrderByCreatedAtDesc(user.getId(), pageable);
+        Page<Order> orderPage;
+
+        // IMPORTANT: Check user role
+        // STAFF/ADMIN can see ALL orders
+        // CUSTOMER can only see their own orders
+        boolean isStaffOrAdmin = user.getRole() == User.Role.STAFF || user.getRole() == User.Role.ADMIN;
+
+        if (status != null && !status.trim().isEmpty() && !"ALL".equalsIgnoreCase(status)) {
+            try {
+                Order.Status orderStatus = Order.Status.valueOf(status.toUpperCase());
+                
+                if (isStaffOrAdmin) {
+                    // STAFF/ADMIN: Get all orders with this status
+                    orderPage = orderRepository.findByStatus(orderStatus, pageable);
+                } else {
+                    // CUSTOMER: Get only their orders with this status
+                    orderPage = orderRepository.findByUserIdAndStatus(user.getId(), orderStatus, pageable);
+                }
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Trạng thái đơn hàng không hợp lệ!"));
+            }
+        } else {
+            if (isStaffOrAdmin) {
+                // STAFF/ADMIN: Get ALL orders
+                orderPage = orderRepository.findAllByOrderByCreatedAtDesc(pageable);
+            } else {
+                // CUSTOMER: Get only their orders
+                orderPage = orderRepository.findByUserIdOrderByCreatedAtDesc(user.getId(), pageable);
+            }
+        }
 
         List<OrderDTO> orders = orderPage.getContent().stream()
                 .map(this::convertToOrderDTO)
@@ -140,8 +212,12 @@ public class UserController {
             return ResponseEntity.status(404).body(Map.of("success", false, "message", "Không tìm thấy đơn hàng!"));
         }
 
-        // Security check: order must belong to current user
-        if (!order.getUser().getId().equals(user.getId())) {
+        // Security check:
+        // STAFF/ADMIN can view ANY order
+        // CUSTOMER can only view their own orders
+        boolean isStaffOrAdmin = user.getRole() == User.Role.STAFF || user.getRole() == User.Role.ADMIN;
+        
+        if (!isStaffOrAdmin && !order.getUser().getId().equals(user.getId())) {
             return ResponseEntity.status(403)
                     .body(Map.of("success", false, "message", "Bạn không có quyền xem đơn hàng này!"));
         }
@@ -195,6 +271,7 @@ public class UserController {
 
         Address address = new Address();
         address.setUser(user);
+        address.setLabel(addressDTO.getLabel());
         address.setRecipientName(addressDTO.getRecipientName());
         address.setPhone(addressDTO.getPhone());
         address.setAddressLine1(addressDTO.getAddressLine1());
@@ -249,6 +326,7 @@ public class UserController {
         }
 
         // Update fields
+        address.setLabel(addressDTO.getLabel());
         address.setRecipientName(addressDTO.getRecipientName());
         address.setPhone(addressDTO.getPhone());
         address.setAddressLine1(addressDTO.getAddressLine1());
@@ -427,6 +505,9 @@ public class UserController {
         dto.setTotalAmount(order.getTotalAmount());
         dto.setStatus(order.getStatus().name());
         dto.setPaymentStatus(order.getPaymentStatus().name());
+        dto.setPaymentMethod(order.getPaymentMethod().name());
+        dto.setShippingName(order.getShippingName());
+        dto.setShippingPhone(order.getShippingPhone());
         dto.setCreatedAt(order.getCreatedAt());
         dto.setItemCount(order.getItems() != null ? order.getItems().size() : 0);
         return dto;
@@ -473,6 +554,7 @@ public class UserController {
     private AddressDTO convertToAddressDTO(Address address) {
         AddressDTO dto = new AddressDTO();
         dto.setId(address.getId());
+        dto.setLabel(address.getLabel());
         dto.setRecipientName(address.getRecipientName());
         dto.setPhone(address.getPhone());
         dto.setAddressLine1(address.getAddressLine1());
