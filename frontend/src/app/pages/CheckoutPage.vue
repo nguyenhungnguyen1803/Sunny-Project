@@ -242,14 +242,14 @@
 
     <!-- Banking QR Code Modal -->
     <Teleport to="body">
-      <div v-if="showBankingModal" class="modal-overlay" @click.self="() => {}">
+      <div v-if="showBankingModal" class="modal-overlay" @click.self="closeBankingModal">
         <div class="modal-content glass-card rounded-4 p-4" style="max-width: 1200px;">
           <div class="d-flex justify-content-between align-items-start mb-4">
             <div class="text-center flex-grow-1 ps-4">
               <h4 class="fw-800 luxury-text-gold ls-wide text-uppercase mb-2">Thanh Toán Chuyển Khoản</h4>
               <p class="text-muted mb-0">Vui lòng quét mã QR bên dưới để hoàn tất đơn hàng</p>
             </div>
-            <button @click="showBankingModal = false" class="btn btn-link p-0 ms-2">
+            <button @click="closeBankingModal" class="btn btn-link p-0 ms-2">
               <i class="bi bi-x-lg text-dark fs-4"></i>
             </button>
           </div>
@@ -437,6 +437,67 @@
         </div>
       </div>
     </Teleport>
+
+
+    <!-- Confirmation Modal -->
+    <Teleport to="body">
+      <div v-if="showConfirmModal" class="modal-overlay" @click.self="showConfirmModal = false">
+        <div class="modal-content glass-card rounded-4 p-4" style="max-width: 600px;">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 class="fw-800 luxury-text-gold ls-wide text-uppercase mb-0">Xác Nhận Đơn Hàng</h4>
+            <button @click="showConfirmModal = false" class="btn btn-link p-0">
+              <i class="bi bi-x-lg text-dark fs-4"></i>
+            </button>
+          </div>
+
+          <div class="mb-4">
+            <h6 class="fw-bold mb-2">Sản phẩm:</h6>
+            <div class="checkout-items-summary mb-3" style="max-height: 200px; overflow-y: auto;">
+              <div v-for="item in checkoutItems" :key="item.id || item.productId" class="d-flex gap-2 mb-2 pb-2 border-bottom">
+                <div class="item-img rounded-2 overflow-hidden" style="width: 50px; height: 50px;">
+                  <img :src="item.imageUrl || 'https://via.placeholder.com/150'" :alt="item.name" class="w-100 h-100 object-fit-cover">
+                </div>
+                <div class="flex-grow-1">
+                  <div class="fw-bold small text-truncate" style="max-width: 350px;">{{ item.name }}</div>
+                  <div class="d-flex justify-content-between">
+                    <span class="small text-muted">SL: {{ item.quantity }}</span>
+                    <span class="small fw-bold">{{ formatPrice((item.salePrice || item.price) * item.quantity) }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <h6 class="fw-bold mb-2">Địa chỉ nhận hàng:</h6>
+            <div class="p-3 bg-light rounded-3 mb-3">
+               <div v-if="addresses.find(a => a.id === selectedAddressId)">
+                  <div class="fw-bold">{{ addresses.find(a => a.id === selectedAddressId).recipientName }}</div>
+                  <div class="small">{{ addresses.find(a => a.id === selectedAddressId).phone }}</div>
+                  <div class="small text-muted">{{ formatAddress(addresses.find(a => a.id === selectedAddressId)) }}</div>
+               </div>
+            </div>
+
+            <h6 class="fw-bold mb-2">Thông tin thanh toán:</h6>
+             <div class="d-flex justify-content-between mb-1">
+              <span class="text-muted">Phương thức:</span>
+              <span class="fw-bold">{{ paymentMethod === 'COD' ? 'Thanh toán khi nhận hàng (COD)' : 'Chuyển khoản ngân hàng' }}</span>
+            </div>
+            <div class="d-flex justify-content-between mb-1">
+              <span class="text-muted">Tổng tiền:</span>
+              <span class="fw-bold text-gold fs-5">{{ formatPrice(totalAmount) }}</span>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button @click="showConfirmModal = false" class="btn btn-outline-secondary flex-grow-1 rounded-pill fw-bold">
+              QUAY LẠI
+            </button>
+            <button @click="processPlaceOrder" class="btn btn-luxury-black flex-grow-1 rounded-pill fw-bold">
+              XÁC NHẬN ĐẶT HÀNG
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -465,7 +526,9 @@ const discountAmount = ref(0);
 const paymentMethod = ref('COD');
 const placingOrder = ref(false);
 const orderCreated = ref(false);
+const createdOrderId = ref(null);
 const showBankingModal = ref(false);
+const showConfirmModal = ref(false);
 const showPaymentModal = ref(false); // Deprecated but kept for compatibility if needed
 const vnpayInfo = ref(null);
 
@@ -740,20 +803,41 @@ const copyContent = (text) => {
   toast.success('Đã sao chép nội dung chuyển khoản');
 };
 
-const handlePlaceOrder = async () => {
+const handlePlaceOrder = () => {
   if (!canPlaceOrder.value) {
     toast.warning('Vui lòng điền đầy đủ thông tin!');
     return;
   }
+  showConfirmModal.value = true;
+};
 
+const processPlaceOrder = async () => {
+  showConfirmModal.value = false;
   placingOrder.value = true;
   try {
     // Prepare order request
+    // Smart logic: Check if items are actually in the current global cart (backend state)
+    // If we're retrying a cancelled order, the items might still be in checkoutItems but GONE from backend cart.
+    // In that case, we must send them as 'buyNowItems' (raw product data) instead of 'cartItemIds'.
+    const currentCartIds = cart.value.map(c => c.id);
+    const allItemsInCart = checkoutItems.value.every(item => item.id && currentCartIds.includes(item.id));
+
+    // Priority: 
+    // 1. If explicit 'product' flow -> BuyNow
+    // 2. If explicit 'cart' flow AND items exist in DB -> CartIds
+    // 3. Fallback: If not in DB (retry) -> BuyNow (construct scratch items)
+    
+    const isFromProduct = route.query.from === 'product';
+    const isFromCart = (route.query.from === 'cart' || !route.query.from) && allItemsInCart && !isFromProduct;
+    
+    // If not from product and NOT in cart => Must be retry flow
+    const isRetry = !isFromProduct && !isFromCart;
+
     const orderRequest = {
-      cartItemIds: route.query.from === 'cart' ? checkoutItems.value.map(i => i.id) : null,
-      buyNowItems: route.query.from === 'product' ? checkoutItems.value.map(item => ({
-        productId: item.productId,
-        productVariantId: item.productVariantId,
+      cartItemIds: isFromCart ? checkoutItems.value.map(i => i.id) : null,
+      buyNowItems: (isFromProduct || isRetry) ? checkoutItems.value.map(item => ({
+        productId: item.productId || item.product?.id, // Handle potential structure diff
+        productVariantId: item.productVariantId || item.productVariant?.id,
         quantity: item.quantity
       })) : null,
       addressId: selectedAddressId.value,
@@ -769,6 +853,7 @@ const handlePlaceOrder = async () => {
     
     if (response.success) {
       orderCreated.value = true;
+      createdOrderId.value = response.order.id;
       
       // If COD, redirect to orders page immediately
       if (paymentMethod.value === 'COD') {
@@ -795,7 +880,24 @@ const handlePlaceOrder = async () => {
   }
 };
 
+const closeBankingModal = async () => {
+    if (showBankingModal.value && createdOrderId.value) {
+        try {
+            await orderService.cancelOrder(createdOrderId.value, 'Khách hàng hủy thanh toán (thoát trang)');
+            toast.info('Đơn hàng đã bị hủy do chưa hoàn tất thanh toán.');
+             // Clear checkout items logic or reload cart if needed
+            await loadCart();
+            // Optional: Redirect to products if needed, but staying on page allows user to retry
+        } catch (error) {
+            console.error('Cancel order error:', error);
+        }
+    }
+    showBankingModal.value = false;
+    createdOrderId.value = null;
+};
+
 const finishBankingOrder = async () => {
+    createdOrderId.value = null; // Mark as paid/finished so closing modal doesn't cancel
     toast.success('Đã xác nhận! Vui lòng chờ chúng tôi kiểm tra.');
     await loadCart();
     router.push('/checkout/success');
@@ -832,7 +934,7 @@ const initializeCheckoutItems = () => {
   }
   // Fallback: use all cart items
   else if (cart.value.length > 0) {
-    checkoutItems.value = cart.value;
+    checkoutItems.value = [...cart.value]; // Create a copy so we don't lose items when cart refreshes
   } else {
     // No items, redirect to products
     router.push('/products');

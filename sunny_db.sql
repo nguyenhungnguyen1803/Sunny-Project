@@ -159,6 +159,8 @@ CREATE TABLE vouchers (
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
+
+
 -- =========================================
 -- 8. ORDERS
 -- =========================================
@@ -185,6 +187,18 @@ CREATE TABLE orders (
     FOREIGN KEY (user_id) REFERENCES users(id),
     FOREIGN KEY (assigned_staff_id) REFERENCES users(id) ON DELETE SET NULL,
     FOREIGN KEY (voucher_id) REFERENCES vouchers(id) ON DELETE SET NULL
+);
+
+CREATE TABLE voucher_usages (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    voucher_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    order_id BIGINT NOT NULL,
+    used_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (voucher_id) REFERENCES vouchers(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+    UNIQUE KEY unique_voucher_order (voucher_id, order_id)
 );
 
 -- =========================================
