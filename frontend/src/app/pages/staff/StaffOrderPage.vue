@@ -193,13 +193,12 @@ const shippingOrders = computed(() => {
 const fetchOrders = async () => {
     loading.value = true;
     try {
-        // TEMPORARY: Sử dụng API customer để test trước
-        // TODO: Backend cần implement /api/staff/orders
-        const response = await orderService.getOrders(
-            currentPage.value - 1, 
-            pageSize.value, 
-            statusFilter.value === 'ALL' ? 'ALL' : statusFilter.value
-        );
+        // Sử dụng API chính thức cho Staff
+        const response = await orderService.getStaffOrders({
+            page: currentPage.value - 1, 
+            size: pageSize.value, 
+            status: statusFilter.value === 'ALL' ? undefined : statusFilter.value
+        });
         
         console.log('Staff Orders Response:', response); // Debug log
         
@@ -215,12 +214,15 @@ const fetchOrders = async () => {
             // Paginated Spring Boot format
             orders.value = response.content;
             totalOrders.value = response.totalElements || response.content.length;
-        } else if (Array.isArray(response)) {
-            // Direct array
-            orders.value = response;
-            totalOrders.value = response.length;
+        } else if (Array.isArray(response) || (response && typeof response === 'object' && response.length !== undefined)) {
+            // Direct array support (Standard List or Proxy Array)
+            const list = Array.from(response); // Convert to standard array
+            orders.value = list;
+            totalOrders.value = list.length;
+            console.log('✅ Loaded direct array:', list.length, 'orders');
         } else {
-            console.warn('Unexpected response format:', response);
+            console.warn('⚠️ Unexpected response format. Type:', typeof response, 'IsArray:', Array.isArray(response));
+            console.log('Raw Data:', response);
             orders.value = [];
             totalOrders.value = 0;
         }
@@ -265,9 +267,8 @@ const changePage = (page) => {
 
 const handleViewDetail = async (order) => {
     try {
-        // TEMPORARY: Sử dụng API customer để test
-        // TODO: Chuyển sang orderService.getStaffOrderDetail khi backend ready
-        const response = await orderService.getOrderDetail(order.id);
+        // Sử dụng API staff để lấy chi tiết
+        const response = await orderService.getStaffOrderDetail(order.id);
         
         if (response.success && response.order) {
             selectedOrder.value = response.order;
