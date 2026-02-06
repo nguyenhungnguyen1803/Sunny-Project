@@ -16,6 +16,8 @@ public record AdminProductDTO(
         Boolean isActive,
         Long categoryId,
         String categoryName,
+        java.util.List<Long> categoryIds,
+        java.util.List<String> categoryNames,
         String description,
         String shortDescription,
         String brand,

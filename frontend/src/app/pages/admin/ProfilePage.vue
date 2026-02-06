@@ -229,6 +229,7 @@ onMounted(fetchProfile);
   padding: 2rem;
   background: #fdfdfd;
   min-height: 100vh;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
 }
 
 .title-icon-lux {

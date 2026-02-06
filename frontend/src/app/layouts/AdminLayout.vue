@@ -23,10 +23,44 @@
             <el-icon><DataBoard /></el-icon>
             <span class="ls-wide" v-if="!isCollapsed">Tổng Quan</span>
           </el-menu-item>
-          <el-menu-item index="/admin/products" class="lux-nav-item">
-            <el-icon><Goods /></el-icon>
-            <span class="ls-wide" v-if="!isCollapsed">Quản Lý Sản Phẩm</span>
-          </el-menu-item>
+          <el-popover
+            placement="right"
+            :width="220"
+            trigger="hover"
+            popper-class="lux-popper-dark"
+            :show-arrow="true"
+            :offset="10"
+          >
+            <template #reference>
+              <div 
+                class="custom-nav-trigger lux-nav-item d-flex align-items-center"
+                :class="{ 
+                  'is-active': activeMenu.includes('/admin/products') || activeMenu.includes('/admin/categories'),
+                  'collapsed': isCollapsed
+                }"
+              >
+                <el-icon><Goods /></el-icon>
+                <span class="ls-wide" v-if="!isCollapsed">Quản Lý Sản Phẩm</span>
+              </div>
+            </template>
+            <div class="pop-header px-3 py-2 border-bottom mb-2">
+              <span class="x-small fw-bold ls-widest text-uppercase">SẢN PHẨM</span>
+            </div>
+            <div 
+              class="pop-item d-flex align-items-center gap-3 px-3 py-2"
+              @click="router.push('/admin/products')"
+            >
+              <div class="dot"></div>
+              <span class="smaller fw-600 ls-wide">Sản Phẩm</span>
+            </div>
+            <div 
+              class="pop-item d-flex align-items-center gap-3 px-3 py-2"
+              @click="router.push('/admin/categories')"
+            >
+              <div class="dot"></div>
+              <span class="smaller fw-600 ls-wide">Danh Mục</span>
+            </div>
+          </el-popover>
           <el-menu-item index="/admin/orders" class="lux-nav-item">
             <el-icon><List /></el-icon>
             <span class="ls-wide" v-if="!isCollapsed">Quản Lý Đơn Hàng</span>
@@ -282,7 +316,7 @@ const handleLogout = () => {
 
 .admin-lux-layout {
   height: 100vh;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
   background-color: #fcfcfc;
 }
 
@@ -327,10 +361,12 @@ const handleLogout = () => {
   line-height: 50px !important;
   border-radius: 12px;
   margin-bottom: 5px;
+  padding: 0 20px !important;
   color: #888 !important;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  font-weight: 600;
-  font-size: 0.85rem;
+  font-weight: 600 !important;
+  font-size: 0.85rem !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
 }
 
 .lux-nav-item i, .lux-nav-item .el-icon {
@@ -378,12 +414,6 @@ const handleLogout = () => {
 
 .custom-nav-trigger {
   cursor: pointer;
-  color: #888;
-  height: 50px;
-  border-radius: 12px;
-  transition: all 0.3s ease;
-  margin: 0 0 5px 0; /* Remove horizontal margin */
-  padding: 0 20px; /* Match el-menu-item padding */
   white-space: nowrap; 
   overflow: hidden;
 }
@@ -395,8 +425,8 @@ const handleLogout = () => {
 }
 
 .custom-nav-trigger.is-active {
-  background: rgba(255,255,255,0.08);
-  color: white;
+  background: rgba(255,255,255,0.08) !important;
+  color: white !important;
   box-shadow: inset 4px 0 0 -1px #28a745;
 }
 
@@ -431,45 +461,54 @@ const handleLogout = () => {
 
 <style>
 .lux-popper-dark.el-popover.el-popper {
-  background: #111 !important;
-  border: 1px solid rgba(255,255,255,0.1) !important;
-  border-radius: 16px !important;
-  padding: 12px 8px !important;
-  box-shadow: 20px 0 40px rgba(0,0,0,0.6) !important;
+  background: rgba(17, 17, 17, 0.85) !important;
+  backdrop-filter: blur(12px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 20px !important;
+  padding: 14px 10px !important;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.05) !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
 }
 
 .lux-popper-dark .el-popper__arrow::before {
-  background: #111 !important;
-  border: 1px solid rgba(255,255,255,0.1) !important;
+  background: rgba(17, 17, 17, 0.85) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: none !important;
 }
 
 .pop-item {
-  color: #aaa;
-  border-radius: 10px;
-  transition: all 0.2s ease;
+  color: #9ca3af;
+  border-radius: 12px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
+  margin-bottom: 2px;
 }
 
 .pop-item:hover {
-  background: rgba(255,255,255,0.05);
-  color: white;
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #fff !important;
+  transform: translateX(4px);
 }
 
 .pop-item .dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #444;
+  background: #4b5563;
+  transition: all 0.3s ease;
 }
 
 .pop-item:hover .dot {
   background: #28a745;
-  box-shadow: 0 0 8px #28a745;
+  box-shadow: 0 0 12px rgba(40, 167, 69, 0.8);
+  transform: scale(1.4);
 }
 
 .pop-header {
-  color: rgba(255,255,255,0.3) !important;
-  border-bottom-color: rgba(255,255,255,0.05) !important;
+  color: rgba(255, 255, 255, 0.4) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.1) !important;
+  padding-bottom: 8px !important;
 }
 </style>
 

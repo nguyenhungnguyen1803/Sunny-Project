@@ -105,7 +105,9 @@ public class ProductServiceImpl implements ProductService {
                 product.getSalePrice(),
                 imageUrl,
                 product.getCategory() != null ? product.getCategory().getId() : null,
-                product.getCategory() != null ? product.getCategory().getName() : null
+                product.getCategory() != null ? product.getCategory().getName() : null,
+                product.getCategories().stream().map(com.sunny.entity.Category::getId).collect(Collectors.toList()),
+                product.getCategories().stream().map(com.sunny.entity.Category::getName).collect(Collectors.toList())
         );
     }
 
@@ -146,7 +148,9 @@ public class ProductServiceImpl implements ProductService {
                 product.getWeight(),
                 product.getDimensions(),
                 imageDTOs,
-                variantDTOs
+                variantDTOs,
+                product.getCategories().stream().map(com.sunny.entity.Category::getId).collect(Collectors.toList()),
+                product.getCategories().stream().map(com.sunny.entity.Category::getName).collect(Collectors.toList())
         );
     }
 }

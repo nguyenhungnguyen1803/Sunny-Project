@@ -1,5 +1,6 @@
 package com.sunny.controller;
 
+import com.sunny.dto.CategoryDTO;
 import com.sunny.dto.CreateStaffRequest;
 import com.sunny.dto.UserDTO;
 import com.sunny.dto.productdto.*;
@@ -241,9 +242,6 @@ public class AdminController {
             throw new RuntimeException("SKU đã tồn tại trong hệ thống");
         }
 
-        Category category = categoryRepository.findById(request.categoryId())
-                .orElseThrow(() -> new RuntimeException("Danh mục không tồn tại"));
-
         Product product = new Product();
         product.setName(request.name());
         product.setSku(request.sku());
@@ -251,7 +249,24 @@ public class AdminController {
         product.setPrice(request.price());
         product.setSalePrice(request.salePrice());
         product.setStockQuantity(request.stockQuantity() != null ? request.stockQuantity() : 0);
-        product.setCategory(category);
+        
+        // Handle categories
+        if (request.categoryIds() != null && !request.categoryIds().isEmpty()) {
+            List<Category> categories = categoryRepository.findAllById(request.categoryIds());
+            if (categories.isEmpty()) {
+                throw new RuntimeException("Danh mục không tồn tại");
+            }
+            product.setCategories(new java.util.HashSet<>(categories));
+            // Keep the first one for the old column compatibility
+            product.setCategory(categories.get(0));
+        } else if (request.categoryId() != null) {
+            Category category = categoryRepository.findById(request.categoryId())
+                    .orElseThrow(() -> new RuntimeException("Danh mục không tồn tại"));
+            product.setCategory(category);
+            product.getCategories().add(category);
+        } else {
+            throw new RuntimeException("Sản phẩm phải thuộc ít nhất một danh mục");
+        }
         product.setDescription(request.description());
         product.setShortDescription(request.shortDescription());
         product.setBrand(request.brand());
@@ -327,10 +342,19 @@ public class AdminController {
             product.setSalePrice(request.salePrice());
         if (request.stockQuantity() != null)
             product.setStockQuantity(request.stockQuantity());
-        if (request.categoryId() != null) {
+        if (request.categoryIds() != null && !request.categoryIds().isEmpty()) {
+            List<Category> categories = categoryRepository.findAllById(request.categoryIds());
+            product.getCategories().clear();
+            product.getCategories().addAll(categories);
+            if (!categories.isEmpty()) {
+                product.setCategory(categories.get(0));
+            }
+        } else if (request.categoryId() != null) {
             Category category = categoryRepository.findById(request.categoryId())
                     .orElseThrow(() -> new RuntimeException("Danh mục không tồn tại"));
             product.setCategory(category);
+            product.getCategories().clear();
+            product.getCategories().add(category);
         }
         if (request.description() != null)
             product.setDescription(request.description());
@@ -450,6 +474,8 @@ public class AdminController {
                 product.getIsActive(),
                 product.getCategory() != null ? product.getCategory().getId() : null,
                 product.getCategory() != null ? product.getCategory().getName() : null,
+                product.getCategories().stream().map(Category::getId).collect(Collectors.toList()),
+                product.getCategories().stream().map(Category::getName).collect(Collectors.toList()),
                 product.getDescription(),
                 product.getShortDescription(),
                 product.getBrand(),
@@ -540,6 +566,173 @@ public class AdminController {
             }
             product.getVariants().removeAll(variantsToRemove);
         }
+    }
+
+    // ========== CATEGORY MANAGEMENT ==========
+
+    @GetMapping("/categories")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<CategoryDTO>> getAllCategories() {
+        List<Category> categories = categoryRepository.findAll();
+        List<CategoryDTO> categoryDTOs = categories.stream()
+                .map(this::mapToCategoryDTO)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(categoryDTOs);
+    }
+
+    @GetMapping("/categories/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<CategoryDTO> getCategoryById(@PathVariable Long id) {
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Danh mục không tồn tại"));
+        return ResponseEntity.ok(mapToCategoryDTO(category));
+    }
+
+    @PostMapping("/categories")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> createCategory(@RequestBody Map<String, Object> request) {
+        try {
+            // Check if slug already exists
+            String slug = (String) request.get("slug");
+            if (slug != null && categoryRepository.findBySlug(slug).isPresent()) {
+                Map<String, String> error = new HashMap<>();
+                error.put("message", "Slug đã tồn tại trong hệ thống");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+
+            Category category = new Category();
+            category.setName((String) request.get("name"));
+            category.setSlug(slug);
+            category.setDescription((String) request.get("description"));
+            category.setImageUrl((String) request.get("imageUrl"));
+            category.setIsActive(request.get("isActive") != null ? (Boolean) request.get("isActive") : true);
+
+            // Handle parent category
+            if (request.get("parentId") != null) {
+                Long parentId = ((Number) request.get("parentId")).longValue();
+                Category parent = categoryRepository.findById(parentId)
+                        .orElseThrow(() -> new RuntimeException("Danh mục cha không tồn tại"));
+                category.setParent(parent);
+            }
+
+            category = categoryRepository.save(category);
+            return ResponseEntity.status(HttpStatus.CREATED).body(mapToCategoryDTO(category));
+        } catch (Exception e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("message", e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+        }
+    }
+
+    @PutMapping("/categories/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> updateCategory(@PathVariable Long id, @RequestBody Map<String, Object> request) {
+        try {
+            Category category = categoryRepository.findById(id)
+                    .orElseThrow(() -> new RuntimeException("Danh mục không tồn tại"));
+
+            // Check slug uniqueness if changed
+            String newSlug = (String) request.get("slug");
+            if (newSlug != null && !newSlug.equals(category.getSlug())) {
+                if (categoryRepository.findBySlug(newSlug).isPresent()) {
+                    Map<String, String> error = new HashMap<>();
+                    error.put("message", "Slug đã tồn tại trong hệ thống");
+                    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+                }
+                category.setSlug(newSlug);
+            }
+
+            if (request.get("name") != null) {
+                category.setName((String) request.get("name"));
+            }
+            if (request.get("description") != null) {
+                category.setDescription((String) request.get("description"));
+            }
+            if (request.get("imageUrl") != null) {
+                category.setImageUrl((String) request.get("imageUrl"));
+            }
+            if (request.get("isActive") != null) {
+                category.setIsActive((Boolean) request.get("isActive"));
+            }
+
+            // Handle parent category update
+            if (request.containsKey("parentId")) {
+                if (request.get("parentId") != null) {
+                    Long parentId = ((Number) request.get("parentId")).longValue();
+                    
+                    // Prevent setting itself as parent
+                    if (parentId.equals(id)) {
+                        Map<String, String> error = new HashMap<>();
+                        error.put("message", "Danh mục không thể là cha của chính nó");
+                        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+                    }
+                    
+                    Category parent = categoryRepository.findById(parentId)
+                            .orElseThrow(() -> new RuntimeException("Danh mục cha không tồn tại"));
+                    category.setParent(parent);
+                } else {
+                    category.setParent(null);
+                }
+            }
+
+            category = categoryRepository.save(category);
+            return ResponseEntity.ok(mapToCategoryDTO(category));
+        } catch (Exception e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("message", e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+        }
+    }
+
+    @DeleteMapping("/categories/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> deleteCategory(@PathVariable Long id) {
+        try {
+            Category category = categoryRepository.findById(id)
+                    .orElseThrow(() -> new RuntimeException("Danh mục không tồn tại"));
+
+            // Check if category has products
+            long productCount = productRepository.findAll().stream()
+                    .filter(p -> p.getCategory() != null && p.getCategory().getId().equals(id))
+                    .count();
+            
+            if (productCount > 0) {
+                Map<String, String> error = new HashMap<>();
+                error.put("message", "Không thể xóa danh mục này vì đang có " + productCount + " sản phẩm");
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+            }
+
+            // Check if category has children
+            if (!category.getChildren().isEmpty()) {
+                Map<String, String> error = new HashMap<>();
+                error.put("message", "Không thể xóa danh mục cha khi còn danh mục con");
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+            }
+
+            categoryRepository.delete(category);
+
+            Map<String, String> response = new HashMap<>();
+            response.put("message", "Xóa danh mục thành công");
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("message", e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+        }
+    }
+
+    private CategoryDTO mapToCategoryDTO(Category category) {
+        return new CategoryDTO(
+                category.getId(),
+                category.getName(),
+                category.getSlug(),
+                category.getDescription(),
+                category.getImageUrl(),
+                category.getParent() != null ? category.getParent().getId() : null,
+                category.getIsActive(),
+                category.getCreatedAt(),
+                category.getUpdatedAt()
+        );
     }
 
     private UserDTO mapToUserDTO(User user) {

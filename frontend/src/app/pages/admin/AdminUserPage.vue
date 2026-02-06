@@ -510,6 +510,7 @@ onMounted(fetchUsers);
   padding: 2rem;
   background: #fcfcfc;
   min-height: 100vh;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
 }
 
 .title-icon-lux {

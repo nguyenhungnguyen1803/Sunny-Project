@@ -16,5 +16,7 @@ public record ProductDetailDTO(
         BigDecimal weight,
         String dimensions,
         List<ProductImageDTO> images,
-        List<ProductVariantDTO> variants
+        List<ProductVariantDTO> variants,
+        java.util.List<Long> categoryIds,
+        java.util.List<String> categoryNames
 ) {}

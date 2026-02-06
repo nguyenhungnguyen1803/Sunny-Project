@@ -84,11 +84,13 @@
             </template>
           </el-table-column>
 
-          <el-table-column label="PHÂN LOẠI" width="180">
+          <el-table-column label="PHÂN LOẠI" width="220">
             <template #default="scope">
-              <span class="category-tag-lux">
-                {{ getCategoryName(scope.row.categoryId) }}
-              </span>
+              <div class="d-flex flex-wrap gap-1">
+                <span v-for="catId in (scope.row.categoryIds || [scope.row.categoryId])" :key="catId" class="category-tag-lux">
+                  {{ getCategoryName(catId) }}
+                </span>
+              </div>
             </template>
           </el-table-column>
 
@@ -184,8 +186,15 @@
                     </el-form-item>
                   </div>
                   <div class="col-md-6">
-                    <el-form-item label="Danh mục" prop="categoryId" class="lux-form-item">
-                      <el-select v-model="productForm.categoryId" style="width: 100%">
+                    <el-form-item label="Danh mục (Chọn nhiều)" prop="categoryIds" class="lux-form-item">
+                      <el-select 
+                        v-model="productForm.categoryIds" 
+                        multiple 
+                        collapse-tags
+                        collapse-tags-tooltip
+                        placeholder="Chọn các danh mục..."
+                        style="width: 100%"
+                      >
                         <el-option
                           v-for="cat in categories"
                           :key="cat.id"
@@ -395,6 +404,7 @@ const productForm = ref({
   name: '',
   sku: '',
   categoryId: null,
+  categoryIds: [],
   price: 0,
   salePrice: null,
   stockQuantity: 0,
@@ -461,7 +471,7 @@ const getColorHex = (name) => {
 const formRules = {
   name: [{ required: true, message: 'Nhập tên sản phẩm', trigger: 'blur' }],
   sku: [{ required: true, message: 'Nhập mã SKU', trigger: 'blur' }],
-  categoryId: [{ required: true, message: 'Chọn danh mục', trigger: 'change' }],
+  categoryIds: [{ type: 'array', required: true, message: 'Chọn ít nhất một danh mục', trigger: 'change' }],
   price: [{ required: true, message: 'Nhập giá bán', trigger: 'blur' }]
 };
 
@@ -515,6 +525,7 @@ const openEditDialog = (product) => {
     ...product,
     price: parseFloat(product.price),
     salePrice: product.salePrice ? parseFloat(product.salePrice) : null,
+    categoryIds: product.categoryIds || (product.categoryId ? [product.categoryId] : []),
     imageUrls: product.images?.length > 0 ? product.images.map(img => img.imageUrl) : [product.imageUrl || ''],
     variants: product.variants || []
   };
@@ -523,7 +534,7 @@ const openEditDialog = (product) => {
 
 const resetForm = () => {
   productForm.value = {
-    name: '', sku: '', categoryId: null, price: 0, salePrice: null,
+    name: '', sku: '', categoryId: null, categoryIds: [], price: 0, salePrice: null,
     stockQuantity: 0, minStockLevel: 5, description: '', brand: '',
     isActive: true, isFeatured: false, isNew: false, imageUrls: [''], variants: []
   };
@@ -609,6 +620,7 @@ onMounted(() => {
   padding: 2rem;
   background: #fcfcfc;
   min-height: 100vh;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
 }
 
 .title-icon-lux {

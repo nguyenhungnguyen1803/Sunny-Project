@@ -22,9 +22,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @EntityGraph(attributePaths = {"images", "category"})
     List<Product> findByIsActiveTrue();
     
-    @EntityGraph(attributePaths = {"images", "category"})
-    @Query("SELECT p FROM Product p WHERE p.isActive = true " +
-           "AND (:categoryIds IS NULL OR p.category.id IN :categoryIds) " +
+    @EntityGraph(attributePaths = {"images", "categories", "category"})
+    @Query("SELECT DISTINCT p FROM Product p LEFT JOIN p.categories c WHERE p.isActive = true " +
+           "AND (:categoryIds IS NULL OR p.category.id IN :categoryIds OR c.id IN :categoryIds) " +
            "AND (:minPrice IS NULL OR COALESCE(p.salePrice, p.price) >= :minPrice) " +
            "AND (:maxPrice IS NULL OR COALESCE(p.salePrice, p.price) <= :maxPrice) " +
            "AND (:searchKeyword IS NULL OR :searchKeyword = '' OR LOWER(p.name) LIKE LOWER(CONCAT('%', :searchKeyword, '%')))")

@@ -244,6 +244,7 @@ onMounted(fetchData);
   padding: 1.5rem 2rem;
   background: #fdfdfd;
   min-height: 100vh;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
 }
 
 .text-main { color: #1a1a1a; }

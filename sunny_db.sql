@@ -92,7 +92,7 @@ CREATE TABLE products (
     sale_price DECIMAL(10,2),
     stock_quantity INT DEFAULT 0,
     min_stock_level INT DEFAULT 5,
-    category_id BIGINT NOT NULL,
+    category_id BIGINT, -- Kept for backward compatibility, now optional
     brand VARCHAR(100),
     weight DECIMAL(8,2),
     dimensions VARCHAR(100),
@@ -101,7 +101,18 @@ CREATE TABLE products (
     is_new BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (category_id) REFERENCES categories(id)
+    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
+);
+
+-- =========================================
+-- 4b. PRODUCT CATEGORY ASSIGNMENT (MANY-TO-MANY)
+-- =========================================
+CREATE TABLE product_category_assignment (
+    product_id BIGINT NOT NULL,
+    category_id BIGINT NOT NULL,
+    PRIMARY KEY (product_id, category_id),
+    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
 );
 
 -- =========================================
@@ -327,6 +338,7 @@ VALUES (
 );
 
 SET @product_1 = LAST_INSERT_ID();
+INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_1, 1);
 
 INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
 (@product_1, 'ASM-001-S-WHT', 'Size S - Trắng', 'S', 'Trắng', 30, TRUE),
@@ -359,6 +371,7 @@ VALUES (
 );
 
 SET @product_2 = LAST_INSERT_ID();
+INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_2, 2);
 
 INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
 (@product_2, 'QJ-002-29-BLU', 'Size 29 - Xanh Đậm', '29', 'Xanh Đậm', 20, TRUE),
@@ -390,6 +403,7 @@ VALUES (
 );
 
 SET @product_3 = LAST_INSERT_ID();
+INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_3, 1);
 
 INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
 (@product_3, 'AT-003-M-WHT', 'Size M - Trắng', 'M', 'Trắng', 40, TRUE),
@@ -421,6 +435,7 @@ VALUES (
 );
 
 SET @product_4 = LAST_INSERT_ID();
+INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_4, 1);
 
 INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
 (@product_4, 'AK-004-M-BLK', 'Size M - Đen', 'M', 'Đen', 20, TRUE),
@@ -453,6 +468,7 @@ VALUES (
 );
 
 SET @product_5 = LAST_INSERT_ID();
+INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_5, 2);
 
 INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
 (@product_5, 'QS-005-29-BEI', 'Size 29 - Be', '29', 'Be', 20, TRUE),
@@ -484,6 +500,7 @@ VALUES (
 );
 
 SET @product_6 = LAST_INSERT_ID();
+INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_6, 4);
 
 INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
 (@product_6, 'GS-006-39-WHT', 'Size 39 - Trắng', '39', 'Trắng', 15, TRUE),
@@ -517,6 +534,7 @@ VALUES (
 );
 
 SET @product_7 = LAST_INSERT_ID();
+INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_7, 3);
 
 INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
 (@product_7, 'TX-007-OS-BLK', 'One Size - Đen', 'One Size', 'Đen', 25, TRUE),
@@ -546,6 +564,7 @@ VALUES (
 );
 
 SET @product_8 = LAST_INSERT_ID();
+INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_8, 5);
 
 INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
 (@product_8, 'DN-008-S-RED', 'Size S - Đỏ', 'S', 'Đỏ', 10, TRUE),
@@ -578,6 +597,7 @@ VALUES (
 );
 
 SET @product_9 = LAST_INSERT_ID();
+INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_9, 1);
 
 INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
 (@product_9, 'AP-009-M-WHT', 'Size M - Trắng', 'M', 'Trắng', 25, TRUE),
@@ -610,6 +630,7 @@ VALUES (
 );
 
 SET @product_10 = LAST_INSERT_ID();
+INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_10, 4);
 
 INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
 (@product_10, 'DS-010-40-BLK', 'Size 40 - Đen', '40', 'Đen', 20, TRUE),
@@ -641,6 +662,7 @@ VALUES (
 );
 
 SET @product_11 = LAST_INSERT_ID();
+INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_11, 2);
 
 INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
 (@product_11, 'QT-011-29-BLK', 'Size 29 - Đen', '29', 'Đen', 20, TRUE),
@@ -672,6 +694,7 @@ VALUES (
 );
 
 SET @product_12 = LAST_INSERT_ID();
+INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_12, 3);
 
 INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
 (@product_12, 'VD-012-OS-BLK', 'One Size - Đen', 'One Size', 'Đen', 30, TRUE),

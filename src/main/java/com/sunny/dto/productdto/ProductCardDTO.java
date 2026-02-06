@@ -10,5 +10,7 @@ public record ProductCardDTO(
         BigDecimal salePrice,
         String imageUrl,
         Long categoryId,
-        String categoryName
+        String categoryName,
+        java.util.List<Long> categoryIds,
+        java.util.List<String> categoryNames
 ) {}

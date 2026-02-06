@@ -12,6 +12,7 @@ public record UpdateProductRequest(
         BigDecimal salePrice,
         @PositiveOrZero(message = "Số lượng tồn kho phải >= 0") Integer stockQuantity,
         Long categoryId,
+        java.util.List<Long> categoryIds,
         String description,
         String shortDescription,
         String brand,

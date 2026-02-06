@@ -18,7 +18,8 @@ public record CreateProductRequest(
 
         @NotNull(message = "Số lượng tồn kho không được để trống") @PositiveOrZero(message = "Số lượng tồn kho phải >= 0") Integer stockQuantity,
 
-        @NotNull(message = "Category ID không được để trống") Long categoryId,
+        Long categoryId,
+        java.util.List<Long> categoryIds,
 
         String description,
         String shortDescription,

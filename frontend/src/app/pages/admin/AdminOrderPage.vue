@@ -539,6 +539,7 @@ onMounted(() => {
 <style scoped>
 .admin-orders-lux {
   min-height: 100vh;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
 }
 
 /* Status Tabs Admin */
