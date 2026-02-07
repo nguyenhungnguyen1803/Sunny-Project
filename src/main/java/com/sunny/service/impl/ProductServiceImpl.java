@@ -10,6 +10,8 @@ import com.sunny.entity.ProductVariant;
 import com.sunny.repository.ProductRepository;
 import com.sunny.service.ProductService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -86,11 +88,20 @@ public class ProductServiceImpl implements ProductService {
                 return mapToDetailDTO(product);
         }
 
+
         @Override
         public ProductDetailDTO getProductById(Long id) {
                 Product product = productRepository.findById(id)
                                 .orElseThrow(() -> new RuntimeException("Product not found with id: " + id));
                 return mapToDetailDTO(product);
+        }
+
+        @Override
+        public List<ProductCardDTO> getRelatedProducts(Long productId, List<Long> categoryIds, int limit) {
+                Pageable pageable = PageRequest.of(0, limit);
+                return productRepository.getRelatedProductsByCategories(productId, categoryIds, pageable).stream()
+                                .map(this::mapToCardDTO)
+                                .collect(Collectors.toList());
         }
 
         private ProductCardDTO mapToCardDTO(Product product) {
