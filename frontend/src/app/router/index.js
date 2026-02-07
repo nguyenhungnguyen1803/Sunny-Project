@@ -163,6 +163,11 @@ const routes = [
                 component: () => import('../pages/staff/StaffProductPage.vue'),
             },
             {
+                path: 'inventory',
+                name: 'StaffInventory',
+                component: () => import('../pages/staff/InventoryPage.vue'),
+            },
+            {
                 path: 'profile',
                 name: 'StaffProfile',
                 component: () => import('../pages/admin/ProfilePage.vue'),

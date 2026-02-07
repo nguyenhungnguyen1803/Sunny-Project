@@ -26,6 +26,10 @@
             <el-icon><Box /></el-icon>
             <span class="ls-wide">Kho Hàng</span>
           </el-menu-item>
+          <el-menu-item index="/staff/inventory" class="lux-nav-item">
+            <el-icon><i class="bi bi-stack"></i></el-icon>
+            <span class="ls-wide">Quản Lý Kho Hàng</span>
+          </el-menu-item>
           <el-menu-item index="/staff/profile" class="lux-nav-item">
             <el-icon><Avatar /></el-icon>
             <span class="ls-wide">Hồ Sơ</span>
@@ -207,6 +211,7 @@ onMounted(() => {
 
 const currentPageTitle = computed(() => {
   if (route.path.includes('orders')) return 'Quản Lý Đơn Hàng';
+  if (route.path.includes('inventory')) return 'Quản Lý Kho Hàng';
   if (route.path.includes('products')) return 'Kiểm Kê Sản Phẩm';
   if (route.path.includes('profile')) return 'Hồ Sơ Cá Nhân';
   return 'Trang Nhân Viên';
@@ -214,6 +219,7 @@ const currentPageTitle = computed(() => {
 
 const currentSubtitle = computed(() => {
   if (route.path.includes('orders')) return 'Xử lý và cập nhật trạng thái đơn hàng';
+  if (route.path.includes('inventory')) return 'Theo dõi tồn kho, nhập/xuất hàng, và kiểm kê sản phẩm';
   if (route.path.includes('products')) return 'Theo dõi tồn kho và biến thể sản phẩm';
   if (route.path.includes('profile')) return 'Cài đặt tài khoản nhân viên';
   return 'Chào mừng buổi làm việc mới';

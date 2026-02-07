@@ -193,32 +193,19 @@ const shippingOrders = computed(() => {
 const fetchOrders = async () => {
     loading.value = true;
     try {
-        // TEMPORARY: Sử dụng API customer để test trước
-        // TODO: Backend cần implement /api/staff/orders
-        const response = await orderService.getOrders(
-            currentPage.value - 1, 
-            pageSize.value, 
-            statusFilter.value === 'ALL' ? 'ALL' : statusFilter.value
-        );
+        const response = await orderService.getStaffOrders({
+            page: currentPage.value - 1,
+            size: pageSize.value,
+            status: statusFilter.value === 'ALL' ? 'ALL' : statusFilter.value
+        });
         
         console.log('Staff Orders Response:', response); // Debug log
         
-        // Handle customer API response format
         if (response && response.success) {
-            // Customer API format: { success: true, orders: [...], currentPage, totalPages, totalItems }
             orders.value = response.orders || [];
-            // Use totalItems from API response instead of calculating from totalPages * pageSize
             totalOrders.value = response.totalItems || response.orders?.length || 0;
             
             console.log('Orders loaded:', orders.value.length, 'orders'); // Debug log
-        } else if (response && response.content) {
-            // Paginated Spring Boot format
-            orders.value = response.content;
-            totalOrders.value = response.totalElements || response.content.length;
-        } else if (Array.isArray(response)) {
-            // Direct array
-            orders.value = response;
-            totalOrders.value = response.length;
         } else {
             console.warn('Unexpected response format:', response);
             orders.value = [];
@@ -265,9 +252,7 @@ const changePage = (page) => {
 
 const handleViewDetail = async (order) => {
     try {
-        // TEMPORARY: Sử dụng API customer để test
-        // TODO: Chuyển sang orderService.getStaffOrderDetail khi backend ready
-        const response = await orderService.getOrderDetail(order.id);
+        const response = await orderService.getStaffOrderDetail(order.id);
         
         if (response.success && response.order) {
             selectedOrder.value = response.order;
@@ -289,30 +274,19 @@ const handleUpdateStatusClick = (order) => {
 
 const handleUpdateStatus = async (order, newStatus) => {
     try {
-        // TEMPORARY: Check if staff API is available
-        // TODO: Backend cần implement endpoint update status cho staff
-        try {
-            await orderService.updateOrderStatus(order.id, newStatus);
-            showToast('Cập nhật trạng thái thành công', 'success');
-            
-            // Refresh orders list
-            await fetchOrders();
-            
-            // Update selected order
-            if (selectedOrder.value && selectedOrder.value.id === order.id) {
-                selectedOrder.value.status = newStatus;
-            }
-            
-            // Close modal after successful update
-            closeDetailModal();
-        } catch (apiError) {
-            // If staff API not available, show helpful message
-            if (apiError.message && apiError.message.includes('404')) {
-                showToast('Chức năng cập nhật trạng thái đang được phát triển. Vui lòng liên hệ admin.', 'error');
-            } else {
-                throw apiError;
-            }
+        await orderService.updateOrderStatus(order.id, newStatus);
+        showToast('Cập nhật trạng thái thành công', 'success');
+        
+        // Refresh orders list
+        await fetchOrders();
+        
+        // Update selected order
+        if (selectedOrder.value && selectedOrder.value.id === order.id) {
+            selectedOrder.value.status = newStatus;
         }
+        
+        // Close modal after successful update
+        closeDetailModal();
     } catch (error) {
         console.error('Error updating order status:', error);
         showToast(error.message || 'Không thể cập nhật trạng thái đơn hàng', 'error');
