@@ -70,6 +70,7 @@ export const orderService = {
             if (params.page !== undefined) queryParams.append('page', params.page);
             if (params.size !== undefined) queryParams.append('size', params.size);
             if (params.status && params.status !== 'ALL') queryParams.append('status', params.status);
+            if (params.viewAll !== undefined) queryParams.append('viewAll', params.viewAll);
             if (params.search) queryParams.append('search', params.search);
             if (params.startDate) queryParams.append('startDate', params.startDate);
             if (params.endDate) queryParams.append('endDate', params.endDate);

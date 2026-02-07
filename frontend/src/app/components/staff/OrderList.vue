@@ -23,6 +23,7 @@
                         <th>Mã đơn hàng</th>
                         <th>Tên người nhận</th>
                         <th>Số điện thoại</th>
+                        <th>Nhân viên xử lý</th>
                         <th>Tổng tiền</th>
                         <th>Phương thức thanh toán</th>
                         <th>Trạng thái đơn hàng</th>
@@ -40,6 +41,13 @@
                         </td>
                         <td class="phone-number">
                             {{ order.shippingPhone || 'N/A' }}
+                        </td>
+                        <td class="assigned-staff">
+                            <span v-if="order.assignedStaffName" class="staff-badge">
+                                <i class="bi bi-person-badge"></i>
+                                {{ order.assignedStaffName }}
+                            </span>
+                            <span v-else class="unassigned">Chưa phân công</span>
                         </td>
                         <td class="total-amount">
                             <span class="amount-text">{{ formatCurrency(order.totalAmount) }}</span>
@@ -110,8 +118,8 @@ const handleUpdateStatus = (order) => {
 };
 
 const canUpdateStatus = (status) => {
-    // Allow status updates for PROCESSING, SHIPPING
-    return ['PROCESSING', 'SHIPPING'].includes(status);
+    // Allow status updates for PENDING, PROCESSING, SHIPPING
+    return ['PENDING', 'PROCESSING', 'SHIPPING'].includes(status);
 };
 
 const getPaymentMethodLabel = (method) => {
@@ -306,6 +314,23 @@ const formatTime = (dateString) => {
 .phone-number {
     color: #6b7280;
     font-family: 'Courier New', monospace;
+}
+
+.staff-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.75rem;
+    background: rgba(26, 26, 26, 0.05);
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.unassigned {
+    font-style: italic;
+    color: #9ca3af;
+    font-size: 0.8rem;
 }
 
 .total-amount {

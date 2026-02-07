@@ -39,6 +39,13 @@
                                 <label>Địa chỉ giao hàng</label>
                                 <p>{{ order?.shippingAddressText || order?.shippingAddress || 'N/A' }}</p>
                             </div>
+                            <div class="info-item" v-if="order?.assignedStaffName">
+                                <label>Nhân viên xử lý</label>
+                                <p class="staff-text">
+                                    <i class="bi bi-person-badge"></i>
+                                    {{ order.assignedStaffName }}
+                                </p>
+                            </div>
                             <div class="info-item full-width" v-if="order?.note">
                                 <label>Ghi chú khách hàng</label>
                                 <p class="note-text">{{ order.note }}</p>
@@ -132,6 +139,14 @@
                     </button>
                     <div class="status-actions">
                         <button 
+                            v-if="canUpdateStatus('PROCESSING')"
+                            class="btn-status btn-processing"
+                            @click="handleUpdateStatus('PROCESSING')"
+                            :disabled="updating">
+                            <i class="bi bi-gear-fill"></i>
+                            {{ updating ? 'Đang cập nhật...' : 'Xác nhận & Xử lý' }}
+                        </button>
+                        <button 
                             v-if="canUpdateStatus('SHIPPING')"
                             class="btn-status btn-shipping"
                             @click="handleUpdateStatus('SHIPPING')"
@@ -203,6 +218,9 @@ const handlePrintInvoice = () => {
 
 const canUpdateStatus = (status) => {
     const currentStatus = props.order?.status;
+    
+    // PENDING -> PROCESSING
+    if (status === 'PROCESSING' && currentStatus === 'PENDING') return true;
     
     // PROCESSING -> SHIPPING
     if (status === 'SHIPPING' && currentStatus === 'PROCESSING') return true;
@@ -442,6 +460,15 @@ const formatCurrency = (value) => {
     font-style: italic;
 }
 
+.staff-text {
+    color: #d4af37;
+    font-weight: 700;
+}
+
+.staff-text i {
+    margin-right: 0.5rem;
+}
+
 /* Products Table */
 .products-table {
     overflow-x: auto;
@@ -639,6 +666,16 @@ button:disabled {
 
 .btn-status {
     color: #fff;
+}
+
+.btn-processing {
+    background: linear-gradient(135deg, #d4af37 0%, #c9a227 100%);
+    color: #0f0f0f;
+}
+
+.btn-processing:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4);
 }
 
 .btn-shipping {

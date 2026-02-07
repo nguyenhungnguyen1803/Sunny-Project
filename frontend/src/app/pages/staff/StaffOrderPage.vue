@@ -72,6 +72,14 @@
                     />
                 </div>
 
+                <div class="filter-item view-all-toggle">
+                    <label class="checkbox-container">
+                        <input type="checkbox" v-model="viewAll" @change="handleFilterChange">
+                        <span class="checkmark"></span>
+                        Xem tất cả đơn hàng
+                    </label>
+                </div>
+
                 <button class="btn-reset" @click="resetFilters">
                     <i class="bi bi-arrow-clockwise"></i>
                     Đặt lại
@@ -154,6 +162,7 @@ const totalOrders = ref(0);
 const showDetailModal = ref(false);
 const selectedOrder = ref(null);
 const toasts = ref([]);
+const viewAll = ref(false);
 
 // Computed
 const filteredOrders = computed(() => {
@@ -197,7 +206,8 @@ const fetchOrders = async () => {
         const response = await orderService.getStaffOrders({
             page: currentPage.value - 1, 
             size: pageSize.value, 
-            status: statusFilter.value === 'ALL' ? undefined : statusFilter.value
+            status: statusFilter.value === 'ALL' ? undefined : statusFilter.value,
+            viewAll: viewAll.value
         });
         
         console.log('Staff Orders Response:', response); // Debug log
@@ -252,6 +262,7 @@ const handleFilterChange = () => {
 const resetFilters = () => {
     searchQuery.value = '';
     statusFilter.value = 'ALL';
+    viewAll.value = false;
     startDate.value = '';
     endDate.value = '';
     currentPage.value = 1;
@@ -708,6 +719,71 @@ onMounted(() => {
     background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%);
     color: #fff;
     border-color: #1a1a1a;
+}
+
+/* Checkbox Styles */
+.view-all-toggle {
+    margin-bottom: 5px;
+}
+
+.checkbox-container {
+    display: flex;
+    align-items: center;
+    position: relative;
+    padding-left: 35px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #1a1a1a;
+    user-select: none;
+}
+
+.checkbox-container input {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+    height: 0;
+    width: 0;
+}
+
+.checkmark {
+    position: absolute;
+    left: 0;
+    height: 24px;
+    width: 24px;
+    background-color: #eee;
+    border-radius: 6px;
+    transition: all 0.3s ease;
+    border: 2px solid rgba(0, 0, 0, 0.1);
+}
+
+.checkbox-container:hover input ~ .checkmark {
+    background-color: #ccc;
+}
+
+.checkbox-container input:checked ~ .checkmark {
+    background: linear-gradient(135deg, #d4af37 0%, #c9a227 100%);
+    border-color: #d4af37;
+}
+
+.checkmark:after {
+    content: "";
+    position: absolute;
+    display: none;
+}
+
+.checkbox-container input:checked ~ .checkmark:after {
+    display: block;
+}
+
+.checkbox-container .checkmark:after {
+    left: 8px;
+    top: 4px;
+    width: 5px;
+    height: 10px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
 }
 
 /* Pagination */
