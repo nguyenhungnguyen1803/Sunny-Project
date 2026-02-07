@@ -123,6 +123,13 @@ const confirmCancelOrder = async () => {
     }
 };
 
+const handlePlaceholderAction = () => {
+    toast.info('Tính năng này sẽ sớm được triển khai!', {
+        timeout: 3000,
+        position: 'bottom-right'
+    });
+};
+
 const handlePageChange = (page) => {
     loadOrders(page - 1);
 };
@@ -249,6 +256,16 @@ const filteredOrders = computed(() => {
                             <i class="bi bi-x-circle"></i>
                             Hủy đơn
                         </button>
+                        <template v-if="order.status === 'DELIVERED'">
+                            <button @click.stop="handlePlaceholderAction" class="btn-lux btn-gold btn-sm">
+                                <i class="bi bi-star-fill"></i>
+                                Đánh giá
+                            </button>
+                            <button @click.stop="handlePlaceholderAction" class="btn-lux btn-outline btn-sm">
+                                <i class="bi bi-arrow-counterclockwise"></i>
+                                Trả hàng/Hoàn tiền
+                            </button>
+                        </template>
                         <button @click="viewOrderDetail(order.id)" class="btn-lux btn-outline">
                             <i class="bi bi-eye"></i>
                             Xem chi tiết
@@ -380,6 +397,16 @@ const filteredOrders = computed(() => {
                             <i class="bi bi-x-circle"></i>
                             Hủy đơn hàng
                         </button>
+                        <template v-if="selectedOrder.status === 'DELIVERED'">
+                            <button class="btn-lux btn-gold" @click="handlePlaceholderAction">
+                                <i class="bi bi-star-fill"></i>
+                                Đánh giá sản phẩm
+                            </button>
+                            <button class="btn-lux btn-outline" @click="handlePlaceholderAction">
+                                <i class="bi bi-arrow-counterclockwise"></i>
+                                Trả hàng/Hoàn tiền
+                            </button>
+                        </template>
                         <button class="btn-lux btn-outline" @click="closeModal">
                             Đóng
                         </button>

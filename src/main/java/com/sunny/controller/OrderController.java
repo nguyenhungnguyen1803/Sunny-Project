@@ -184,19 +184,8 @@ public class OrderController {
                 ));
             }
             
-            // Update status
-            order.setStatus(newStatus);
-            orderRepository.save(order);
-            
-            // Send notifications
-            String statusLabel = getStatusLabel(newStatus);
-            notificationService.createNotification(
-                order.getUser(),
-                "Cập nhật đơn hàng",
-                "Đơn hàng #" + order.getOrderNumber() + " đã chuyển sang trạng thái: " + statusLabel,
-                "ORDER_STATUS_UPDATED",
-                "/account/orders"
-            );
+            // Update status using centralized service
+            orderService.updateStatus(id, newStatus);
             
             return ResponseEntity.ok(Map.of(
                 "success", true,

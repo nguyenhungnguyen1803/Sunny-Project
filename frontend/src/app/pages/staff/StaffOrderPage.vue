@@ -91,6 +91,7 @@
         <OrderList 
             :orders="filteredOrders"
             :loading="loading"
+            :currentUserId="store.user.value?.id"
             @viewDetail="handleViewDetail"
             @updateStatus="handleUpdateStatusClick"
         />
@@ -122,6 +123,7 @@
         <OrderDetailModal 
             :isOpen="showDetailModal"
             :order="selectedOrder"
+            :currentUserId="store.user.value?.id"
             @close="closeDetailModal"
             @updateStatus="handleUpdateStatus"
             @printInvoice="handlePrintInvoice"
@@ -148,6 +150,9 @@ import { ref, computed, onMounted } from 'vue';
 import OrderList from '../../components/staff/OrderList.vue';
 import OrderDetailModal from '../../components/staff/OrderDetailModal.vue';
 import { orderService } from '../../../services/orderService';
+import useStore from '../../store/index';
+
+const store = useStore();
 
 // State
 const orders = ref([]);
@@ -366,7 +371,7 @@ const generateInvoiceHTML = (order) => {
         <html>
         <head>
             <meta charset="utf-8">
-            <title>Hóa đơn giao hàng - #${order.id}</title>
+            <title>Hóa đơn giao hàng - ${order.orderNumber || '#' + order.id}</title>
             <style>
                 * { margin: 0; padding: 0; box-sizing: border-box; }
                 body { font-family: Arial, sans-serif; padding: 40px; background: #fff; }
@@ -395,7 +400,7 @@ const generateInvoiceHTML = (order) => {
             <div class="invoice">
                 <div class="header">
                     <h1>HÓA ĐƠN GIAO HÀNG</h1>
-                    <p>Mã đơn hàng: #${order.id || order.orderNumber}</p>
+                    <p>Mã đơn hàng: ${order.orderNumber || '#' + order.id}</p>
                     <p>Ngày tạo: ${formatDateTime(order.createdAt)}</p>
                 </div>
 

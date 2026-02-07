@@ -19,6 +19,7 @@ public class StaffController {
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
     private final com.sunny.repository.UserRepository userRepository;
+    private final com.sunny.service.OrderService orderService;
 
     // --- ORDER MANAGEMENT (STAFF) ---
 
@@ -167,12 +168,9 @@ public class StaffController {
 
         order.setStatus(newStatus);
         
-        // If delivered, mark payment as PAID if it was COD
-        if (newStatus == Order.Status.DELIVERED && order.getPaymentMethod() == Order.PaymentMethod.COD) {
-            order.setPaymentStatus(Order.PaymentStatus.PAID);
-        }
-
-        orderRepository.save(order);
+        // Use centralized order service for status update and notification
+        orderService.updateStatus(id, newStatus);
+        
         return ResponseEntity.ok(Map.of("success", true, "message", "Cập nhật trạng thái thành công", "status", newStatus));
     }
 

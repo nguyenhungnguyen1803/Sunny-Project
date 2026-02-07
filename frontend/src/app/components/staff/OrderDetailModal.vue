@@ -9,7 +9,7 @@
                     </div>
                     <div class="header-text">
                         <h3>Chi Tiết Đơn Hàng</h3>
-                        <p>Mã đơn hàng: <span class="order-code">#{{ order?.id || order?.orderNumber }}</span></p>
+                        <p>Mã đơn hàng: <span class="order-code">{{ order?.orderNumber || '#' + order?.id }}</span></p>
                     </div>
                 </div>
                 <button class="close-btn" @click="handleClose">
@@ -188,6 +188,10 @@ const props = defineProps({
     order: {
         type: Object,
         default: null
+    },
+    currentUserId: {
+        type: [Number, String],
+        default: null
     }
 });
 
@@ -218,6 +222,9 @@ const handlePrintInvoice = () => {
 
 const canUpdateStatus = (status) => {
     const currentStatus = props.order?.status;
+    const isAssignedToMe = props.order?.assignedStaffId == props.currentUserId;
+
+    if (!isAssignedToMe) return false;
     
     // PENDING -> PROCESSING
     if (status === 'PROCESSING' && currentStatus === 'PENDING') return true;

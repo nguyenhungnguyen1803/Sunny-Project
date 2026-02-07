@@ -12,4 +12,6 @@ public interface OrderService {
     OrderDetailDTO createOrder(Long userId, CreateOrderRequest request);
 
     OrderDetailDTO cancelOrder(Long userId, Long orderId, CancelOrderRequest request);
+    
+    void updateStatus(Long orderId, com.sunny.entity.Order.Status newStatus);
 }

@@ -20,27 +20,44 @@
             <table class="orders-table">
                 <thead>
                     <tr>
-                        <th>Mã đơn hàng</th>
-                        <th>Tên người nhận</th>
-                        <th>Số điện thoại</th>
-                        <th>Nhân viên xử lý</th>
-                        <th>Tổng tiền</th>
-                        <th>Phương thức thanh toán</th>
-                        <th>Trạng thái đơn hàng</th>
-                        <th>Thời gian tạo</th>
                         <th class="text-center">Hành động</th>
+                        <th>Mã đơn hàng</th>
+                        <th>Trạng thái</th>
+                        <th>Khách hàng</th>
+                        <th>Nhân viên xử lý</th>
+                        <th class="text-right">Tổng tiền</th>
+                        <th>Thanh toán</th>
+                        <th>Thời gian tạo</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr v-for="order in orders" :key="order.id" class="order-row">
+                        <td class="actions">
+                            <div class="action-buttons">
+                                <button 
+                                    class="btn-action btn-detail"
+                                    @click="handleViewDetail(order)"
+                                    title="Xem chi tiết">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                                <button 
+                                    v-if="canUpdateStatus(order)"
+                                    class="btn-action btn-update"
+                                    @click="handleUpdateStatus(order)"
+                                    title="Cập nhật trạng thái">
+                                    <i class="bi bi-arrow-repeat"></i>
+                                </button>
+                            </div>
+                        </td>
                         <td class="order-id">
                             <span class="id-badge">{{ order.orderNumber || order.id }}</span>
                         </td>
-                        <td class="customer-name">
-                            {{ order.shippingName || 'N/A' }}
+                        <td class="order-status">
+                            <OrderStatusBadge :status="order.status" />
                         </td>
-                        <td class="phone-number">
-                            {{ order.shippingPhone || 'N/A' }}
+                        <td class="customer-info">
+                            <div class="customer-name">{{ order.shippingName || 'N/A' }}</div>
+                            <div class="phone-number">{{ order.shippingPhone || 'N/A' }}</div>
                         </td>
                         <td class="assigned-staff">
                             <span v-if="order.assignedStaffName" class="staff-badge">
@@ -49,7 +66,7 @@
                             </span>
                             <span v-else class="unassigned">Chưa phân công</span>
                         </td>
-                        <td class="total-amount">
+                        <td class="total-amount text-right">
                             <span class="amount-text">{{ formatCurrency(order.totalAmount) }}</span>
                         </td>
                         <td class="payment-method">
@@ -58,32 +75,10 @@
                                 {{ getPaymentMethodLabel(order.paymentMethod) }}
                             </span>
                         </td>
-                        <td class="order-status">
-                            <OrderStatusBadge :status="order.status" />
-                        </td>
                         <td class="created-at">
                             <div class="date-time">
                                 <span class="date">{{ formatDate(order.createdAt) }}</span>
                                 <span class="time">{{ formatTime(order.createdAt) }}</span>
-                            </div>
-                        </td>
-                        <td class="actions">
-                            <div class="action-buttons">
-                                <button 
-                                    class="btn-action btn-detail"
-                                    @click="handleViewDetail(order)"
-                                    title="Xem chi tiết">
-                                    <i class="bi bi-eye"></i>
-                                    Chi tiết
-                                </button>
-                                <button 
-                                    v-if="canUpdateStatus(order.status)"
-                                    class="btn-action btn-update"
-                                    @click="handleUpdateStatus(order)"
-                                    title="Cập nhật trạng thái">
-                                    <i class="bi bi-arrow-repeat"></i>
-                                    Cập nhật
-                                </button>
                             </div>
                         </td>
                     </tr>
@@ -104,6 +99,10 @@ const props = defineProps({
     loading: {
         type: Boolean,
         default: false
+    },
+    currentUserId: {
+        type: [Number, String],
+        default: null
     }
 });
 
@@ -117,9 +116,14 @@ const handleUpdateStatus = (order) => {
     emit('updateStatus', order);
 };
 
-const canUpdateStatus = (status) => {
-    // Allow status updates for PENDING, PROCESSING, SHIPPING
-    return ['PENDING', 'PROCESSING', 'SHIPPING'].includes(status);
+const canUpdateStatus = (order) => {
+    // Only allow status updates if:
+    // 1. Order status is PENDING, PROCESSING, or SHIPPING
+    // 2. Order is assigned to the current staff
+    const isStatusEligible = ['PENDING', 'PROCESSING', 'SHIPPING'].includes(order.status);
+    const isAssignedToMe = order.assignedStaffId == props.currentUserId;
+    
+    return isStatusEligible && isAssignedToMe;
 };
 
 const getPaymentMethodLabel = (method) => {
@@ -276,6 +280,10 @@ const formatTime = (dateString) => {
     text-align: center;
 }
 
+.orders-table thead th.text-right {
+    text-align: right;
+}
+
 .orders-table tbody tr {
     border-bottom: 1px solid rgba(0, 0, 0, 0.05);
     transition: all 0.3s ease;
@@ -286,9 +294,10 @@ const formatTime = (dateString) => {
 }
 
 .orders-table tbody td {
-    padding: 1.25rem 1rem;
-    font-size: 0.9rem;
+    padding: 0.75rem 1rem;
+    font-size: 0.85rem;
     color: #1a1a1a;
+    vertical-align: middle;
 }
 
 /* Table Cells */
@@ -307,8 +316,16 @@ const formatTime = (dateString) => {
     font-size: 0.85rem;
 }
 
-.customer-name {
-    font-weight: 600;
+.customer-info .customer-name {
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: #111;
+}
+
+.customer-info .phone-number {
+    font-size: 0.75rem;
+    color: #6b7280;
+    font-family: inherit;
 }
 
 .phone-number {
@@ -337,9 +354,13 @@ const formatTime = (dateString) => {
     font-weight: 700;
 }
 
+.total-amount.text-right {
+    text-align: right;
+}
+
 .amount-text {
     color: #d4af37;
-    font-size: 1rem;
+    font-size: 0.9rem;
 }
 
 .method-badge {
@@ -394,15 +415,14 @@ const formatTime = (dateString) => {
 .btn-action {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.6rem 1rem;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
     border: none;
-    border-radius: 10px;
-    font-size: 0.8rem;
-    font-weight: 700;
+    border-radius: 8px;
+    font-size: 0.9rem;
     cursor: pointer;
     transition: all 0.3s ease;
-    white-space: nowrap;
 }
 
 .btn-detail {

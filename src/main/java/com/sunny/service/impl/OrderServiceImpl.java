@@ -39,6 +39,7 @@ public class OrderServiceImpl implements OrderService {
     private final VoucherRepository voucherRepository;
     private final com.sunny.repository.VoucherUsageRepository voucherUsageRepository;
     private final com.sunny.service.VoucherService voucherService;
+    private final com.sunny.service.NotificationService notificationService;
 
     @Override
     @Transactional
@@ -270,6 +271,44 @@ public class OrderServiceImpl implements OrderService {
         }
 
         return toOrderDetailDTO(order);
+    }
+
+    @Override
+    @Transactional
+    public void updateStatus(Long orderId, Order.Status newStatus) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng!"));
+
+        order.setStatus(newStatus);
+
+        // If delivered, mark payment as PAID if it was COD
+        if (newStatus == Order.Status.DELIVERED && order.getPaymentMethod() == Order.PaymentMethod.COD) {
+            order.setPaymentStatus(Order.PaymentStatus.PAID);
+        }
+
+        orderRepository.save(order);
+
+        // Create notification for the customer
+        String statusLabel = getStatusLabel(newStatus);
+        notificationService.createNotification(
+                order.getUser(),
+                "Cập nhật đơn hàng",
+                "Đơn hàng #" + order.getOrderNumber() + " đã chuyển sang trạng thái: " + statusLabel,
+                "ORDER_STATUS_UPDATED",
+                "/account/orders"
+        );
+    }
+
+    private String getStatusLabel(Order.Status status) {
+        switch (status) {
+            case PENDING: return "Chờ xác nhận";
+            case PROCESSING: return "Chờ lấy hàng";
+            case SHIPPING: return "Đang giao hàng";
+            case DELIVERED: return "Đã hoàn thành";
+            case RETURNED: return "Đã hoàn trả";
+            case CANCELLED: return "Đã hủy";
+            default: return status.name();
+        }
     }
 
     private BigDecimal getUnitPrice(Product product, ProductVariant variant) {
