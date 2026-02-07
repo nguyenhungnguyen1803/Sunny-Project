@@ -52,7 +52,7 @@ public class AdminController {
         long totalProducts = productRepository.count();
         long totalOrders = orderRepository.count();
         long totalUsers = userRepository.count();
-        
+
         // Count users by role
         long totalCustomers = userRepository.findAll().stream()
                 .filter(user -> user.getRole() == User.Role.CUSTOMER)
@@ -97,11 +97,11 @@ public class AdminController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<UserDTO>> getAllUsers() {
         List<User> users = userRepository.findAll();
-        
+
         List<UserDTO> userDTOs = users.stream()
                 .map(this::mapToUserDTO)
                 .collect(Collectors.toList());
-        
+
         return ResponseEntity.ok(userDTOs);
     }
 
@@ -110,7 +110,7 @@ public class AdminController {
     public ResponseEntity<?> createStaff(
             @Valid @RequestBody CreateStaffRequest request,
             org.springframework.security.core.Authentication authentication) {
-        
+
         // Check if email already exists
         if (userRepository.findByEmail(request.email()).isPresent()) {
             Map<String, String> error = new HashMap<>();
@@ -139,12 +139,11 @@ public class AdminController {
         staff = userRepository.save(staff);
 
         notificationService.createNotification(
-            staff,
-            "Chào mừng bạn",
-            "Tài khoản nhân viên của bạn đã được tạo. Vui lòng đổi mật khẩu trong lần đăng nhập đầu tiên.",
-            "SYSTEM",
-            "/staff/profile"
-        );
+                staff,
+                "Chào mừng bạn",
+                "Tài khoản nhân viên của bạn đã được tạo. Vui lòng đổi mật khẩu trong lần đăng nhập đầu tiên.",
+                "SYSTEM",
+                "/staff/profile");
 
         return ResponseEntity.status(HttpStatus.CREATED).body(mapToUserDTO(staff));
     }
@@ -226,11 +225,11 @@ public class AdminController {
     public ResponseEntity<AdminProductDTO> getProductById(@PathVariable Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Sản phẩm không tồn tại"));
-        
+
         // Ensure lazy collections are initialized
         product.getImages().size();
         product.getVariants().size();
-        
+
         return ResponseEntity.ok(mapToAdminDTO(product));
     }
 
@@ -249,7 +248,7 @@ public class AdminController {
         product.setPrice(request.price());
         product.setSalePrice(request.salePrice());
         product.setStockQuantity(request.stockQuantity() != null ? request.stockQuantity() : 0);
-        
+
         // Handle categories
         if (request.categoryIds() != null && !request.categoryIds().isEmpty()) {
             List<Category> categories = categoryRepository.findAllById(request.categoryIds());
@@ -268,6 +267,8 @@ public class AdminController {
             throw new RuntimeException("Sản phẩm phải thuộc ít nhất một danh mục");
         }
         product.setDescription(request.description());
+        product.setMaterialAndCare(request.materialAndCare());
+        product.setSizeGuide(request.sizeGuide());
         product.setShortDescription(request.shortDescription());
         product.setBrand(request.brand());
         product.setMinStockLevel(request.minStockLevel() != null ? request.minStockLevel() : 5);
@@ -298,20 +299,18 @@ public class AdminController {
         product = productRepository.save(product);
 
         notificationService.createNotificationForRole(
-            User.Role.STAFF,
-            "Sản phẩm mới",
-            "Sản phẩm '" + product.getName() + "' vừa được thêm vào hệ thống.",
-            "PRODUCT_NEW",
-            "/staff/products"
-        );
-        
+                User.Role.STAFF,
+                "Sản phẩm mới",
+                "Sản phẩm '" + product.getName() + "' vừa được thêm vào hệ thống.",
+                "PRODUCT_NEW",
+                "/staff/products");
+
         notificationService.createNotificationForRole(
-            User.Role.ADMIN,
-            "Sản phẩm mới",
-            "Sản phẩm '" + product.getName() + "' vừa được thêm vào hệ thống.",
-            "PRODUCT_NEW",
-            "/admin/products"
-        );
+                User.Role.ADMIN,
+                "Sản phẩm mới",
+                "Sản phẩm '" + product.getName() + "' vừa được thêm vào hệ thống.",
+                "PRODUCT_NEW",
+                "/admin/products");
 
         return ResponseEntity.status(HttpStatus.CREATED).body(mapToAdminDTO(product));
     }
@@ -358,6 +357,10 @@ public class AdminController {
         }
         if (request.description() != null)
             product.setDescription(request.description());
+        if (request.materialAndCare() != null)
+            product.setMaterialAndCare(request.materialAndCare());
+        if (request.sizeGuide() != null)
+            product.setSizeGuide(request.sizeGuide());
         if (request.shortDescription() != null)
             product.setShortDescription(request.shortDescription());
         if (request.brand() != null)
@@ -379,7 +382,7 @@ public class AdminController {
         if (request.imageUrls() != null) {
             // Modify the collection directly to leverage orphanRemoval = true
             product.getImages().clear();
-            
+
             for (int i = 0; i < request.imageUrls().size(); i++) {
                 String url = request.imageUrls().get(i);
                 if (url != null && !url.trim().isEmpty()) {
@@ -451,13 +454,13 @@ public class AdminController {
                 .collect(Collectors.toList());
 
         List<ProductImageDTO> imageDTOs = product.getImages().stream()
-                .sorted(java.util.Comparator.comparing(ProductImage::getSortOrder, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
+                .sorted(java.util.Comparator.comparing(ProductImage::getSortOrder,
+                        java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
                 .map(img -> new ProductImageDTO(
                         img.getId(),
                         img.getImageUrl(),
                         img.getIsPrimary(),
-                        img.getSortOrder()
-                ))
+                        img.getSortOrder()))
                 .collect(Collectors.toList());
 
         return new AdminProductDTO(
@@ -477,6 +480,8 @@ public class AdminController {
                 product.getCategories().stream().map(Category::getId).collect(Collectors.toList()),
                 product.getCategories().stream().map(Category::getName).collect(Collectors.toList()),
                 product.getDescription(),
+                product.getMaterialAndCare(),
+                product.getSizeGuide(),
                 product.getShortDescription(),
                 product.getBrand(),
                 product.getMinStockLevel(),
@@ -560,8 +565,9 @@ public class AdminController {
 
             for (ProductVariant v : variantsToRemove) {
                 if (orderItemRepository.countByProductVariantId(v.getId()) > 0) {
-                    throw new RuntimeException("Không thể xóa biến thể " + (v.getName() != null ? v.getName() : v.getSku())
-                            + " vì đã có dữ liệu đơn hàng liên kết. Hãy vô hiệu hóa thay vì xóa.");
+                    throw new RuntimeException(
+                            "Không thể xóa biến thể " + (v.getName() != null ? v.getName() : v.getSku())
+                                    + " vì đã có dữ liệu đơn hàng liên kết. Hãy vô hiệu hóa thay vì xóa.");
                 }
             }
             product.getVariants().removeAll(variantsToRemove);
@@ -659,14 +665,14 @@ public class AdminController {
             if (request.containsKey("parentId")) {
                 if (request.get("parentId") != null) {
                     Long parentId = ((Number) request.get("parentId")).longValue();
-                    
+
                     // Prevent setting itself as parent
                     if (parentId.equals(id)) {
                         Map<String, String> error = new HashMap<>();
                         error.put("message", "Danh mục không thể là cha của chính nó");
                         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
                     }
-                    
+
                     Category parent = categoryRepository.findById(parentId)
                             .orElseThrow(() -> new RuntimeException("Danh mục cha không tồn tại"));
                     category.setParent(parent);
@@ -695,7 +701,7 @@ public class AdminController {
             long productCount = productRepository.findAll().stream()
                     .filter(p -> p.getCategory() != null && p.getCategory().getId().equals(id))
                     .count();
-            
+
             if (productCount > 0) {
                 Map<String, String> error = new HashMap<>();
                 error.put("message", "Không thể xóa danh mục này vì đang có " + productCount + " sản phẩm");
@@ -731,8 +737,7 @@ public class AdminController {
                 category.getParent() != null ? category.getParent().getId() : null,
                 category.getIsActive(),
                 category.getCreatedAt(),
-                category.getUpdatedAt()
-        );
+                category.getUpdatedAt());
     }
 
     private UserDTO mapToUserDTO(User user) {
@@ -752,7 +757,6 @@ public class AdminController {
                 user.getLastLoginAt(),
                 user.getCreatedBy() != null ? user.getCreatedBy().getId() : null,
                 user.getCreatedAt(),
-                user.getUpdatedAt()
-        );
+                user.getUpdatedAt());
     }
 }

@@ -275,50 +275,91 @@
 
               <div class="tab-content pt-4">
                 <!-- Description Tab -->
-                <div v-show="activeTab === 'description'" class="tab-pane">
+                <div 
+                  class="tab-pane fade" 
+                  :class="{ 'active show': activeTab === 'description' }"
+                  id="tab-description"
+                >
                   <p class="text-muted mb-4" v-if="product.shortDescription">{{ product.shortDescription }}</p>
                   <div v-if="product.description">
-                    <ul class="description-list">
-                      <li v-for="(line, index) in getDescriptionLines(product.description)" :key="index">{{ line }}</li>
-                    </ul>
+                    <div class="description-content" v-html="formatDescription(product.description)"></div>
                   </div>
                   <p class="text-muted" v-else-if="!product.shortDescription">Chưa có mô tả chi tiết cho sản phẩm này.</p>
                 </div>
 
                 <!-- Material & Care Tab -->
-                <div v-show="activeTab === 'material'" class="tab-pane">
-                  <div v-if="product.brand || product.weight">
-                    <table class="table table-borderless">
-                      <tbody>
-                        <tr v-if="product.brand">
-                          <td class="fw-semibold" style="width: 150px;">Thương hiệu</td>
-                          <td>{{ product.brand }}</td>
-                        </tr>
-                        <tr v-if="product.weight">
-                          <td class="fw-semibold">Trọng lượng</td>
-                          <td>{{ product.weight }} kg</td>
-                        </tr>
-                        <tr v-if="product.dimensions">
-                          <td class="fw-semibold">Kích thước</td>
-                          <td>{{ product.dimensions }}</td>
-                        </tr>
-                      </tbody>
-                    </table>
+                <div 
+                  class="tab-pane fade" 
+                  :class="{ 'active show': activeTab === 'material' }"
+                  id="tab-material"
+                >
+                  <div v-if="product.materialAndCare">
+                    <div class="material-content" v-html="formatDescription(product.materialAndCare)"></div>
                   </div>
-                  <p class="text-muted" v-else>Chưa có thông tin về chất liệu và cách bảo quản.</p>
+                  <div v-else>
+                    <div v-if="product.brand || product.weight">
+                      <table class="table table-borderless">
+                        <tbody>
+                          <tr v-if="product.brand">
+                            <td class="fw-semibold" style="width: 150px;">Thương hiệu</td>
+                            <td>{{ product.brand }}</td>
+                          </tr>
+                          <tr v-if="product.weight">
+                            <td class="fw-semibold">Trọng lượng</td>
+                            <td>{{ product.weight }} kg</td>
+                          </tr>
+                          <tr v-if="product.dimensions">
+                            <td class="fw-semibold">Kích thước</td>
+                            <td>{{ product.dimensions }}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <p class="text-muted" v-else>Chưa có thông tin về chất liệu và cách bảo quản.</p>
+                  </div>
                 </div>
 
                 <!-- Size Guide Tab -->
-                <div v-show="activeTab === 'sizeguide'" class="tab-pane">
-                  <p class="text-muted">Hướng dẫn chọn size sẽ được cập nhật sớm.</p>
+                <div 
+                  class="tab-pane fade" 
+                  :class="{ 'active show': activeTab === 'sizeguide' }"
+                  id="tab-sizeguide"
+                >
+                  <div v-if="product.sizeGuide">
+                    <div class="size-guide-content" v-html="formatDescription(product.sizeGuide)"></div>
+                  </div>
+                  <p class="text-muted" v-else>Hướng dẫn chọn size sẽ được cập nhật sớm.</p>
                 </div>
 
                 <!-- Reviews Tab -->
-                <div v-show="activeTab === 'reviews'" class="tab-pane">
+                <div 
+                  class="tab-pane fade" 
+                  :class="{ 'active show': activeTab === 'reviews' }"
+                  id="tab-reviews"
+                >
                   <p class="text-muted">Chưa có đánh giá nào cho sản phẩm này.</p>
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Related Products Section -->
+      <div v-if="relatedProducts.length > 0" class="related-products-section mt-5 px-5">
+        <div class="d-flex justify-content-between align-items-end mb-4">
+          <div>
+            <span class="text-accent text-uppercase fw-bold ls-widest small d-block mb-1">CÓ THỂ BẠN CŨNG THÍCH</span>
+            <h2 class="fw-800 text-main mb-0">Sản Phẩm Liên Quan</h2>
+          </div>
+          <router-link to="/products" class="text-decoration-none text-dark fw-bold small ls-wide hover-accent transition">
+            XEM TẤT CẢ <i class="bi bi-arrow-right ms-1"></i>
+          </router-link>
+        </div>
+        
+        <div class="row g-4">
+          <div v-for="item in relatedProducts" :key="item.id" class="col-6 col-md-4 col-lg-3">
+            <ProductCard :product="item" />
           </div>
         </div>
       </div>
@@ -330,8 +371,9 @@
 import { ref, onMounted, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useToast } from 'vue-toastification';
-import { getProductBySlug } from '../../services/productService';
+import { getProductBySlug, getRelatedProducts } from '../../services/productService';
 import useStore from '../store/index';
+import ProductCard from '../components/ProductCard.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -348,6 +390,8 @@ const selectedColor = ref(null);
 const quantity = ref(1);
 const activeTab = ref('description');
 const rating = ref(4.5); // Mock rating, can be fetched from API later
+const relatedProducts = ref([]);
+const relatedLoading = ref(false);
 
 // Color mapping for color swatches (English and Vietnamese)
 const colorMap = {
@@ -558,6 +602,20 @@ const fetchProductDetail = async () => {
   }
 };
 
+const fetchRelatedProducts = async () => {
+  if (!product.value || !product.value.categoryIds || product.value.categoryIds.length === 0) return;
+  
+  try {
+    relatedLoading.value = true;
+    const data = await getRelatedProducts(product.value.id, product.value.categoryIds, 4);
+    relatedProducts.value = data;
+  } catch (err) {
+    console.error('Error fetching related products:', err);
+  } finally {
+    relatedLoading.value = false;
+  }
+};
+
 const selectSize = (size) => {
   selectedSize.value = size;
   
@@ -729,14 +787,9 @@ const getStarClass = (index) => {
   }
 };
 
-const getDescriptionLines = (description) => {
-  if (!description) return [];
-  // Split by newlines or bullet points
-  return description
-    .split(/\n|•|·/)
-    .map(line => line.trim())
-    .filter(line => line.length > 0)
-    .map(line => line.startsWith('-') ? line.substring(1).trim() : line);
+const formatDescription = (text) => {
+  if (!text) return '';
+  return text.replace(/\n/g, '<br>');
 };
 
 // Watch for route changes
@@ -747,8 +800,9 @@ watch(() => route.params.slug, (newSlug) => {
 });
 
 // Lifecycle
-onMounted(() => {
-  fetchProductDetail();
+onMounted(async () => {
+  await fetchProductDetail();
+  fetchRelatedProducts();
 });
 </script>
 

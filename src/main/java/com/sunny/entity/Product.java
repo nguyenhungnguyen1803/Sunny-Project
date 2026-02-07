@@ -37,6 +37,12 @@ public class Product {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "material_and_care", columnDefinition = "TEXT")
+    private String materialAndCare;
+
+    @Column(name = "size_guide", columnDefinition = "TEXT")
+    private String sizeGuide;
+
     @Column(name = "short_description", length = 500)
     private String shortDescription;
 
@@ -57,11 +63,7 @@ public class Product {
     private Category category;
 
     @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-        name = "product_category_assignment",
-        joinColumns = @JoinColumn(name = "product_id"),
-        inverseJoinColumns = @JoinColumn(name = "category_id")
-    )
+    @JoinTable(name = "product_category_assignment", joinColumns = @JoinColumn(name = "product_id"), inverseJoinColumns = @JoinColumn(name = "category_id"))
     @lombok.EqualsAndHashCode.Exclude
     @lombok.ToString.Exclude
     private java.util.Set<Category> categories = new java.util.HashSet<>();
