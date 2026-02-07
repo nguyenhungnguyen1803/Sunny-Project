@@ -206,12 +206,30 @@
                   </div>
                 </div>
 
-                <el-form-item label="Mô tả chi tiết" class="lux-form-item">
+                <el-form-item label="Description" class="lux-form-item">
                   <el-input
                     v-model="productForm.description"
                     type="textarea"
-                    rows="6"
+                    rows="4"
                     placeholder="Viết mô tả cuốn hút cho sản phẩm này..."
+                  />
+                </el-form-item>
+
+                <el-form-item label="Material & Care" class="lux-form-item">
+                  <el-input
+                    v-model="productForm.materialAndCare"
+                    type="textarea"
+                    rows="3"
+                    placeholder="Thông tin về chất liệu và cách bảo quản..."
+                  />
+                </el-form-item>
+
+                <el-form-item label="Size Guide" class="lux-form-item">
+                  <el-input
+                    v-model="productForm.sizeGuide"
+                    type="textarea"
+                    rows="3"
+                    placeholder="Hướng dẫn chọn kích thước..."
                   />
                 </el-form-item>
               </div>
@@ -410,6 +428,8 @@ const productForm = ref({
   stockQuantity: 0,
   minStockLevel: 5,
   description: '',
+  materialAndCare: '',
+  sizeGuide: '',
   brand: '',
   isActive: true,
   isFeatured: false,
@@ -535,7 +555,7 @@ const openEditDialog = (product) => {
 const resetForm = () => {
   productForm.value = {
     name: '', sku: '', categoryId: null, categoryIds: [], price: 0, salePrice: null,
-    stockQuantity: 0, minStockLevel: 5, description: '', brand: '',
+    stockQuantity: 0, minStockLevel: 5, description: '', materialAndCare: '', sizeGuide: '', brand: '',
     isActive: true, isFeatured: false, isNew: false, imageUrls: [''], variants: []
   };
   selectedAttributes.value = { size: [], color: [], material: [] };

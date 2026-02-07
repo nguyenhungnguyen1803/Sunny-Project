@@ -25,8 +25,7 @@ public class ProductController {
             @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice,
             @RequestParam(required = false) String sortBy,
-            @RequestParam(required = false) String search
-    ) {
+            @RequestParam(required = false) String search) {
         List<Long> categoryIdList = null;
         if (categoryIds != null && !categoryIds.isEmpty()) {
             categoryIdList = Arrays.stream(categoryIds.split(","))
@@ -38,12 +37,13 @@ public class ProductController {
         String searchKeyword = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
 
         // If no filters are provided, use the simple method
-        if (categoryIdList == null && minPrice == null && maxPrice == null && 
-            (sortBy == null || sortBy.isEmpty()) && searchKeyword == null) {
+        if (categoryIdList == null && minPrice == null && maxPrice == null &&
+                (sortBy == null || sortBy.isEmpty()) && searchKeyword == null) {
             return ResponseEntity.ok(productService.getAllActiveProducts());
         }
 
-        return ResponseEntity.ok(productService.getFilteredProducts(categoryIdList, minPrice, maxPrice, sortBy, searchKeyword));
+        return ResponseEntity
+                .ok(productService.getFilteredProducts(categoryIdList, minPrice, maxPrice, sortBy, searchKeyword));
     }
 
     @GetMapping("/get-by-id/{id}")
@@ -54,5 +54,13 @@ public class ProductController {
     @GetMapping("/{slug}")
     public ResponseEntity<ProductDetailDTO> getProductDetail(@PathVariable String slug) {
         return ResponseEntity.ok(productService.getProductBySlug(slug));
+    }
+
+    @GetMapping("/{id}/related")
+    public ResponseEntity<List<ProductCardDTO>> getRelatedProducts(
+            @PathVariable Long id,
+            @RequestParam List<Long> categoryIds,
+            @RequestParam(defaultValue = "4") int limit) {
+        return ResponseEntity.ok(productService.getRelatedProducts(id, categoryIds, limit));
     }
 }

@@ -50,8 +50,24 @@ export const getProductById = async (id) => {
     }
 };
 
+export const getRelatedProducts = async (id, categoryIds, limit = 4) => {
+    try {
+        const response = await api.get(`/products/${id}/related`, {
+            params: {
+                categoryIds: categoryIds.join(','),
+                limit
+            }
+        });
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching related products:', error);
+        throw error;
+    }
+};
+
 export default {
     getAllProducts,
     getProductBySlug,
-    getProductById
+    getProductById,
+    getRelatedProducts
 };
