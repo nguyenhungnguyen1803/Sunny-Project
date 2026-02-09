@@ -27,6 +27,7 @@ public class PurchaseOrderService {
     private final SupplierRepository supplierRepository;
     private final ProductRepository productRepository;
     private final ProductVariantRepository productVariantRepository;
+    private final StockNotificationService notificationService;
 
     /**
      * Get all purchase orders
@@ -155,12 +156,18 @@ public class PurchaseOrderService {
                 variant.setStockQuantity(variant.getStockQuantity() + item.getQuantity());
                 variant.setCostPrice(item.getCostPrice());
                 productVariantRepository.save(variant);
+
+                // Notify if stock was 0 before replenishment
+                notificationService.processStockUpdate(variant.getProduct().getId(), variant.getId());
             } else {
                 // Update product stock and cost price
                 Product product = item.getProduct();
                 product.setStockQuantity(product.getStockQuantity() + item.getQuantity());
                 product.setCostPrice(item.getCostPrice());
                 productRepository.save(product);
+
+                // Notify if stock was 0 before replenishment
+                notificationService.processStockUpdate(product.getId(), null);
             }
         }
 

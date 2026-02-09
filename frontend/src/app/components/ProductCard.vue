@@ -117,7 +117,7 @@
                       <i class="bi bi-dash"></i>
                     </button>
                     <span class="qty-value">{{ quantity }}</span>
-                    <button @click="quantity++" class="qty-btn">
+                    <button @click="quantity < (selectedVariant ? selectedVariant.stockQuantity : 99) ? quantity++ : null" class="qty-btn" :disabled="selectedVariant && quantity >= selectedVariant.stockQuantity">
                       <i class="bi bi-plus"></i>
                     </button>
                   </div>
@@ -130,12 +130,22 @@
             </div>
 
             <div class="drawer-footer p-3 border-top bg-white">
+              <div v-if="selectedVariant" class="text-center mb-2 small fw-bold">
+                <span v-if="selectedVariant.stockQuantity <= 0" class="text-danger">
+                  <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                  Phân loại này đã hết hàng
+                </span>
+                <span v-else class="text-secondary">
+                  Còn lại: <span class="text-dark">{{ selectedVariant.stockQuantity }}</span> sản phẩm
+                </span>
+              </div>
               <button 
                 @click="submitAddToCart" 
                 class="btn-submit-cart w-100 py-3 rounded-4 fw-bold text-uppercase ls-widest"
-                :disabled="!isSelectionValid"
+                :disabled="!isSelectionValid || (selectedVariant && selectedVariant.stockQuantity <= 0)"
               >
-                {{ isSelectionValid ? 'XÁC NHẬN THÊM' : 'VUI LÒNG CHỌN' }}
+                <span v-if="selectedVariant && selectedVariant.stockQuantity <= 0">HẾT HÀNG</span>
+                <span v-else>{{ isSelectionValid ? 'XÁC NHẬN THÊM' : 'VUI LÒNG CHỌN' }}</span>
               </button>
             </div>
           </div>
@@ -272,6 +282,14 @@ const isSelectionValid = computed(() => {
     const needsColor = uniqueColors.value.length > 0;
     const needsSize = uniqueSizes.value.length > 0;
     return (!needsColor || selectedColor.value) && (!needsSize || selectedSize.value);
+});
+
+const selectedVariant = computed(() => {
+    if (!fullProduct.value || !fullProduct.value.variants) return null;
+    return fullProduct.value.variants.find(v => 
+        (!selectedColor.value || v.color === selectedColor.value) && 
+        (!selectedSize.value || v.size === selectedSize.value)
+    );
 });
 
 const goToDetail = () => {

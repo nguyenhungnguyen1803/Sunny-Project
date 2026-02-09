@@ -172,7 +172,14 @@
                     </button>
                   </div>
                   <div class="stock-status text-small">
-                    <span v-if="stockQuantity > 0" class="text-secondary">Chỉ còn <span class="fw-bold text-dark">{{ stockQuantity }}</span> sản phẩm</span>
+                    <!-- Only show specific stock message if selection made or no variants -->
+                    <template v-if="currentVariant || (product && (!product.variants || product.variants.length === 0))">
+                      <span v-if="stockQuantity > 0" class="text-secondary">Chỉ còn <span class="fw-bold text-dark">{{ stockQuantity }}</span> sản phẩm</span>
+                      <span v-else class="text-danger fw-bold fs-6">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                        Sản phẩm này đã hết hàng
+                      </span>
+                    </template>
                   </div>
                 </div>
 
@@ -180,12 +187,21 @@
                   <button 
                     @click="handleAddToCart"
                     class="btn-cart-main w-100"
+                    :disabled="isSelectionOOS"
+                    :class="{ 'opacity-50 grayscale': isSelectionOOS }"
                   >
                     <i class="bi bi-bag-plus me-2"></i>
                     THÊM VÀO GIỎ HÀNG
                   </button>
                   <div class="d-flex gap-2">
-                    <button @click="handleBuyNow" class="btn-buy-now flex-grow-1">MUA NGAY</button>
+                    <button 
+                      @click="handleBuyNow" 
+                      class="btn-buy-now flex-grow-1"
+                      :disabled="isSelectionOOS"
+                      :class="{ 'opacity-50': isSelectionOOS }"
+                    >
+                      MUA NGAY
+                    </button>
                     <button 
                       @click="handleWishlistToggle"
                       class="btn-heart-luxury"
@@ -551,6 +567,18 @@ const stockQuantity = computed(() => {
     return currentVariant.value.stockQuantity || 0;
   }
   return product.value?.stockQuantity || 0;
+});
+
+const isSelectionOOS = computed(() => {
+  // If product has variants, check if variant selected and its stock
+  if (product.value?.variants && product.value.variants.length > 0) {
+    if (selectedSize.value && selectedColor.value) {
+      return currentVariant.value ? (currentVariant.value.stockQuantity <= 0) : false;
+    }
+    return false; // No full selection yet, hide warning on initial load
+  }
+  // No variants, use product stock
+  return product.value ? (product.value.stockQuantity <= 0) : false;
 });
 
 const displayPrice = computed(() => {
@@ -1135,6 +1163,18 @@ onMounted(async () => {
 .tab-content {
   padding: 30px;
 }
+
+.opacity-50 {
+  opacity: 0.5;
+}
+
+.grayscale {
+  filter: grayscale(1);
+}
+
+.border-danger {
+  border-color: #dc3545 !important;
+}
 /* Premium Selectors */
 .option-container {
   border-top: 1px solid var(--bg-soft);
@@ -1194,6 +1234,8 @@ onMounted(async () => {
   cursor: pointer;
   position: relative;
   transition: var(--transition);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 
 .color-node .ring {
