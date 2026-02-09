@@ -38,18 +38,39 @@
                   <div 
                     v-for="category in categories" 
                     :key="category.id"
-                    class="category-tick-item mb-3"
+                    class="category-group mb-4"
                   >
-                    <label class="tick-container">
-                      <input
-                        type="checkbox"
-                        :value="category.id"
-                        v-model="selectedCategories"
-                        @change="applyFilters"
-                      />
-                      <span class="tick-mark"></span>
-                      <span class="tick-label">{{ category.name }}</span>
-                    </label>
+                    <!-- Parent Category -->
+                    <div class="category-tick-item mb-2">
+                      <label class="tick-container parent-tick">
+                        <input
+                          type="checkbox"
+                          :value="category.id"
+                          v-model="selectedCategories"
+                          @change="applyFilters"
+                        />
+                        <span class="tick-mark"></span>
+                        <span class="tick-label fw-bold">{{ category.name }}</span>
+                      </label>
+                    </div>
+                    
+                    <!-- Child Categories -->
+                    <div 
+                      v-for="child in category.children" 
+                      :key="child.id"
+                      class="category-tick-item mb-2 ms-4"
+                    >
+                      <label class="tick-container child-tick">
+                        <input
+                          type="checkbox"
+                          :value="child.id"
+                          v-model="selectedCategories"
+                          @change="applyFilters"
+                        />
+                        <span class="tick-mark"></span>
+                        <span class="tick-label">{{ child.name }}</span>
+                      </label>
+                    </div>
                   </div>
                 </div>
               </div>

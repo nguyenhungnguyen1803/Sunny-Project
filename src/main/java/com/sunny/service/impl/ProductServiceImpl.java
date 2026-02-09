@@ -4,9 +4,10 @@ import com.sunny.dto.productdto.ProductCardDTO;
 import com.sunny.dto.productdto.ProductDetailDTO;
 import com.sunny.dto.productdto.ProductImageDTO;
 import com.sunny.dto.productdto.ProductVariantDTO;
+import com.sunny.entity.Category;
 import com.sunny.entity.Product;
 import com.sunny.entity.ProductImage;
-import com.sunny.entity.ProductVariant;
+import com.sunny.repository.CategoryRepository;
 import com.sunny.repository.ProductRepository;
 import com.sunny.service.ProductService;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,7 @@ import java.util.stream.Collectors;
 public class ProductServiceImpl implements ProductService {
 
         private final ProductRepository productRepository;
+        private final CategoryRepository categoryRepository;
 
         @Override
         public List<ProductCardDTO> getAllActiveProducts() {
@@ -43,8 +45,17 @@ public class ProductServiceImpl implements ProductService {
                                 ? searchKeyword.trim()
                                 : null;
 
+                // Expand category IDs to include all children
+                List<Long> expandedCategoryIds = null;
+                if (categoryIds != null && !categoryIds.isEmpty()) {
+                        expandedCategoryIds = new java.util.ArrayList<>();
+                        for (Long categoryId : categoryIds) {
+                                expandedCategoryIds.addAll(getAllCategoryIds(categoryId));
+                        }
+                }
+
                 List<Product> products = productRepository.findActiveProductsWithFilters(
-                                categoryIds != null && !categoryIds.isEmpty() ? categoryIds : null,
+                                expandedCategoryIds,
                                 minPrice,
                                 maxPrice,
                                 normalizedSearch);
@@ -87,7 +98,6 @@ public class ProductServiceImpl implements ProductService {
                                 .orElseThrow(() -> new RuntimeException("Product not found with slug: " + slug));
                 return mapToDetailDTO(product);
         }
-
 
         @Override
         public ProductDetailDTO getProductById(Long id) {
@@ -172,5 +182,16 @@ public class ProductServiceImpl implements ProductService {
                                                 .collect(Collectors.toList()),
                                 product.getCategories().stream().map(com.sunny.entity.Category::getName)
                                                 .collect(Collectors.toList()));
+        }
+
+        private List<Long> getAllCategoryIds(Long categoryId) {
+                List<Long> ids = new java.util.ArrayList<>();
+                ids.add(categoryId);
+                categoryRepository.findById(categoryId).ifPresent(category -> {
+                        for (Category child : category.getChildren()) {
+                                ids.addAll(getAllCategoryIds(child.getId()));
+                        }
+                });
+                return ids;
         }
 }
