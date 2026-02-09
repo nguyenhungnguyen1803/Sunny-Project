@@ -22,8 +22,58 @@
             <li class="nav-item px-lg-3">
               <router-link to="/" class="nav-link-lux" active-class="active">TRANG CHỦ</router-link>
             </li>
-            <li class="nav-item px-lg-3">
-              <router-link to="/products" class="nav-link-lux" active-class="active">SẢN PHẨM</router-link>
+            <li 
+              class="nav-item px-lg-3 mega-menu-trigger"
+              @mouseenter="showMegaMenu"
+              @mouseleave="hideMegaMenu"
+            >
+              <router-link to="/products" class="nav-link-lux" active-class="active">
+                SẢN PHẨM <i class="bi bi-chevron-down ms-1 small opacity-50"></i>
+              </router-link>
+              
+              <!-- Mega Menu Content -->
+              <div class="mega-menu-wrapper" v-show="isMegaMenuOpen">
+                <div class="container py-5">
+                  <div class="row g-4">
+                    <div 
+                      v-for="category in categories" 
+                      :key="category.id" 
+                      class="col-lg-3"
+                    >
+                      <h6 class="mega-menu-title">{{ category.name }}</h6>
+                      <ul class="mega-menu-list">
+                        <li>
+                          <router-link 
+                            :to="{ path: '/products', query: { category: category.id } }"
+                            class="mega-menu-link all-btn"
+                          >
+                            Tất cả {{ category.name }}
+                          </router-link>
+                        </li>
+                        <li v-for="child in category.children" :key="child.id">
+                          <router-link 
+                            :to="{ path: '/products', query: { category: child.id } }"
+                            class="mega-menu-link"
+                          >
+                            {{ child.name }}
+                          </router-link>
+                        </li>
+                      </ul>
+                    </div>
+                    <!-- Right side promo visual (Optional) -->
+                    <div class="col-lg-3 ms-auto d-none d-xl-block">
+                      <div class="mega-promo-card">
+                        <img src="../assets/image/sunny_logo.png" alt="Sunny Logo" class="promo-img">
+                        <div class="promo-content">
+                          <span class="badge-new">NEW</span>
+                          <h6>Sunny Collection 2026</h6>
+                          <router-link to="/products" class="btn-shop-now">Khám phá ngay</router-link>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </li>
             <li class="nav-item px-lg-3">
               <router-link to="/about" class="nav-link-lux" active-class="active">VỀ CHÚNG TÔI</router-link>
@@ -151,7 +201,21 @@ const { cartCount, wishlistCount, user, logout } = useStore();
 
 const notifications = ref([]);
 const unreadCount = ref(0);
+const categories = ref([]);
+const isMegaMenuOpen = ref(false);
 let pollInterval = null;
+
+const fetchCategories = async () => {
+  try {
+    const res = await api.get('/categories');
+    categories.value = res.data;
+  } catch (error) {
+    console.error('Error fetching categories');
+  }
+};
+
+const showMegaMenu = () => { isMegaMenuOpen.value = true; };
+const hideMegaMenu = () => { isMegaMenuOpen.value = false; };
 
 const fetchNotifications = async () => {
   if (!user.value) return;
@@ -210,6 +274,7 @@ const timeAgo = (date) => {
 };
 
 onMounted(() => {
+  fetchCategories();
   if (user.value) {
     fetchNotifications();
     pollInterval = setInterval(fetchNotifications, 60000);
@@ -498,6 +563,130 @@ const handleLogout = async () => {
 @keyframes slideInUp {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* Mega Menu */
+.mega-menu-trigger {
+  position: static !important;
+}
+
+.mega-menu-wrapper {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  background: white;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+  border-top: 1px solid rgba(0,0,0,0.05);
+  animation: slideInDown 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 1000;
+}
+
+@keyframes slideInDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.mega-menu-title {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #1a1a1a;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 20px;
+  position: relative;
+  padding-bottom: 10px;
+}
+
+.mega-menu-title::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 30px;
+  height: 2px;
+  background: var(--sunny-primary, #28a745);
+}
+
+.mega-menu-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.mega-menu-list li {
+  margin-bottom: 10px;
+}
+
+.mega-menu-link {
+  font-size: 0.85rem;
+  color: #666;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  display: inline-block;
+}
+
+.mega-menu-link:hover {
+  color: var(--sunny-primary, #28a745);
+  transform: translateX(5px);
+}
+
+.mega-menu-link.all-btn {
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.mega-promo-card {
+  background: #f8f9fa;
+  border-radius: 16px;
+  overflow: hidden;
+  position: relative;
+  height: 100%;
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+  text-align: center;
+  transition: transform 0.3s ease;
+}
+
+.mega-promo-card:hover {
+  transform: translateY(-5px);
+}
+
+.promo-img {
+  width: 80px;
+  margin-bottom: 20px;
+  opacity: 0.8;
+}
+
+.badge-new {
+  background: var(--sunny-primary, #28a745);
+  color: white;
+  font-size: 0.6rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 100px;
+  margin-bottom: 10px;
+  display: inline-block;
+}
+
+.btn-shop-now {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #1a1a1a;
+  text-decoration: none;
+  border-bottom: 2px solid #1a1a1a;
+  margin-top: 15px;
+  display: inline-block;
+  transition: all 0.3s;
+}
+
+.btn-shop-now:hover {
+  color: var(--sunny-primary, #28a745);
+  border-color: var(--sunny-primary, #28a745);
 }
 
 /* Notifications */
