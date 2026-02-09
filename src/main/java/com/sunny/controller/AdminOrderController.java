@@ -27,6 +27,7 @@ public class AdminOrderController {
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
     private final com.sunny.service.NotificationService notificationService;
+    private final com.sunny.service.OrderService orderService;
 
     @GetMapping
     public ResponseEntity<List<AdminOrderDTO>> getAllOrders(@RequestParam(required = false) String status) {
@@ -63,27 +64,21 @@ public class AdminOrderController {
         }
         
         String statusStr = statusUpdate.get("status");
-        order.setStatus(Order.Status.valueOf(statusStr));
+        Order.Status newStatus = Order.Status.valueOf(statusStr);
         
         if (statusUpdate.containsKey("paymentStatus")) {
             order.setPaymentStatus(Order.PaymentStatus.valueOf(statusUpdate.get("paymentStatus")));
+            orderRepository.save(order);
         }
         
-        orderRepository.save(order);
-        
+        // Use centralized order service for status update and notification
+        orderService.updateStatus(id, newStatus);
+
         notificationService.createNotificationForAdmins(
             "Cập nhật đơn hàng",
-            "Đơn hàng #" + order.getOrderNumber() + " vừa được đổi trạng thái sang: " + order.getStatus().name(),
+            "Đơn hàng #" + order.getOrderNumber() + " vừa được đổi trạng thái sang: " + newStatus.name(),
             "ORDER_STATUS",
             "/admin/orders"
-        );
-
-        notificationService.createNotification(
-            order.getUser(),
-            "Cập nhật đơn hàng",
-            "Đơn hàng #" + order.getOrderNumber() + " " + getStatusLabel(order.getStatus()).toLowerCase() + ".",
-            "ORDER_STATUS",
-            "/account/orders"
         );
         
         return ResponseEntity.ok(mapToDTO(order));

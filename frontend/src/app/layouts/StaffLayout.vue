@@ -1,46 +1,47 @@
 <template>
   <el-container class="staff-lux-layout">
     <!-- Sidebar -->
-    <el-aside width="260px" class="lux-sidebar shadow-lg">
+    <el-aside :width="isCollapsed ? '84px' : '260px'" class="lux-sidebar shadow-lg" :class="{ 'is-collapsed': isCollapsed }">
       <div class="sidebar-header d-flex align-items-center px-4">
         <img src="@/app/assets/image/sunny_logo.png" alt="Sunny Logo" class="staff-logo-lux" />
-        <div class="logo-text ms-3 d-flex flex-column">
+        <div class="logo-text ms-3 d-flex flex-column" v-if="!isCollapsed">
           <span class="text-white fw-800 ls-wide small">SUNNY</span>
           <span class="text-accent smaller fw-bold ls-widest mt-n1 text-uppercase">Staff</span>
         </div>
       </div>
 
-      <div class="sidebar-content mt-4">
-        <div class="sidebar-section-label px-4 text-muted ls-widest x-small mb-3 text-uppercase">CÔNG VIỆC</div>
+      <div class="sidebar-content mt-4 flex-grow-1 overflow-y-auto">
+        <div class="sidebar-section-label px-4 text-muted ls-widest x-small mb-3 text-uppercase" v-if="!isCollapsed">CÔNG VIỆC</div>
         
         <el-menu
           :default-active="activeMenu"
           class="staff-menu-lux border-0"
           router
+          :collapse="isCollapsed"
         >
           <el-menu-item index="/staff/orders" class="lux-nav-item">
             <el-icon><List /></el-icon>
-            <span class="ls-wide">Đơn Hàng</span>
+            <span class="ls-wide" v-if="!isCollapsed">Đơn Hàng</span>
           </el-menu-item>
           <el-menu-item index="/staff/products" class="lux-nav-item">
             <el-icon><Box /></el-icon>
-            <span class="ls-wide">Kho Hàng</span>
+            <span class="ls-wide" v-if="!isCollapsed">Kho Hàng</span>
           </el-menu-item>
           <el-menu-item index="/staff/profile" class="lux-nav-item">
             <el-icon><Avatar /></el-icon>
-            <span class="ls-wide">Hồ Sơ</span>
+            <span class="ls-wide" v-if="!isCollapsed">Hồ Sơ</span>
           </el-menu-item>
           
-          <div class="sidebar-divider my-4 mx-4"></div>
+          <div class="sidebar-divider my-4 mx-4" v-if="!isCollapsed"></div>
           
-          <el-menu-item @click="handleLogout" class="lux-nav-item logout-btn">
+          <div @click="handleLogout" class="lux-nav-item logout-btn d-flex align-items-center px-4 clickable" :class="isCollapsed ? 'justify-content-center' : 'mx-1'">
             <el-icon><SwitchButton /></el-icon>
-            <span class="ls-wide uppercase">Thoát Hệ Thống</span>
-          </el-menu-item>
+            <span class="ls-wide uppercase" v-if="!isCollapsed">Thoát Hệ Thống</span>
+          </div>
         </el-menu>
       </div>
 
-      <div class="sidebar-footer p-4">
+      <div class="sidebar-footer p-4" v-if="!isCollapsed">
         <div class="staff-badge d-flex align-items-center gap-2">
           <div class="badge-dot"></div>
           <span class="smaller fw-bold ls-wide">STAFF PORTAL v1.5</span>
@@ -51,9 +52,14 @@
     <el-container>
       <!-- Top Header -->
       <el-header class="lux-header d-flex align-items-center justify-content-between px-5">
-        <div class="header-left">
-          <h4 class="mb-0 fw-800 text-main ls-tight">{{ currentPageTitle }}</h4>
-          <span class="text-muted smaller ls-wide">{{ currentSubtitle }}</span>
+        <div class="header-left d-flex align-items-center">
+          <div class="sidebar-toggle me-4 clickable" @click="isCollapsed = !isCollapsed">
+            <i class="bi" :class="isCollapsed ? 'bi-list' : 'bi-text-indent-left'"></i>
+          </div>
+          <div>
+            <h4 class="mb-0 fw-800 text-main ls-tight">{{ currentPageTitle }}</h4>
+            <span class="text-muted smaller ls-wide">{{ currentSubtitle }}</span>
+          </div>
         </div>
         
         <div class="header-right d-flex align-items-center gap-4">
@@ -131,6 +137,7 @@ import { List, Box, Avatar, SwitchButton } from '@element-plus/icons-vue';
 import useStore from '../store/index';
 import api from '../../services/axios';
 import Swal from 'sweetalert2';
+const isCollapsed = ref(false);
 
 const route = useRoute();
 const router = useRouter();
@@ -264,6 +271,8 @@ const handleLogout = () => {
   display: flex;
   flex-direction: column;
   z-index: 100;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow-x: hidden;
 }
 
 .sidebar-header {
@@ -300,6 +309,7 @@ const handleLogout = () => {
   transition: all 0.3s ease;
   font-weight: 600;
   font-size: 0.85rem;
+  padding: 0 20px !important;
 }
 
 .staff-menu-lux :deep(.el-menu-item.is-active) {
@@ -357,10 +367,34 @@ const handleLogout = () => {
   background: #28a745; border: 2px solid white; border-radius: 50%;
 }
 
+.sidebar-toggle {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8f9fa;
+  border-radius: 12px;
+  font-size: 1.25rem;
+  color: #111;
+  transition: all 0.3s ease;
+}
+
+.sidebar-toggle:hover {
+  background: #111;
+  color: white;
+  transform: rotate(180deg);
+}
+
 .staff-avatar { background: #111; border: 2px solid #eee; }
 
 /* Main Content */
-.lux-main { background-color: #fcfcfc; }
+.lux-main { background-color: #fcfcfc; padding: 2rem !important; }
+
+.content-wrapper-lux {
+  max-width: 100%;
+  margin: 0;
+}
 
 .fade-slide-enter-active, .fade-slide-leave-active { transition: all 0.3s ease; }
 .fade-slide-enter-from { opacity: 0; transform: translateY(10px); }
@@ -410,5 +444,26 @@ const handleLogout = () => {
 @media (max-width: 991px) {
   .lux-sidebar { width: 80px !important; }
   .logo-text, .ls-wide, .sidebar-section-label, .sidebar-footer, .user-info-text { display: none !important; }
+  .lux-nav-item { padding: 0 !important; justify-content: center !important; }
+  .lux-nav-item .el-icon { margin: 0 !important; }
+}
+
+.overflow-y-auto {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.1) transparent;
+}
+
+.overflow-y-auto::-webkit-scrollbar {
+  width: 4px;
+}
+
+.overflow-y-auto::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.1);
+  border-radius: 10px;
+}
+
+.clickable {
+  cursor: pointer;
 }
 </style>

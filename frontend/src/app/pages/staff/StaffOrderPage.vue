@@ -72,6 +72,14 @@
                     />
                 </div>
 
+                <div class="filter-item view-all-toggle">
+                    <label class="checkbox-container">
+                        <input type="checkbox" v-model="viewAll" @change="handleFilterChange">
+                        <span class="checkmark"></span>
+                        Xem tất cả đơn hàng
+                    </label>
+                </div>
+
                 <button class="btn-reset" @click="resetFilters">
                     <i class="bi bi-arrow-clockwise"></i>
                     Đặt lại
@@ -83,6 +91,7 @@
         <OrderList 
             :orders="filteredOrders"
             :loading="loading"
+            :currentUserId="store.user.value?.id"
             @viewDetail="handleViewDetail"
             @updateStatus="handleUpdateStatusClick"
         />
@@ -114,6 +123,7 @@
         <OrderDetailModal 
             :isOpen="showDetailModal"
             :order="selectedOrder"
+            :currentUserId="store.user.value?.id"
             @close="closeDetailModal"
             @updateStatus="handleUpdateStatus"
             @printInvoice="handlePrintInvoice"
@@ -140,6 +150,9 @@ import { ref, computed, onMounted } from 'vue';
 import OrderList from '../../components/staff/OrderList.vue';
 import OrderDetailModal from '../../components/staff/OrderDetailModal.vue';
 import { orderService } from '../../../services/orderService';
+import useStore from '../../store/index';
+
+const store = useStore();
 
 // State
 const orders = ref([]);
@@ -154,6 +167,7 @@ const totalOrders = ref(0);
 const showDetailModal = ref(false);
 const selectedOrder = ref(null);
 const toasts = ref([]);
+const viewAll = ref(false);
 
 // Computed
 const filteredOrders = computed(() => {
@@ -193,13 +207,13 @@ const shippingOrders = computed(() => {
 const fetchOrders = async () => {
     loading.value = true;
     try {
-        // TEMPORARY: Sử dụng API customer để test trước
-        // TODO: Backend cần implement /api/staff/orders
-        const response = await orderService.getOrders(
-            currentPage.value - 1, 
-            pageSize.value, 
-            statusFilter.value === 'ALL' ? 'ALL' : statusFilter.value
-        );
+        // Sử dụng API chính thức cho Staff
+        const response = await orderService.getStaffOrders({
+            page: currentPage.value - 1, 
+            size: pageSize.value, 
+            status: statusFilter.value === 'ALL' ? undefined : statusFilter.value,
+            viewAll: viewAll.value
+        });
         
         console.log('Staff Orders Response:', response); // Debug log
         
@@ -215,12 +229,15 @@ const fetchOrders = async () => {
             // Paginated Spring Boot format
             orders.value = response.content;
             totalOrders.value = response.totalElements || response.content.length;
-        } else if (Array.isArray(response)) {
-            // Direct array
-            orders.value = response;
-            totalOrders.value = response.length;
+        } else if (Array.isArray(response) || (response && typeof response === 'object' && response.length !== undefined)) {
+            // Direct array support (Standard List or Proxy Array)
+            const list = Array.from(response); // Convert to standard array
+            orders.value = list;
+            totalOrders.value = list.length;
+            console.log('✅ Loaded direct array:', list.length, 'orders');
         } else {
-            console.warn('Unexpected response format:', response);
+            console.warn('⚠️ Unexpected response format. Type:', typeof response, 'IsArray:', Array.isArray(response));
+            console.log('Raw Data:', response);
             orders.value = [];
             totalOrders.value = 0;
         }
@@ -250,6 +267,7 @@ const handleFilterChange = () => {
 const resetFilters = () => {
     searchQuery.value = '';
     statusFilter.value = 'ALL';
+    viewAll.value = false;
     startDate.value = '';
     endDate.value = '';
     currentPage.value = 1;
@@ -265,9 +283,8 @@ const changePage = (page) => {
 
 const handleViewDetail = async (order) => {
     try {
-        // TEMPORARY: Sử dụng API customer để test
-        // TODO: Chuyển sang orderService.getStaffOrderDetail khi backend ready
-        const response = await orderService.getOrderDetail(order.id);
+        // Sử dụng API staff để lấy chi tiết
+        const response = await orderService.getStaffOrderDetail(order.id);
         
         if (response.success && response.order) {
             selectedOrder.value = response.order;
@@ -354,7 +371,7 @@ const generateInvoiceHTML = (order) => {
         <html>
         <head>
             <meta charset="utf-8">
-            <title>Hóa đơn giao hàng - #${order.id}</title>
+            <title>Hóa đơn giao hàng - ${order.orderNumber || '#' + order.id}</title>
             <style>
                 * { margin: 0; padding: 0; box-sizing: border-box; }
                 body { font-family: Arial, sans-serif; padding: 40px; background: #fff; }
@@ -383,7 +400,7 @@ const generateInvoiceHTML = (order) => {
             <div class="invoice">
                 <div class="header">
                     <h1>HÓA ĐƠN GIAO HÀNG</h1>
-                    <p>Mã đơn hàng: #${order.id || order.orderNumber}</p>
+                    <p>Mã đơn hàng: ${order.orderNumber || '#' + order.id}</p>
                     <p>Ngày tạo: ${formatDateTime(order.createdAt)}</p>
                 </div>
 
@@ -707,6 +724,71 @@ onMounted(() => {
     background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%);
     color: #fff;
     border-color: #1a1a1a;
+}
+
+/* Checkbox Styles */
+.view-all-toggle {
+    margin-bottom: 5px;
+}
+
+.checkbox-container {
+    display: flex;
+    align-items: center;
+    position: relative;
+    padding-left: 35px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #1a1a1a;
+    user-select: none;
+}
+
+.checkbox-container input {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+    height: 0;
+    width: 0;
+}
+
+.checkmark {
+    position: absolute;
+    left: 0;
+    height: 24px;
+    width: 24px;
+    background-color: #eee;
+    border-radius: 6px;
+    transition: all 0.3s ease;
+    border: 2px solid rgba(0, 0, 0, 0.1);
+}
+
+.checkbox-container:hover input ~ .checkmark {
+    background-color: #ccc;
+}
+
+.checkbox-container input:checked ~ .checkmark {
+    background: linear-gradient(135deg, #d4af37 0%, #c9a227 100%);
+    border-color: #d4af37;
+}
+
+.checkmark:after {
+    content: "";
+    position: absolute;
+    display: none;
+}
+
+.checkbox-container input:checked ~ .checkmark:after {
+    display: block;
+}
+
+.checkbox-container .checkmark:after {
+    left: 8px;
+    top: 4px;
+    width: 5px;
+    height: 10px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
 }
 
 /* Pagination */

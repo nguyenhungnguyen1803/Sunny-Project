@@ -47,4 +47,12 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     @Query("SELECT COUNT(o) FROM Order o WHERE o.user.id = :userId AND o.voucher.id = :voucherId AND o.status != 'CANCELLED'")
     long countByUserIdAndVoucherId(@Param("userId") Long userId, @Param("voucherId") Long voucherId);
+
+    // NEW: Find orders assigned to a specific staff
+    @Query("SELECT o FROM Order o WHERE o.assignedStaff.id = :staffId ORDER BY o.createdAt DESC")
+    List<Order> findByAssignedStaffId(@Param("staffId") Long staffId);
+
+    // NEW: Find orders assigned to a specific staff with status filter
+    @Query("SELECT o FROM Order o WHERE o.assignedStaff.id = :staffId AND o.status = :status ORDER BY o.createdAt DESC")
+    List<Order> findByAssignedStaffIdAndStatus(@Param("staffId") Long staffId, @Param("status") Order.Status status);
 }

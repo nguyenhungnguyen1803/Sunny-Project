@@ -1,6 +1,8 @@
 package com.sunny.repository;
 
 import com.sunny.entity.Product;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -35,11 +37,20 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             @Param("searchKeyword") String searchKeyword
     );
     
-    @EntityGraph(attributePaths = {"images", "category"})
+    @EntityGraph(attributePaths = { "images", "categories", "category" })
+    @Query("SELECT DISTINCT p FROM Product p LEFT JOIN p.categories c WHERE p.isActive = true " +
+            "AND p.id <> :productId " +
+            "AND (:categoryIds IS NULL OR p.category.id IN :categoryIds OR c.id IN :categoryIds)")
+    List<Product> getRelatedProductsByCategories(
+            @Param("productId") Long productId,
+            @Param("categoryIds") List<Long> categoryIds,
+            Pageable pageable);
+
+    @EntityGraph(attributePaths = { "images", "category" })
     @Override
     List<Product> findAll();
-    
-    @EntityGraph(attributePaths = {"images", "category"})
+
+    @EntityGraph(attributePaths = { "images", "category" })
     @Override
     Optional<Product> findById(Long id);
 
