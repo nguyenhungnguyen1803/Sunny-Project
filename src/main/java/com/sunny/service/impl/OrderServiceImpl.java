@@ -40,6 +40,7 @@ public class OrderServiceImpl implements OrderService {
     private final com.sunny.repository.VoucherUsageRepository voucherUsageRepository;
     private final com.sunny.service.VoucherService voucherService;
     private final com.sunny.service.NotificationService notificationService;
+    private final com.sunny.service.EmailService emailService;
 
     @Override
     @Transactional
@@ -234,7 +235,23 @@ public class OrderServiceImpl implements OrderService {
             cartItemRepository.deleteByUserIdAndIdIn(userId, cartItemIdsToRemove);
         }
 
-        // 9) Load lại order có items để trả DTO
+        // 9) Gửi email xác nhận đơn hàng
+        try {
+            String customerName = user.getFirstName() != null ? user.getFirstName() : user.getUsername();
+            String formattedAmount = String.format("%,.0f", totalAmount);
+            emailService.sendOrderConfirmation(
+                user.getEmail(),
+                customerName,
+                orderNumber,
+                formattedAmount,
+                shippingAddressText
+            );
+        } catch (Exception e) {
+            // Log error but don't fail the order creation
+            System.err.println("Failed to send order confirmation email: " + e.getMessage());
+        }
+
+        // 10) Load lại order có items để trả DTO
         Order saved = orderRepository.findByIdWithItems(order.getId()).orElse(order);
         return toOrderDetailDTO(saved);
     }
@@ -270,6 +287,21 @@ public class OrderServiceImpl implements OrderService {
             }
         }
 
+        // Send cancellation email
+        try {
+            String customerName = order.getUser().getFirstName() != null 
+                ? order.getUser().getFirstName() 
+                : order.getUser().getUsername();
+            emailService.sendOrderCancellation(
+                order.getUser().getEmail(),
+                customerName,
+                order.getOrderNumber(),
+                request.getCancelReason()
+            );
+        } catch (Exception e) {
+            System.err.println("Failed to send order cancellation email: " + e.getMessage());
+        }
+
         return toOrderDetailDTO(order);
     }
 
@@ -297,6 +329,23 @@ public class OrderServiceImpl implements OrderService {
                 "ORDER_STATUS_UPDATED",
                 "/account/orders"
         );
+
+        // Send status update email
+        try {
+            String customerName = order.getUser().getFirstName() != null 
+                ? order.getUser().getFirstName() 
+                : order.getUser().getUsername();
+            String statusMessage = getStatusMessage(newStatus);
+            emailService.sendOrderStatusUpdate(
+                order.getUser().getEmail(),
+                customerName,
+                order.getOrderNumber(),
+                statusLabel,
+                statusMessage
+            );
+        } catch (Exception e) {
+            System.err.println("Failed to send order status update email: " + e.getMessage());
+        }
     }
 
     private String getStatusLabel(Order.Status status) {
@@ -308,6 +357,25 @@ public class OrderServiceImpl implements OrderService {
             case RETURNED: return "Đã hoàn trả";
             case CANCELLED: return "Đã hủy";
             default: return status.name();
+        }
+    }
+
+    private String getStatusMessage(Order.Status status) {
+        switch (status) {
+            case PENDING: 
+                return "Đơn hàng của bạn đang chờ xác nhận từ người bán.";
+            case PROCESSING: 
+                return "Đơn hàng của bạn đã được xác nhận và đang được chuẩn bị.";
+            case SHIPPING: 
+                return "Đơn hàng của bạn đang trên đường giao đến bạn.";
+            case DELIVERED: 
+                return "Đơn hàng của bạn đã được giao thành công. Cảm ơn bạn đã mua hàng!";
+            case RETURNED: 
+                return "Đơn hàng của bạn đã được hoàn trả.";
+            case CANCELLED: 
+                return "Đơn hàng của bạn đã bị hủy.";
+            default: 
+                return "Trạng thái đơn hàng đã được cập nhật.";
         }
     }
 
