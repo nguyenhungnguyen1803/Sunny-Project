@@ -46,6 +46,7 @@
                           <router-link 
                             :to="{ path: '/products', query: { category: category.id } }"
                             class="mega-menu-link all-btn"
+                            @click="closeMegaMenuNow"
                           >
                             Tất cả {{ category.name }}
                           </router-link>
@@ -54,6 +55,7 @@
                           <router-link 
                             :to="{ path: '/products', query: { category: child.id } }"
                             class="mega-menu-link"
+                            @click="closeMegaMenuNow"
                           >
                             {{ child.name }}
                           </router-link>
@@ -67,7 +69,7 @@
                         <div class="promo-content">
                           <span class="badge-new">NEW</span>
                           <h6>Sunny Collection 2026</h6>
-                          <router-link to="/products" class="btn-shop-now">Khám phá ngay</router-link>
+                          <router-link to="/products" class="btn-shop-now" @click="closeMegaMenuNow">Khám phá ngay</router-link>
                         </div>
                       </div>
                     </div>
@@ -204,6 +206,7 @@ const unreadCount = ref(0);
 const categories = ref([]);
 const isMegaMenuOpen = ref(false);
 let pollInterval = null;
+let megaMenuTimeout = null;
 
 const fetchCategories = async () => {
   try {
@@ -214,8 +217,21 @@ const fetchCategories = async () => {
   }
 };
 
-const showMegaMenu = () => { isMegaMenuOpen.value = true; };
-const hideMegaMenu = () => { isMegaMenuOpen.value = false; };
+const showMegaMenu = () => { 
+  if (megaMenuTimeout) clearTimeout(megaMenuTimeout);
+  isMegaMenuOpen.value = true; 
+};
+
+const hideMegaMenu = () => { 
+  megaMenuTimeout = setTimeout(() => {
+    isMegaMenuOpen.value = false; 
+  }, 300); // 300ms delay for smoothness
+};
+
+const closeMegaMenuNow = () => {
+  if (megaMenuTimeout) clearTimeout(megaMenuTimeout);
+  isMegaMenuOpen.value = false;
+};
 
 const fetchNotifications = async () => {
   if (!user.value) return;
@@ -580,6 +596,8 @@ const handleLogout = async () => {
   border-top: 1px solid rgba(0,0,0,0.05);
   animation: slideInDown 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 1000;
+  padding-top: 10px; /* Bridge the technical gap between trigger and content */
+  margin-top: -5px;   /* Pull it slightly up to overlap with trigger area */
 }
 
 @keyframes slideInDown {
