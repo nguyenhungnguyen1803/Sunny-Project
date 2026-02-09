@@ -2,6 +2,7 @@ package com.sunny.service;
 
 import com.sunny.entity.User;
 import com.sunny.repository.UserRepository;
+import com.sunny.service.EmailService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -23,6 +24,7 @@ import java.util.Set;
 public class CustomOAuth2UserService extends DefaultOAuth2UserService {
 
     private final UserRepository userRepository;
+    private final EmailService emailService;
 
     @Override
     @Transactional
@@ -82,6 +84,13 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
             user.setIsActive(true);
             user.setLastLoginAt(LocalDateTime.now());
             user.setPassword(null); // OAuth users don't need password initially
+
+            // Send welcome email for first-time Google registration
+            try {
+                emailService.sendWelcomeEmail(user.getEmail(), user.getFirstName() + " " + user.getLastName());
+            } catch (Exception e) {
+                System.err.println("Failed to send welcome email to " + user.getEmail() + ": " + e.getMessage());
+            }
         }
 
         System.out.println("Saving user " + user.getEmail() + " with password presence: "

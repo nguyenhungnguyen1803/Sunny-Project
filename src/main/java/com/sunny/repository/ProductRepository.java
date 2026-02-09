@@ -54,5 +54,11 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Override
     Optional<Product> findById(Long id);
 
+    @EntityGraph(attributePaths = { "images", "category", "variants" })
+    @Query("SELECT DISTINCT p FROM Product p LEFT JOIN p.variants v " +
+           "WHERE p.isActive = true " +
+           "AND (p.stockQuantity < :threshold OR v.stockQuantity < :threshold)")
+    List<Product> findByLowStock(@Param("threshold") Integer threshold);
+
     boolean existsByCategoryId(Long categoryId);
 }

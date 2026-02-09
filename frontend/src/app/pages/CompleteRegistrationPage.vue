@@ -9,8 +9,8 @@
           <div class="logo-cluster mb-4">
             <img src="../assets/image/sunny_logo.png" alt="Sunny Logo" class="lux-logo-complete">
           </div>
-          <h2 class="fw-900 text-white mb-2 ls-tight">Hoàn Tất <span class="text-accent-gold">Đặc Quyền</span></h2>
-          <p class="lux-description">Chào mừng <strong>{{ userData.firstName }}</strong>! Thiết lập mật khẩu bảo mật để hoàn thiện hồ sơ thành viên độc bản của bạn.</p>
+          <h2 class="fw-900 text-white mb-2 ls-tight">Kích Hoạt <span class="text-accent-gold">Tài Khoản</span></h2>
+          <p class="lux-description">Chào mừng <strong>{{ userData.firstName }}</strong>! Đây là bước bắt buộc để bảo vệ quyền lợi thành viên của bạn. Vui lòng thiết lập mật khẩu truy cập.</p>
         </div>
 
         <form @submit.prevent="handleSubmit" class="lux-form-complete">
@@ -59,9 +59,9 @@
           </button>
 
           <div class="text-center mt-4">
-            <button @click="handleSkip" type="button" class="lux-skip-btn">
-              THIẾT LẬP SAU <i class="bi bi-chevron-right ms-1"></i>
-            </button>
+            <p class="lux-notice-text">
+              <i class="bi bi-info-circle me-1"></i> Bước này là bắt buộc để đảm bảo an ninh cho tài khoản của bạn.
+            </p>
           </div>
         </form>
       </div>
@@ -146,15 +146,14 @@ const handleSubmit = async () => {
   }
 };
 
-const handleSkip = async () => {
-    try {
-        const response = await authService.getCurrentUser();
-        setUser(response.user);
-        localStorage.setItem('user', JSON.stringify(response.user));
-        router.push('/');
-    } catch (error) {
-        router.push('/login');
-    }
+// Restricted skip access
+const handleSkip = () => {
+    Swal.fire({
+      title: 'THÔNG BÁO QUAN TRỌNG',
+      text: 'Đây là bước bắt buộc để đảm bảo an toàn cho tài khoản của bạn tại Sunny. Vui lòng thiết lập mật khẩu ngay bây giờ.',
+      icon: 'warning',
+      confirmButtonColor: '#d4af37'
+    });
 };
 </script>
 
@@ -301,19 +300,16 @@ const handleSkip = async () => {
   box-shadow: none;
 }
 
-.lux-skip-btn {
-  background: transparent;
-  border: none;
-  color: rgba(255,255,255,0.4);
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  transition: all 0.3s;
+.lux-notice-text {
+  color: rgba(255,255,255,0.3);
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
-.lux-skip-btn:hover {
-  color: white;
-  letter-spacing: 0.15em;
+.lux-skip-btn {
+  display: none;
 }
 
 @keyframes fadeInUp {

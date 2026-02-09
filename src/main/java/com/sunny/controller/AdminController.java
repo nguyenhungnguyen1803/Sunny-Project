@@ -220,6 +220,17 @@ public class AdminController {
         return ResponseEntity.ok(productDTOs);
     }
 
+    @GetMapping("/products/low-stock")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<AdminProductDTO>> getLowStockProducts(
+            @RequestParam(defaultValue = "10") Integer threshold) {
+        List<Product> products = productRepository.findByLowStock(threshold);
+        List<AdminProductDTO> productDTOs = products.stream()
+                .map(this::mapToAdminDTO)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(productDTOs);
+    }
+
     @GetMapping("/products/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<AdminProductDTO> getProductById(@PathVariable Long id) {

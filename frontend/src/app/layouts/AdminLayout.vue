@@ -75,6 +75,45 @@
             <span class="ls-wide" v-if="!isCollapsed">Quản Lý Khuyến Mãi</span>
           </el-menu-item>
 
+          <el-popover
+            placement="right"
+            :width="220"
+            trigger="hover"
+            popper-class="lux-popper-dark"
+            :show-arrow="true"
+            :offset="10"
+          >
+            <template #reference>
+              <div 
+                class="custom-nav-trigger lux-nav-item d-flex align-items-center"
+                :class="{ 
+                  'is-active': activeMenu.includes('/admin/suppliers') || activeMenu.includes('/admin/purchase-orders'),
+                  'collapsed': isCollapsed
+                }"
+              >
+                <el-icon><Box /></el-icon>
+                <span class="ls-wide" v-if="!isCollapsed">Quản Lý Kho</span>
+              </div>
+            </template>
+            <div class="pop-header px-3 py-2 border-bottom mb-2">
+              <span class="x-small fw-bold ls-widest text-uppercase">KHO HÀNG</span>
+            </div>
+            <div 
+              class="pop-item d-flex align-items-center gap-3 px-3 py-2"
+              @click="router.push('/admin/suppliers')"
+            >
+              <div class="dot"></div>
+              <span class="smaller fw-600 ls-wide">Nhà Cung Cấp</span>
+            </div>
+            <div 
+              class="pop-item d-flex align-items-center gap-3 px-3 py-2"
+              @click="router.push('/admin/purchase-orders')"
+            >
+              <div class="dot"></div>
+              <span class="smaller fw-600 ls-wide">Phiếu Nhập Hàng</span>
+            </div>
+          </el-popover>
+
           <div class="sidebar-divider my-4 mx-4" v-if="!isCollapsed"></div>
           
           <div @click="handleLogout" class="lux-nav-item logout-btn d-flex align-items-center px-4 clickable" :class="isCollapsed ? 'justify-content-center' : 'mx-3'">
@@ -177,7 +216,7 @@
 <script setup>
 import { computed, ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { DataBoard, Goods, List, User, SwitchButton, Ticket, Expand, Fold } from '@element-plus/icons-vue';
+import { DataBoard, Goods, List, User, SwitchButton, Ticket, Expand, Fold, Box } from '@element-plus/icons-vue';
 import useStore from '../store/index';
 import api from '../../services/axios';
 import Swal from 'sweetalert2';
@@ -265,6 +304,8 @@ const currentPageName = computed(() => {
   if (path.includes('orders')) return 'Hệ Thống Đơn Hàng';
   if (path.includes('users')) return 'Danh Mục Nhân Sự';
   if (path.includes('vouchers')) return 'Chiến Dịch Khuyến Mãi';
+  if (path.includes('suppliers')) return 'Quản Lý Nhà Cung Cấp';
+  if (path.includes('purchase-orders')) return 'Quản Lý Phiếu Nhập Hàng';
   return 'Quản Trị Hệ Thống';
 });
 
@@ -275,6 +316,8 @@ const currentSubtitle = computed(() => {
   if (path.includes('orders')) return 'Theo dõi & Xử lý yêu cầu khách hàng';
   if (path.includes('users')) return 'Quản lý tài khoản & Quyền truy cập';
   if (path.includes('vouchers')) return 'Quản lý mã giảm giá & Chương trình ưu đãi';
+  if (path.includes('suppliers')) return 'Quản lý đối tác cung ứng hàng hóa';
+  if (path.includes('purchase-orders')) return 'Theo dõi & Quản lý nhập kho';
   return 'Chào mừng trở lại, Admin';
 });
 

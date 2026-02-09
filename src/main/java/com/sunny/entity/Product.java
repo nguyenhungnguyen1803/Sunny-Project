@@ -52,6 +52,9 @@ public class Product {
     @Column(name = "sale_price", precision = 10, scale = 2)
     private BigDecimal salePrice;
 
+    @Column(name = "cost_price", precision = 10, scale = 2)
+    private BigDecimal costPrice;  // Giá nhập
+
     @Column(name = "stock_quantity")
     private Integer stockQuantity = 0;
 

@@ -90,6 +90,7 @@ CREATE TABLE products (
     short_description VARCHAR(500),
     price DECIMAL(10,2) NOT NULL,
     sale_price DECIMAL(10,2),
+    cost_price DECIMAL(10,2),
     stock_quantity INT DEFAULT 0,
     min_stock_level INT DEFAULT 5,
     category_id BIGINT, -- Kept for backward compatibility, now optional
@@ -128,6 +129,7 @@ CREATE TABLE product_variants (
     material VARCHAR(50),
     price DECIMAL(10,2),
     sale_price DECIMAL(10,2),
+    cost_price DECIMAL(10,2),
     stock_quantity INT DEFAULT 0,
     is_active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -705,6 +707,82 @@ INSERT INTO product_images (product_id, image_url, is_primary, sort_order) VALUE
 (@product_12, 'https://images.unsplash.com/photo-1627123424574-724758594e93?w=800', TRUE, 1),
 (@product_12, 'https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?w=800', FALSE, 2);
 
+
+-- =========================================
+-- 13. INVENTORY MANAGEMENT - SUPPLIERS
+-- =========================================
+CREATE TABLE suppliers (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(255) NOT NULL,
+    code VARCHAR(50) NOT NULL UNIQUE,
+    contact_person VARCHAR(100),
+    email VARCHAR(100),
+    phone VARCHAR(20),
+    address TEXT,
+    tax_code VARCHAR(50),
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    notes TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_supplier_code (code),
+    INDEX idx_supplier_active (is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =========================================
+-- 14. INVENTORY MANAGEMENT - PURCHASE ORDERS
+-- =========================================
+CREATE TABLE purchase_orders (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    po_number VARCHAR(50) NOT NULL UNIQUE,
+    supplier_id BIGINT NOT NULL,
+    order_date DATE NOT NULL,
+    expected_delivery_date DATE,
+    actual_delivery_date DATE,
+    status ENUM('DRAFT', 'INSPECTING', 'CONFIRMED', 'RECEIVED', 'CANCELLED') NOT NULL DEFAULT 'DRAFT',
+    subtotal DECIMAL(10,2) NOT NULL,
+    tax_amount DECIMAL(10,2) DEFAULT 0,
+    shipping_fee DECIMAL(10,2) DEFAULT 0,
+    total_amount DECIMAL(10,2) NOT NULL,
+    notes TEXT,
+    created_by BIGINT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (supplier_id) REFERENCES suppliers(id),
+    FOREIGN KEY (created_by) REFERENCES users(id),
+    INDEX idx_po_number (po_number),
+    INDEX idx_po_status (status),
+    INDEX idx_po_supplier (supplier_id),
+    INDEX idx_po_date (order_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =========================================
+-- 15. INVENTORY MANAGEMENT - PURCHASE ORDER ITEMS
+-- =========================================
+CREATE TABLE purchase_order_items (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    purchase_order_id BIGINT NOT NULL,
+    product_id BIGINT NOT NULL,
+    product_variant_id BIGINT,
+    product_name VARCHAR(255) NOT NULL,
+    sku VARCHAR(100) NOT NULL,
+    quantity INT NOT NULL,
+    cost_price DECIMAL(10,2) NOT NULL,
+    total_price DECIMAL(10,2) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (purchase_order_id) REFERENCES purchase_orders(id) ON DELETE CASCADE,
+    FOREIGN KEY (product_id) REFERENCES products(id),
+    FOREIGN KEY (product_variant_id) REFERENCES product_variants(id),
+    INDEX idx_poi_purchase_order (purchase_order_id),
+    INDEX idx_poi_product (product_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =========================================
+-- SAMPLE DATA - SUPPLIERS
+-- =========================================
+INSERT INTO suppliers (name, code, contact_person, email, phone, address, tax_code, is_active) VALUES
+('Công ty TNHH ABC Fashion', 'SUP-001', 'Nguyễn Văn A', 'contact@abcfashion.com', '0901234567', '123 Đường Lê Lợi, Quận 1, TP.HCM', '0123456789', TRUE),
+('Nhà cung cấp XYZ Textiles', 'SUP-002', 'Trần Thị B', 'info@xyztextiles.vn', '0907654321', '456 Đường Nguyễn Huệ, Quận 3, TP.HCM', '9876543210', TRUE),
+('Công ty CP Thời Trang Việt', 'SUP-003', 'Lê Văn C', 'sales@vietnamfashion.vn', '0912345678', '789 Đường Hai Bà Trưng, Quận 1, TP.HCM', '5555666677', TRUE);
 
 -- =========================================
 -- DATABASE SETUP COMPLETE

@@ -108,6 +108,16 @@ const routes = [
                 path: 'vouchers/create',
                 name: 'AdminVoucherCreate',
                 component: () => import('../pages/admin/VoucherPage.vue'),
+            },
+            {
+                path: 'suppliers',
+                name: 'AdminSuppliers',
+                component: () => import('../pages/admin/AdminSupplierPage.vue'),
+            },
+            {
+                path: 'purchase-orders',
+                name: 'AdminPurchaseOrders',
+                component: () => import('../pages/admin/AdminPurchaseOrderPage.vue'),
             }
         ]
     },
@@ -196,6 +206,14 @@ router.beforeEach((to, from, next) => {
     if (to.meta.requiresAuth && !user) {
         next('/login');
         return;
+    }
+
+    // Check for mandatory password creation (Google users)
+    if (user && !user.hasPassword) {
+        if (to.path !== '/complete-registration' && to.path !== '/oauth/callback' && to.path !== '/login') {
+            next('/complete-registration');
+            return;
+        }
     }
 
     // Check if route requires specific role (admin/staff routes)
