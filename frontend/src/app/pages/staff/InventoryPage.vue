@@ -224,31 +224,42 @@
     </div>
 
     <!-- Import Modal -->
-    <div v-if="showImportModal" class="modal" @click.self="closeImportModal">
+    <div v-if="showImportModal" class="modal-overlay" @click.self="closeImportModal">
       <div class="modal-content">
-        <h2>Nhập Kho</h2>
-        <form @submit.prevent="handleImport">
-          <div class="form-group">
-            <label>Chọn Sản Phẩm</label>
-            <select v-model="importForm.variantId" required class="form-input">
-              <option value="">-- Chọn sản phẩm --</option>
-              <option v-for="item in inventory" :key="item.id" :value="item.id">
-                {{ item.product?.name }} - {{ item.sku }} ({{ item.size }}/{{ item.color }})
-              </option>
-            </select>
+        <div class="modal-header">
+          <h3>Nhập Kho</h3>
+          <button @click="closeImportModal" class="close-btn">&times;</button>
+        </div>
+        
+        <form @submit.prevent="handleImport" class="modal-body">
+          <!-- Product Info -->
+          <div v-if="selectedImportItem" class="selected-product">
+            <img :src="selectedImportItem.product?.imageUrl || '/placeholder.png'" class="product-thumb" />
+            <div>
+              <strong>{{ selectedImportItem.product?.name }}</strong>
+              <div class="product-attrs">
+                <span class="attr">{{ selectedImportItem.sku }}</span>
+                <span v-if="selectedImportItem.size" class="attr">{{ selectedImportItem.size }}</span>
+                <span v-if="selectedImportItem.color" class="attr">{{ selectedImportItem.color }}</span>
+              </div>
+              <p class="stock-info">Tồn hiện tại: <strong>{{ selectedImportItem.stockQuantity }}</strong></p>
+            </div>
           </div>
-          <div class="form-group">
-            <label>Số Lượng</label>
-            <input v-model.number="importForm.quantity" type="number" min="1" required class="form-input" />
+          
+          <div class="form-field">
+            <label>Số Lượng Nhập *</label>
+            <input v-model.number="importForm.quantity" type="number" min="1" required />
           </div>
-          <div class="form-group">
+          
+          <div class="form-field">
             <label>Lý Do</label>
-            <textarea v-model="importForm.reason" class="form-input" rows="3"></textarea>
+            <textarea v-model="importForm.reason" rows="3" placeholder="Ghi chú (tùy chọn)..."></textarea>
           </div>
+          
           <div class="modal-actions">
-            <button type="button" @click="closeImportModal" class="btn btn-secondary" :disabled="importLoading">Hủy</button>
+            <button type="button" @click="closeImportModal" class="btn btn-cancel">Hủy</button>
             <button type="submit" class="btn btn-primary" :disabled="importLoading">
-              {{ importLoading ? 'Đang xử lý...' : 'Nhập Kho' }}
+              {{ importLoading ? 'Đang xử lý...' : 'Xác Nhận' }}
             </button>
           </div>
         </form>
@@ -256,41 +267,43 @@
     </div>
 
     <!-- Export Modal -->
-    <div v-if="showExportModal" class="modal" @click.self="closeExportModal">
+    <div v-if="showExportModal" class="modal-overlay" @click.self="closeExportModal">
       <div class="modal-content">
-        <h2>Xuất Kho</h2>
-        <form @submit.prevent="handleExport">
-          <div class="form-group">
-            <label>Chọn Sản Phẩm</label>
-            <select v-model="exportForm.variantId" required class="form-input">
-              <option value="">-- Chọn sản phẩm --</option>
-              <option v-for="item in inventory.filter(i => i.stockQuantity > 0)" :key="item.id" :value="item.id">
-                {{ item.product?.name }} - {{ item.sku }} (Tồn: {{ item.stockQuantity }})
-              </option>
-            </select>
+        <div class="modal-header">
+          <h3>Xuất Kho</h3>
+          <button @click="closeExportModal" class="close-btn">&times;</button>
+        </div>
+        
+        <form @submit.prevent="handleExport" class="modal-body">
+          <!-- Product Info -->
+          <div v-if="selectedExportItem" class="selected-product">
+            <img :src="selectedExportItem.product?.imageUrl || '/placeholder.png'" class="product-thumb" />
+            <div>
+              <strong>{{ selectedExportItem.product?.name }}</strong>
+              <div class="product-attrs">
+                <span class="attr">{{ selectedExportItem.sku }}</span>
+                <span v-if="selectedExportItem.size" class="attr">{{ selectedExportItem.size }}</span>
+                <span v-if="selectedExportItem.color" class="attr">{{ selectedExportItem.color }}</span>
+              </div>
+              <p class="stock-info warning">Tồn hiện tại: <strong>{{ selectedExportItem.stockQuantity }}</strong></p>
+            </div>
           </div>
-          <div class="form-group">
-            <label>Số Lượng</label>
-            <input 
-              v-model.number="exportForm.quantity" 
-              type="number" 
-              min="1" 
-              :max="maxExportQuantity"
-              required 
-              class="form-input" 
-            />
-            <small v-if="selectedExportVariant" class="text-muted">
-              Tồn kho hiện tại: <strong>{{ maxExportQuantity }}</strong>
-            </small>
+          
+          <div class="form-field">
+            <label>Số Lượng Xuất *</label>
+            <input v-model.number="exportForm.quantity" type="number" min="1" :max="maxExportQuantity" required />
+            <small>Tối đa: {{ maxExportQuantity }}</small>
           </div>
-          <div class="form-group">
+          
+          <div class="form-field">
             <label>Lý Do</label>
-            <textarea v-model="exportForm.reason" class="form-input" rows="3"></textarea>
+            <textarea v-model="exportForm.reason" rows="3" placeholder="Ghi chú (tùy chọn)..."></textarea>
           </div>
+          
           <div class="modal-actions">
-            <button type="button" @click="closeExportModal" class="btn btn-secondary" :disabled="exportLoading">Hủy</button>
+            <button type="button" @click="closeExportModal" class="btn btn-cancel" :disabled="exportLoading">Hủy</button>
             <button type="submit" class="btn btn-warning" :disabled="exportLoading">
-              {{ exportLoading ? 'Đang xử lý...' : 'Xuất Kho' }}
+              {{ exportLoading ? 'Đang xử lý...' : 'Xác Nhận' }}
             </button>
           </div>
         </form>
@@ -298,39 +311,52 @@
     </div>
 
     <!-- Audit Modal -->
-    <div v-if="showAuditModal" class="modal" @click.self="closeAuditModal">
+    <div v-if="showAuditModal" class="modal-overlay" @click.self="closeAuditModal">
       <div class="modal-content">
-        <h2>Kiểm Kê Sản Phẩm</h2>
-        <form @submit.prevent="handleAudit">
-          <div class="form-group">
-            <label>Chọn Sản Phẩm</label>
-            <select v-model="auditForm.variantId" @change="updateSystemQuantity" required class="form-input">
-              <option value="">-- Chọn sản phẩm --</option>
-              <option v-for="item in inventory" :key="item.id" :value="item.id">
-                {{ item.product?.name }} - {{ item.sku }} (Hệ thống: {{ item.stockQuantity }})
-              </option>
-            </select>
+        <div class="modal-header">
+          <h3>Kiểm Kê Sản Phẩm</h3>
+          <button @click="closeAuditModal" class="close-btn">&times;</button>
+        </div>
+        
+        <form @submit.prevent="handleAudit" class="modal-body">
+          <!-- Product Info -->
+          <div v-if="selectedAuditItem" class="selected-product">
+            <img :src="selectedAuditItem.product?.imageUrl || '/placeholder.png'" class="product-thumb" />
+            <div>
+              <strong>{{ selectedAuditItem.product?.name }}</strong>
+              <div class="product-attrs">
+                <span class="attr">{{ selectedAuditItem.sku }}</span>
+                <span v-if="selectedAuditItem.size" class="attr">{{ selectedAuditItem.size }}</span>
+                <span v-if="selectedAuditItem.color" class="attr">{{ selectedAuditItem.color }}</span>
+              </div>
+            </div>
           </div>
-          <div v-if="auditForm.variantId" class="form-group">
-            <label>Số Lượng Hệ Thống</label>
-            <input v-model.number="auditForm.systemQuantity" type="number" disabled class="form-input" />
+          
+          <div class="audit-row">
+            <div class="form-field">
+              <label>Số Lượng Hệ Thống</label>
+              <input v-model.number="auditForm.systemQuantity" type="number" disabled />
+            </div>
+            <div class="form-field">
+              <label>Số Lượng Thực Tế *</label>
+              <input v-model.number="auditForm.actualQuantity" type="number" min="0" required />
+            </div>
           </div>
-          <div class="form-group">
-            <label>Số Lượng Thực Tế</label>
-            <input v-model.number="auditForm.actualQuantity" type="number" min="0" required class="form-input" />
+          
+          <div v-if="auditForm.actualQuantity !== null && auditForm.systemQuantity !== null" 
+               :class="['audit-result', discrepancy === 0 ? 'match' : discrepancy < 0 ? 'shortage' : 'excess']">
+            <strong>Chênh lệch: {{ discrepancy > 0 ? '+' : '' }}{{ discrepancy }}</strong>
+            <span>{{ discrepancy === 0 ? 'Khớp' : discrepancy < 0 ? 'Thiếu hàng' : 'Dư hàng' }}</span>
           </div>
-          <div v-if="auditForm.actualQuantity !== null && auditForm.systemQuantity !== null" class="discrepancy-info">
-            <strong>Chênh lệch:</strong> 
-            <span :class="discrepancy < 0 ? 'text-danger' : 'text-success'">
-              {{ discrepancy > 0 ? '+' : '' }}{{ discrepancy }}
-            </span>
+          
+          <div class="form-field">
+            <label>Lý Do {{ discrepancy !== 0 ? '(Bắt buộc)' : '' }}</label>
+            <textarea v-model="auditForm.reason" rows="3" :required="discrepancy !== 0" 
+              placeholder="Ghi chú..."></textarea>
           </div>
-          <div class="form-group">
-            <label>Lý Do (nếu có chênh lệch)</label>
-            <textarea v-model="auditForm.reason" class="form-input" rows="3"></textarea>
-          </div>
+          
           <div class="modal-actions">
-            <button type="button" @click="closeAuditModal" class="btn btn-secondary">Hủy</button>
+            <button type="button" @click="closeAuditModal" class="btn btn-cancel">Hủy</button>
             <button type="submit" class="btn btn-info">Gửi Kiểm Kê</button>
           </div>
         </form>
@@ -382,6 +408,11 @@ const auditForm = ref({
   reason: ''
 });
 
+// Selected items for modals
+const selectedImportItem = ref(null);
+const selectedExportItem = ref(null);
+const selectedAuditItem = ref(null);
+
 const filteredInventory = computed(() => {
   let results = inventory.value;
 
@@ -410,13 +441,10 @@ const discrepancy = computed(() => {
   return auditForm.value.actualQuantity - auditForm.value.systemQuantity;
 });
 
-const selectedExportVariant = computed(() => {
-  if (!exportForm.value.variantId) return null;
-  return inventory.value.find(i => i.id === exportForm.value.variantId);
-});
+const selectedExportVariant = computed(() => selectedExportItem.value);
 
 const maxExportQuantity = computed(() => {
-  return selectedExportVariant.value?.stockQuantity || 0;
+  return selectedExportItem.value?.stockQuantity || 0;
 });
 
 // Fetch Data
@@ -572,18 +600,27 @@ const handleAudit = async () => {
 
 // Modal helpers
 const selectVariantForImport = (item) => {
+  selectedImportItem.value = item;
   importForm.value.variantId = item.id;
+  importForm.value.quantity = 1;
+  importForm.value.reason = '';
   showImportModal.value = true;
 };
 
 const selectVariantForExport = (item) => {
+  selectedExportItem.value = item;
   exportForm.value.variantId = item.id;
+  exportForm.value.quantity = 1;
+  exportForm.value.reason = '';
   showExportModal.value = true;
 };
 
 const selectVariantForAudit = (item) => {
+  selectedAuditItem.value = item;
   auditForm.value.variantId = item.id;
   auditForm.value.systemQuantity = item.stockQuantity;
+  auditForm.value.actualQuantity = null;
+  auditForm.value.reason = '';
   showAuditModal.value = true;
 };
 
@@ -596,16 +633,19 @@ const updateSystemQuantity = () => {
 
 const closeImportModal = () => {
   showImportModal.value = false;
+  selectedImportItem.value = null;
   importForm.value = { variantId: '', quantity: 1, reason: '' };
 };
 
 const closeExportModal = () => {
   showExportModal.value = false;
+  selectedExportItem.value = null;
   exportForm.value = { variantId: '', quantity: 1, reason: '' };
 };
 
 const closeAuditModal = () => {
   showAuditModal.value = false;
+  selectedAuditItem.value = null;
   auditForm.value = { variantId: '', systemQuantity: null, actualQuantity: null, reason: '' };
 };
 
@@ -920,4 +960,238 @@ button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
+/* ===== MODAL OVERLAY STYLES ===== */
+.modal-overlay {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    background: rgba(0, 0, 0, 0.6) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    z-index: 10000 !important;
+}
+
+.modal-content {
+    background: white !important;
+    border-radius: 12px !important;
+    width: 520px !important;
+    max-width: 90% !important;
+    max-height: 90vh !important;
+    overflow: hidden !important;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3) !important;
+    padding: 0 !important;
+}
+
+.modal-header {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    padding: 1.25rem 1.5rem !important;
+    border-bottom: 2px solid #e0e0e0 !important;
+    background: #f8f9fa !important;
+}
+
+.modal-header h3 {
+    margin: 0 !important;
+    font-size: 1.25rem !important;
+    font-weight: 700 !important;
+    color: #1a1a1a !important;
+}
+
+.close-btn {
+    width: 32px !important;
+    height: 32px !important;
+    border: none !important;
+    background: none !important;
+    font-size: 1.75rem !important;
+    color: #666 !important;
+    cursor: pointer !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 6px !important;
+    transition: all 0.2s !important;
+    line-height: 1 !important;
+}
+
+.close-btn:hover {
+    background: rgba(0, 0, 0, 0.05) !important;
+    color: #333 !important;
+}
+
+.modal-body {
+    padding: 1.5rem !important;
+    max-height: calc(90vh - 120px) !important;
+    overflow-y: auto !important;
+}
+
+.selected-product {
+    display: flex !important;
+    gap: 1rem !important;
+    padding: 1rem !important;
+    background: #f8f9fa !important;
+    border-radius: 8px !important;
+    margin-bottom: 1.25rem !important;
+    border: 1px solid #e0e0e0 !important;
+}
+
+.product-thumb {
+    width: 70px !important;
+    height: 70px !important;
+    object-fit: cover !important;
+    border-radius: 6px !important;
+    border: 1px solid #ddd !important;
+}
+
+.selected-product strong {
+    display: block !important;
+    font-size: 1rem !important;
+    color: #1a1a1a !important;
+    margin-bottom: 0.5rem !important;
+}
+
+.product-attrs {
+    display: flex !important;
+    gap: 0.5rem !important;
+    flex-wrap: wrap !important;
+    margin-bottom: 0.5rem !important;
+}
+
+.attr {
+    background: #fff !important;
+    padding: 0.25rem 0.6rem !important;
+    border-radius: 4px !important;
+    font-size: 0.813rem !important;
+    border: 1px solid #ddd !important;
+    color: #555 !important;
+}
+
+.stock-info {
+    margin: 0 !important;
+    font-size: 0.875rem !important;
+    color: #10b981 !important;
+}
+
+.stock-info.warning {
+    color: #f59e0b !important;
+}
+
+.form-field {
+    margin-bottom: 1.25rem !important;
+}
+
+.form-field label {
+    display: block !important;
+    margin-bottom: 0.5rem !important;
+    font-weight: 600 !important;
+    font-size: 0.875rem !important;
+    color: #333 !important;
+}
+
+.form-field input,
+.form-field textarea {
+    width: 100% !important;
+    padding: 0.75rem !important;
+    border: 1.5px solid #ddd !important;
+    border-radius: 8px !important;
+    font-size: 0.9rem !important;
+    font-family: inherit !important;
+    transition: border-color 0.2s !important;
+}
+
+.form-field input:focus,
+.form-field textarea:focus {
+    outline: none !important;
+    border-color: #2196f3 !important;
+}
+
+.form-field input:disabled {
+    background: #f5f5f5 !important;
+    color: #999 !important;
+    cursor: not-allowed !important;
+}
+
+.form-field textarea {
+    resize: vertical !important;
+    min-height: 80px !important;
+}
+
+.form-field small {
+    display: block !important;
+    margin-top: 0.35rem !important;
+    font-size: 0.813rem !important;
+    color: #666 !important;
+}
+
+.audit-row {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 1rem !important;
+    margin-bottom: 1.25rem !important;
+}
+
+.audit-result {
+    padding: 1rem !important;
+    border-radius: 8px !important;
+    margin-bottom: 1.25rem !important;
+    text-align: center !important;
+    border: 2px solid !important;
+}
+
+.audit-result.match {
+    background: #d1fae5 !important;
+    border-color: #10b981 !important;
+    color: #065f46 !important;
+}
+
+.audit-result.shortage {
+    background: #fef3c7 !important;
+    border-color: #f59e0b !important;
+    color: #92400e !important;
+}
+
+.audit-result.excess {
+    background: #dbeafe !important;
+    border-color: #3b82f6 !important;
+    color: #1e40af !important;
+}
+
+.audit-result strong {
+    display: block !important;
+    font-size: 1.125rem !important;
+    margin-bottom: 0.25rem !important;
+}
+
+.audit-result span {
+    font-size: 0.875rem !important;
+}
+
+.modal-actions {
+    display: flex !important;
+    justify-content: flex-end !important;
+    gap: 0.75rem !important;
+    padding-top: 1rem !important;
+    margin-top: 1rem !important;
+    border-top: 1px solid #e0e0e0 !important;
+}
+
+.btn-cancel {
+    padding: 0.75rem 1.25rem !important;
+    background: #fff !important;
+    border: 1.5px solid #ddd !important;
+    border-radius: 8px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    transition: all 0.2s !important;
+}
+
+.btn-cancel:hover {
+    background: #f8f9fa !important;
+    border-color: #bbb !important;
+}
 </style>
+ 
+ 
