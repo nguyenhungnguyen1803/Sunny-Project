@@ -19,6 +19,8 @@ public class PurchaseOrderItemDTO {
     private String productName;
     private String sku;
     private Integer quantity;
+    private Integer actualQuantity;
+    private String inspectionNote;
     private BigDecimal costPrice;
     private BigDecimal totalPrice;
 }

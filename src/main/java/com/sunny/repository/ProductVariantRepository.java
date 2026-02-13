@@ -9,4 +9,7 @@ import java.util.Optional;
 @Repository
 public interface ProductVariantRepository extends JpaRepository<ProductVariant, Long> {
     Optional<ProductVariant> findBySku(String sku);
+
+    @org.springframework.data.jpa.repository.Query("SELECT v FROM ProductVariant v JOIN v.product p WHERE v.stockQuantity <= p.minStockLevel AND v.isActive = true")
+    java.util.List<ProductVariant> findLowStockVariants();
 }

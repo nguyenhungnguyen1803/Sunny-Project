@@ -1,6 +1,7 @@
 package com.sunny.service;
 
 import com.sunny.dto.CreatePurchaseOrderRequest;
+import com.sunny.dto.InspectPurchaseOrderRequest;
 import com.sunny.dto.PurchaseOrderDTO;
 import com.sunny.dto.PurchaseOrderItemDTO;
 import com.sunny.entity.*;
@@ -150,23 +151,25 @@ public class PurchaseOrderService {
 
         // Update stock and cost price for each item
         for (PurchaseOrderItem item : po.getItems()) {
+            Integer quantityToImport = item.getActualQuantity() != null ? item.getActualQuantity() : item.getQuantity();
+            
             if (item.getProductVariant() != null) {
                 // Update variant stock and cost price
                 ProductVariant variant = item.getProductVariant();
-                variant.setStockQuantity(variant.getStockQuantity() + item.getQuantity());
+                variant.setStockQuantity(variant.getStockQuantity() + quantityToImport);
                 variant.setCostPrice(item.getCostPrice());
                 productVariantRepository.save(variant);
 
-                // Notify if stock was 0 before replenishment
+                // Notify if stock was replenished
                 notificationService.processStockUpdate(variant.getProduct().getId(), variant.getId());
             } else {
                 // Update product stock and cost price
                 Product product = item.getProduct();
-                product.setStockQuantity(product.getStockQuantity() + item.getQuantity());
+                product.setStockQuantity(product.getStockQuantity() + quantityToImport);
                 product.setCostPrice(item.getCostPrice());
                 productRepository.save(product);
 
-                // Notify if stock was 0 before replenishment
+                // Notify if stock was replenished
                 notificationService.processStockUpdate(product.getId(), null);
             }
         }
@@ -175,6 +178,32 @@ public class PurchaseOrderService {
         po.setStatus(PurchaseOrder.Status.CONFIRMED);
         po.setActualDeliveryDate(LocalDate.now());
         purchaseOrderRepository.save(po);
+
+        return toDTO(po);
+    }
+
+    /**
+     * Submit inspection results for purchase order
+     */
+    @Transactional
+    public PurchaseOrderDTO inspectPurchaseOrder(Long id, InspectPurchaseOrderRequest request) {
+        PurchaseOrder po = purchaseOrderRepository.findByIdWithItems(id)
+                .orElseThrow(() -> new RuntimeException("Purchase order not found"));
+
+        if (po.getStatus() != PurchaseOrder.Status.INSPECTING) {
+            throw new RuntimeException("Purchase order must be in INSPECTING status to record inspection results");
+        }
+
+        for (InspectPurchaseOrderRequest.ItemInspection inspection : request.getItems()) {
+            PurchaseOrderItem item = po.getItems().stream()
+                    .filter(i -> i.getId().equals(inspection.getItemId()))
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException("Item not found in this purchase order: " + inspection.getItemId()));
+            
+            item.setActualQuantity(inspection.getActualQuantity());
+            item.setInspectionNote(inspection.getInspectionNote());
+            purchaseOrderItemRepository.save(item);
+        }
 
         return toDTO(po);
     }
@@ -283,6 +312,8 @@ public class PurchaseOrderService {
         dto.setProductName(item.getProductName());
         dto.setSku(item.getSku());
         dto.setQuantity(item.getQuantity());
+        dto.setActualQuantity(item.getActualQuantity());
+        dto.setInspectionNote(item.getInspectionNote());
         dto.setCostPrice(item.getCostPrice());
         dto.setTotalPrice(item.getTotalPrice());
         return dto;

@@ -54,6 +54,12 @@ public class PurchaseOrderItem {
     @Column(name = "total_price", nullable = false, precision = 10, scale = 2)
     private BigDecimal totalPrice;  // quantity * costPrice
 
+    @Column(name = "actual_quantity")
+    private Integer actualQuantity;
+
+    @Column(name = "inspection_note", columnDefinition = "TEXT")
+    private String inspectionNote;
+
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

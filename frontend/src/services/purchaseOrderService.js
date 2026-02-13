@@ -45,6 +45,27 @@ export const purchaseOrderService = {
     // Get printable HTML
     getPrintableHTML(id) {
         return api.get(`/admin/purchase-orders/${id}/print`);
+    },
+
+    // Staff methods
+    staffGetAll(params = {}) {
+        return api.get('/staff/purchase-orders', { params });
+    },
+
+    staffGetById(id) {
+        return api.get(`/staff/purchase-orders/${id}`);
+    },
+
+    staffReceive(id) {
+        return api.post(`/staff/purchase-orders/${id}/receive`);
+    },
+
+    staffInspect(id, data) {
+        return api.post(`/staff/purchase-orders/${id}/inspect`, data);
+    },
+
+    staffConfirm(id) {
+        return api.post(`/staff/purchase-orders/${id}/confirm`);
     }
 };
 
