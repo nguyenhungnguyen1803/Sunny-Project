@@ -98,7 +98,43 @@ public class InventoryController {
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate startDate,
-            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate endDate) {
-        return ResponseEntity.ok(inventoryService.getAudits(page, size, search, startDate, endDate));
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate endDate,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) Long staffId,
+            @RequestParam(defaultValue = "false") boolean onlyDiscrepancy) {
+        return ResponseEntity.ok(inventoryService.getAudits(page, size, search, startDate, endDate, status, staffId, onlyDiscrepancy));
+    }
+
+    @PostMapping("/audit/{id}/approve")
+    public ResponseEntity<?> approveAudit(@PathVariable Long id) {
+        return ResponseEntity.ok(inventoryService.approveAudit(id));
+    }
+
+    @PostMapping("/audit/{id}/reject")
+    public ResponseEntity<?> rejectAudit(@PathVariable Long id, @RequestBody Map<String, String> request) {
+        String reason = request.get("reason");
+        return ResponseEntity.ok(inventoryService.rejectAudit(id, reason));
+    }
+
+    @PostMapping("/audit/bulk-approve")
+    public ResponseEntity<?> bulkApprove(@RequestBody List<Long> ids) {
+        return ResponseEntity.ok(inventoryService.bulkApprove(ids));
+    }
+
+    @PostMapping("/audit/bulk-reject")
+    public ResponseEntity<?> bulkReject(@RequestBody Map<String, Object> request) {
+        List<Long> ids = (List<Long>) request.get("ids");
+        String reason = (String) request.get("reason");
+        return ResponseEntity.ok(inventoryService.bulkReject(ids, reason));
+    }
+
+    @GetMapping("/audit/stats")
+    public ResponseEntity<?> getAuditStats() {
+        return ResponseEntity.ok(inventoryService.getAuditStats());
+    }
+
+    @GetMapping("/audit/staff-list")
+    public ResponseEntity<?> getStaffList() {
+        return ResponseEntity.ok(inventoryService.getStaffList());
     }
 }

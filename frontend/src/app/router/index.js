@@ -119,6 +119,12 @@ const routes = [
                 name: 'AdminPurchaseOrders',
                 component: () => import('../pages/admin/AdminPurchaseOrderPage.vue'),
             },
+
+            {
+                path: 'inventory-audit',
+                name: 'AdminInventoryAudit',
+                component: () => import('../pages/admin/AdminInventoryAuditPage.vue'),
+            },
             {
                 path: 'revenue',
                 name: 'AdminRevenue',
