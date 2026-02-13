@@ -118,6 +118,11 @@ const routes = [
                 path: 'purchase-orders',
                 name: 'AdminPurchaseOrders',
                 component: () => import('../pages/admin/AdminPurchaseOrderPage.vue'),
+            },
+            {
+                path: 'revenue',
+                name: 'AdminRevenue',
+                component: () => import('../pages/admin/AdminRevenuePage.vue'),
             }
         ]
     },

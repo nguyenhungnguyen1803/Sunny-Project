@@ -160,7 +160,7 @@ const statCards = ref([
     trendText: '+12.5%', 
     icon: 'bi bi-wallet2',
     progress: 85,
-    route: null 
+    route: '/admin/revenue'
   },
   { 
     title: 'Đơn Hàng', 
