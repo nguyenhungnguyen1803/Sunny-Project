@@ -67,6 +67,10 @@
               <div class="dot"></div>
               <span class="ls-wide">Phiếu Nhập Hàng</span>
             </el-menu-item>
+            <el-menu-item index="/admin/inventory-audit" class="lux-nav-item sub-item">
+              <div class="dot"></div>
+              <span class="ls-wide">Duyệt Kiểm Kê</span>
+            </el-menu-item>
           </el-sub-menu>
 
           <div class="sidebar-divider my-4 mx-4" v-if="!isCollapsed"></div>
