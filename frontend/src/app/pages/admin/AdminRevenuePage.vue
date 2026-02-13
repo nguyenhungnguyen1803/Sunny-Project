@@ -476,13 +476,16 @@ const totalPages = computed(() => Math.ceil(totalOrders.value / pageSize.value))
 
 // Methods
 function getDefaultStartDate() {
-  const date = new Date();
-  date.setDate(date.getDate() - 30);
-  return date.toISOString().slice(0, 16);
+  const now = new Date();
+  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+  const tzOffset = startOfDay.getTimezoneOffset() * 60000;
+  return new Date(startOfDay.getTime() - tzOffset).toISOString().slice(0, 16);
 }
 
 function getDefaultEndDate() {
-  return new Date().toISOString().slice(0, 16);
+  const now = new Date();
+  const tzOffset = now.getTimezoneOffset() * 60000;
+  return new Date(now.getTime() - tzOffset).toISOString().slice(0, 16);
 }
 
 function formatCurrency(value) {

@@ -4,11 +4,7 @@ import com.sunny.dto.CategoryDTO;
 import com.sunny.dto.CreateStaffRequest;
 import com.sunny.dto.UserDTO;
 import com.sunny.dto.productdto.*;
-import com.sunny.entity.Category;
-import com.sunny.entity.Product;
-import com.sunny.entity.ProductImage;
-import com.sunny.entity.ProductVariant;
-import com.sunny.entity.User;
+import com.sunny.entity.*;
 import com.sunny.repository.CategoryRepository;
 import com.sunny.repository.OrderRepository;
 import com.sunny.repository.OrderItemRepository;
@@ -24,6 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.text.Normalizer;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,14 +42,27 @@ public class AdminController {
     private final OrderItemRepository orderItemRepository;
     private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
     private final com.sunny.service.NotificationService notificationService;
+    private final com.sunny.service.RevenueService revenueService;
 
     @GetMapping("/dashboard/stats")
     public ResponseEntity<Map<String, Object>> getDashboardStats() {
         Map<String, Object> stats = new HashMap<>();
 
         long totalProducts = productRepository.count();
-        long totalOrders = orderRepository.count();
         long totalUsers = userRepository.count();
+
+        // Calculate today's range
+        LocalDateTime startOfDay = LocalDateTime.now().with(LocalTime.MIN);
+        LocalDateTime endOfDay = LocalDateTime.now().with(LocalTime.MAX);
+
+        // Use RevenueService for consistent calculation
+        com.sunny.dto.RevenueStatsDTO revenueStats = revenueService.getRevenueSummary(
+                startOfDay,
+                endOfDay,
+                Order.Status.DELIVERED,
+                null,
+                null
+        );
 
         // Count users by role
         long totalCustomers = userRepository.findAll().stream()
@@ -61,34 +72,45 @@ public class AdminController {
                 .filter(user -> user.getRole() == User.Role.STAFF)
                 .count();
 
-        // Simple revenue calculation
-        Double revenue = orderRepository.findAll().stream()
-                .map(order -> order.getTotalAmount().doubleValue())
-                .reduce(0.0, Double::sum);
-
         stats.put("totalProducts", totalProducts);
-        stats.put("totalOrders", totalOrders);
+        stats.put("totalOrders", revenueStats.totalOrders());
         stats.put("totalUsers", totalUsers);
         stats.put("totalCustomers", totalCustomers);
         stats.put("totalStaff", totalStaff);
-        stats.put("totalRevenue", revenue);
+        stats.put("totalRevenue", revenueStats.totalRevenue().doubleValue());
 
         return ResponseEntity.ok(stats);
     }
 
     @GetMapping("/dashboard/revenue-chart")
-    public ResponseEntity<Map<String, Object>> getRevenueChartData() {
-        Map<String, Object> data = new HashMap<>();
+    public ResponseEntity<com.sunny.dto.RevenueChartDataDTO> getRevenueChartData(
+            @RequestParam(defaultValue = "WEEK") String period) {
+        
+        LocalDateTime endDate = LocalDateTime.now();
+        LocalDateTime startDate;
+        String groupBy = "DAY";
 
-        String[] months = { "Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6", "Tháng 7", "Tháng 8",
-                "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12" };
-        Double[] revenueData = { 12000000.0, 19000000.0, 15000000.0, 25000000.0, 22000000.0, 30000000.0, 35000000.0,
-                28000000.0, 42000000.0, 38000000.0, 50000000.0, 65000000.0 };
+        switch (period.toUpperCase()) {
+            case "WEEK":
+                startDate = endDate.minusDays(6).toLocalDate().atStartOfDay();
+                groupBy = "DAY";
+                break;
+            case "MONTH":
+                startDate = endDate.minusDays(29).toLocalDate().atStartOfDay();
+                groupBy = "DAY";
+                break;
+            case "YEAR":
+                startDate = endDate.minusMonths(11).withDayOfMonth(1).toLocalDate().atStartOfDay();
+                groupBy = "MONTH";
+                break;
+            default:
+                startDate = endDate.minusDays(6).toLocalDate().atStartOfDay();
+        }
 
-        data.put("labels", months);
-        data.put("data", revenueData);
+        com.sunny.dto.RevenueChartDataDTO chartData = revenueService.getRevenueChartData(
+                startDate, endDate, Order.Status.DELIVERED, groupBy);
 
-        return ResponseEntity.ok(data);
+        return ResponseEntity.ok(chartData);
     }
 
     // ========== USER MANAGEMENT ==========

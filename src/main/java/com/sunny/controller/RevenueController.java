@@ -33,8 +33,8 @@ public class RevenueController {
      */
     @GetMapping("/summary")
     public ResponseEntity<RevenueStatsDTO> getRevenueSummary(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startDate,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate,
             @RequestParam(required = false) Order.Status status,
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) Long productId) {
@@ -42,8 +42,12 @@ public class RevenueController {
         // Default to DELIVERED status if not specified
         Order.Status filterStatus = status != null ? status : Order.Status.DELIVERED;
 
+        // Default to today if dates not provided
+        LocalDateTime defaultEndDate = endDate != null ? endDate : LocalDateTime.now();
+        LocalDateTime defaultStartDate = startDate != null ? startDate : defaultEndDate.toLocalDate().atStartOfDay();
+
         RevenueStatsDTO stats = revenueService.getRevenueSummary(
-                startDate, endDate, filterStatus, categoryId, productId);
+                defaultStartDate, defaultEndDate, filterStatus, categoryId, productId);
 
         return ResponseEntity.ok(stats);
     }
@@ -54,15 +58,18 @@ public class RevenueController {
      */
     @GetMapping("/chart")
     public ResponseEntity<RevenueChartDataDTO> getRevenueChart(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startDate,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate,
             @RequestParam(required = false) Order.Status status,
             @RequestParam(defaultValue = "DAY") String groupBy) {
 
         Order.Status filterStatus = status != null ? status : Order.Status.DELIVERED;
 
+        LocalDateTime defaultEndDate = endDate != null ? endDate : LocalDateTime.now();
+        LocalDateTime defaultStartDate = startDate != null ? startDate : defaultEndDate.toLocalDate().atStartOfDay();
+
         RevenueChartDataDTO chartData = revenueService.getRevenueChartData(
-                startDate, endDate, filterStatus, groupBy);
+                defaultStartDate, defaultEndDate, filterStatus, groupBy);
 
         return ResponseEntity.ok(chartData);
     }
@@ -73,17 +80,19 @@ public class RevenueController {
      */
     @GetMapping("/orders")
     public ResponseEntity<Page<RevenueByOrderDTO>> getRevenueByOrders(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startDate,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate,
             @RequestParam(required = false) Order.Status status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
 
         Order.Status filterStatus = status != null ? status : Order.Status.DELIVERED;
+        LocalDateTime defaultEndDate = endDate != null ? endDate : LocalDateTime.now();
+        LocalDateTime defaultStartDate = startDate != null ? startDate : defaultEndDate.toLocalDate().atStartOfDay();
         Pageable pageable = PageRequest.of(page, size);
 
         Page<RevenueByOrderDTO> orders = revenueService.getRevenueByOrders(
-                startDate, endDate, filterStatus, pageable);
+                defaultStartDate, defaultEndDate, filterStatus, pageable);
 
         return ResponseEntity.ok(orders);
     }
@@ -94,15 +103,17 @@ public class RevenueController {
      */
     @GetMapping("/products")
     public ResponseEntity<List<RevenueByProductDTO>> getRevenueByProducts(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startDate,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate,
             @RequestParam(required = false) Order.Status status,
             @RequestParam(required = false) Long categoryId) {
 
         Order.Status filterStatus = status != null ? status : Order.Status.DELIVERED;
+        LocalDateTime defaultEndDate = endDate != null ? endDate : LocalDateTime.now();
+        LocalDateTime defaultStartDate = startDate != null ? startDate : defaultEndDate.toLocalDate().atStartOfDay();
 
         List<RevenueByProductDTO> products = revenueService.getRevenueByProducts(
-                startDate, endDate, filterStatus, categoryId);
+                defaultStartDate, defaultEndDate, filterStatus, categoryId);
 
         return ResponseEntity.ok(products);
     }
@@ -113,14 +124,16 @@ public class RevenueController {
      */
     @GetMapping("/profit-analysis")
     public ResponseEntity<ProfitAnalysisDTO> getProfitAnalysis(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startDate,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate,
             @RequestParam(required = false) Order.Status status) {
 
         Order.Status filterStatus = status != null ? status : Order.Status.DELIVERED;
+        LocalDateTime defaultEndDate = endDate != null ? endDate : LocalDateTime.now();
+        LocalDateTime defaultStartDate = startDate != null ? startDate : defaultEndDate.toLocalDate().atStartOfDay();
 
         ProfitAnalysisDTO analysis = revenueService.getProfitAnalysis(
-                startDate, endDate, filterStatus);
+                defaultStartDate, defaultEndDate, filterStatus);
 
         return ResponseEntity.ok(analysis);
     }
@@ -131,10 +144,13 @@ public class RevenueController {
      */
     @GetMapping("/cancelled-orders")
     public ResponseEntity<List<CancelledOrderDTO>> getCancelledOrders(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startDate,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate) {
 
-        List<CancelledOrderDTO> orders = revenueService.getCancelledOrders(startDate, endDate);
+        LocalDateTime defaultEndDate = endDate != null ? endDate : LocalDateTime.now();
+        LocalDateTime defaultStartDate = startDate != null ? startDate : defaultEndDate.toLocalDate().atStartOfDay();
+
+        List<CancelledOrderDTO> orders = revenueService.getCancelledOrders(defaultStartDate, defaultEndDate);
 
         return ResponseEntity.ok(orders);
     }

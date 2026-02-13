@@ -63,18 +63,27 @@
               <p class="text-muted x-small ls-wide text-uppercase mb-0">Thống Kê Doanh Thu Hệ Thống Thời Gian Thực</p>
             </div>
             <div class="lux-btn-group">
-              <button class="lux-pill-btn active">TUẦN</button>
-              <button class="lux-pill-btn">THÁNG</button>
-              <button class="lux-pill-btn">NĂM</button>
+              <button 
+                class="lux-pill-btn" 
+                :class="{ active: selectedPeriod === 'WEEK' }"
+                @click="changePeriod('WEEK')"
+              >TUẦN</button>
+              <button 
+                class="lux-pill-btn" 
+                :class="{ active: selectedPeriod === 'MONTH' }"
+                @click="changePeriod('MONTH')"
+              >THÁNG</button>
+              <button 
+                class="lux-pill-btn" 
+                :class="{ active: selectedPeriod === 'YEAR' }"
+                @click="changePeriod('YEAR')"
+              >NĂM</button>
             </div>
           </div>
-          <div class="chart-container-lux position-relative rounded-4 overflow-hidden border">
-            <div class="chart-visual-lux d-flex align-items-center justify-content-center bg-light-soft">
-              <div class="chart-overlay-text text-center">
-                <div class="spinner-grow text-accent opacity-25 mb-3" role="status"></div>
-                <p class="text-main fw-700 smaller ls-wide">ĐANG PHÂN TÍCH DỮ LIỆU THỊ TRƯỜNG...</p>
-                <span class="text-muted x-small">Kết nối với trung tâm dữ liệu Sunny.vn</span>
-              </div>
+          <div class="chart-container-lux position-relative rounded-4 overflow-hidden border p-3">
+            <canvas id="revenueGrowthChart" ref="chartCanvas"></canvas>
+            <div v-if="isChartLoading" class="chart-loader-overlay">
+              <div class="spinner-grow text-accent opacity-25" role="status"></div>
             </div>
           </div>
         </div>
@@ -128,12 +137,17 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, computed, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import api from '../../../services/axios';
 import { ElMessage } from 'element-plus';
+import Chart from 'chart.js/auto';
 
 const router = useRouter();
+const chartCanvas = ref(null);
+const chartInstance = ref(null);
+const selectedPeriod = ref('WEEK');
+const isChartLoading = ref(false);
 
 const currentDateTime = computed(() => {
   return new Date().toLocaleString('vi-VN', { 
@@ -214,6 +228,119 @@ const formatPrice = (value) => {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value || 0);
 };
 
+const initChart = (chartData) => {
+  if (!chartCanvas.value) return;
+  
+  const ctx = chartCanvas.value.getContext('2d');
+  if (chartInstance.value) {
+    chartInstance.value.destroy();
+  }
+
+  chartInstance.value = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: chartData.labels,
+      datasets: [
+        {
+          label: 'Doanh thu',
+          data: chartData.revenueData,
+          borderColor: '#28a745',
+          backgroundColor: 'rgba(40, 167, 69, 0.1)',
+          fill: true,
+          tension: 0.4,
+          pointRadius: 4,
+          pointBackgroundColor: '#fff',
+          pointBorderColor: '#28a745',
+          pointBorderWidth: 2,
+        },
+        {
+          label: 'Lợi nhuận',
+          data: chartData.profitData,
+          borderColor: '#00b8d9',
+          backgroundColor: 'transparent',
+          fill: false,
+          tension: 0.4,
+          pointRadius: 0,
+          borderDash: [5, 5]
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: false
+        },
+        tooltip: {
+          mode: 'index',
+          intersect: false,
+          padding: 12,
+          backgroundColor: 'rgba(26, 26, 26, 0.9)',
+          titleFont: { size: 13, weight: '800' },
+          bodyFont: { size: 12 },
+          callbacks: {
+            label: function(context) {
+              let label = context.dataset.label || '';
+              if (label) {
+                label += ': ';
+              }
+              if (context.parsed.y !== null) {
+                label += new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(context.parsed.y);
+              }
+              return label;
+            }
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          grid: {
+            color: 'rgba(0, 0, 0, 0.03)',
+            drawBorder: false
+          },
+          ticks: {
+            font: { size: 10, weight: '600' },
+            callback: function(value) {
+              if (value >= 1000000) return (value / 1000000) + 'M';
+              if (value >= 1000) return (value / 1000) + 'K';
+              return value;
+            }
+          }
+        },
+        x: {
+          grid: {
+            display: false
+          },
+          ticks: {
+            font: { size: 10, weight: '600' }
+          }
+        }
+      }
+    }
+  });
+};
+
+const fetchChartData = async () => {
+  isChartLoading.value = true;
+  try {
+    const res = await api.get(`/admin/dashboard/revenue-chart?period=${selectedPeriod.value}`);
+    await nextTick();
+    initChart(res.data);
+  } catch (error) {
+    console.error('Error fetching chart data:', error);
+    ElMessage.error('Không thể tải dữ liệu biểu đồ');
+  } finally {
+    isChartLoading.value = false;
+  }
+};
+
+const changePeriod = (period) => {
+  selectedPeriod.value = period;
+  fetchChartData();
+};
+
 const fetchData = async () => {
   try {
     const res = await api.get('/admin/dashboard/stats');
@@ -224,11 +351,14 @@ const fetchData = async () => {
     statCards.value[2].value = stats.value.totalProducts.toLocaleString();
     statCards.value[3].value = stats.value.totalUsers.toLocaleString();
 
+    // Fetch chart data separately
+    fetchChartData();
+
     // Fetch recent orders
     const ordersRes = await api.get('/admin/orders');
-    recentOrders.value = ordersRes.data.slice(0, 5);
+    recentOrders.value = ordersRes.data.content ? ordersRes.data.content.slice(0, 5) : ordersRes.data.slice(0, 5);
   } catch (error) {
-    console.error('Error fetching dashboard data');
+    console.error('Error fetching dashboard data:', error);
   }
 };
 
@@ -324,6 +454,14 @@ onMounted(fetchData);
   font-size: 0.65rem; font-weight: 800; letter-spacing: 0.05em; color: #adb5bd; transition: all 0.3s ease;
 }
 .lux-pill-btn.active { background: white; color: #1a1a1a; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+
+/* Chart Styles */
+.chart-container-lux canvas { width: 100% !important; height: 380px !important; }
+.chart-loader-overlay {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(255,255,255,0.6); display: flex; align-items: center; justify-content: center;
+  z-index: 5;
+}
 
 /* Recent Transactions */
 .order-item-lux { border-color: rgba(0,0,0,0.03) !important; transition: all 0.3s ease; background: white; }
