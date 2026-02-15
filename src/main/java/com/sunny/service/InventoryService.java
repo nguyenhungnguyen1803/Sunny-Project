@@ -36,7 +36,7 @@ public class InventoryService {
         List<Map<String, Object>> inventoryData = variants.stream()
                 .map(this::mapVariantToDto)
                 .collect(Collectors.toList());
-        
+
         Map<String, Object> response = new HashMap<>();
         response.put("success", true);
         response.put("inventory", inventoryData);
@@ -153,7 +153,8 @@ public class InventoryService {
 
             // Header
             Row headerRow = sheet.createRow(0);
-            String[] headers = {"SKU", "Tên Sản Phẩm", "Biến Thể", "Số Lượng Hệ Thống", "Số Lượng Thực Tế", "Ghi Chú"};
+            String[] headers = { "SKU", "Tên Sản Phẩm", "Biến Thể", "Số Lượng Hệ Thống", "Số Lượng Thực Tế",
+                    "Ghi Chú" };
             for (int i = 0; i < headers.length; i++) {
                 Cell cell = headerRow.createCell(i);
                 cell.setCellValue(headers[i]);
@@ -170,12 +171,14 @@ public class InventoryService {
                 Row row = sheet.createRow(rowNum++);
                 row.createCell(0).setCellValue(v.getSku());
                 row.createCell(1).setCellValue(v.getProduct().getName());
-                
+
                 String variantName = "";
-                if (v.getSize() != null) variantName += v.getSize() + " ";
-                if (v.getColor() != null) variantName += v.getColor();
+                if (v.getSize() != null)
+                    variantName += v.getSize() + " ";
+                if (v.getColor() != null)
+                    variantName += v.getColor();
                 row.createCell(2).setCellValue(variantName.trim());
-                
+
                 row.createCell(3).setCellValue(v.getStockQuantity());
                 // Cell 4 (Actual Quantity) is left empty for user input
                 // Cell 5 (Note) is left empty
@@ -213,16 +216,19 @@ public class InventoryService {
 
             Row headerRow = sheet.getRow(0);
             if (headerRow == null) {
-                 response.put("success", false);
-                 response.put("message", "File không có tiêu đề");
-                 return response;
+                response.put("success", false);
+                response.put("message", "File không có tiêu đề");
+                return response;
             }
 
             for (Cell cell : headerRow) {
                 String header = cell.getStringCellValue().trim();
-                if (header.equalsIgnoreCase("SKU")) skuIdx = cell.getColumnIndex();
-                else if (header.contains("Số Lượng Thực Tế")) actualQtyIdx = cell.getColumnIndex();
-                else if (header.equalsIgnoreCase("Ghi Chú")) noteIdx = cell.getColumnIndex();
+                if (header.equalsIgnoreCase("SKU"))
+                    skuIdx = cell.getColumnIndex();
+                else if (header.contains("Số Lượng Thực Tế"))
+                    actualQtyIdx = cell.getColumnIndex();
+                else if (header.equalsIgnoreCase("Ghi Chú"))
+                    noteIdx = cell.getColumnIndex();
             }
 
             if (skuIdx == -1 || actualQtyIdx == -1) {
@@ -232,29 +238,34 @@ public class InventoryService {
             }
 
             for (Row row : sheet) {
-                if (row.getRowNum() == 0) continue; // Skip header
+                if (row.getRowNum() == 0)
+                    continue; // Skip header
 
                 Cell skuCell = row.getCell(skuIdx);
                 Cell actualQtyCell = row.getCell(actualQtyIdx);
                 Cell noteCell = (noteIdx != -1) ? row.getCell(noteIdx) : null;
 
-                if (skuCell == null || actualQtyCell == null) continue;
+                if (skuCell == null || actualQtyCell == null)
+                    continue;
 
                 String sku = getCellValueAsString(skuCell);
-                // Handle numeric cells for stock. If cell is blank or not numeric/string, skip or error
+                // Handle numeric cells for stock. If cell is blank or not numeric/string, skip
+                // or error
                 Integer actualQuantity = null;
                 try {
                     if (actualQtyCell.getCellType() == CellType.NUMERIC) {
                         actualQuantity = (int) actualQtyCell.getNumericCellValue();
                     } else if (actualQtyCell.getCellType() == CellType.STRING) {
-                         String val = actualQtyCell.getStringCellValue().trim();
-                         if (!val.isEmpty()) actualQuantity = Integer.parseInt(val);
+                        String val = actualQtyCell.getStringCellValue().trim();
+                        if (!val.isEmpty())
+                            actualQuantity = Integer.parseInt(val);
                     }
                 } catch (Exception e) {
                     // Ignore parsing errors, just treat as no input
                 }
 
-                if (sku == null || sku.isEmpty() || actualQuantity == null) continue;
+                if (sku == null || sku.isEmpty() || actualQuantity == null)
+                    continue;
 
                 String reason = (noteCell != null) ? getCellValueAsString(noteCell) : null;
 
@@ -301,19 +312,23 @@ public class InventoryService {
     }
 
     private String getCellValueAsString(Cell cell) {
-        if (cell == null) return "";
+        if (cell == null)
+            return "";
         switch (cell.getCellType()) {
-            case STRING: return cell.getStringCellValue();
-            case NUMERIC: return String.valueOf((long) cell.getNumericCellValue());
-            case BOOLEAN: return String.valueOf(cell.getBooleanCellValue());
-            default: return "";
+            case STRING:
+                return cell.getStringCellValue();
+            case NUMERIC:
+                return String.valueOf((long) cell.getNumericCellValue());
+            case BOOLEAN:
+                return String.valueOf(cell.getBooleanCellValue());
+            default:
+                return "";
         }
     }
 
-
-
     public Map<String, Object> getMovements(int page, int size) {
-        Page<InventoryMovement> movementsPage = movementRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(page, size));
+        Page<InventoryMovement> movementsPage = movementRepository
+                .findAllByOrderByCreatedAtDesc(PageRequest.of(page, size));
         List<Map<String, Object>> movementData = movementsPage.getContent().stream()
                 .map(this::mapMovementToDto)
                 .collect(Collectors.toList());
@@ -326,11 +341,22 @@ public class InventoryService {
     }
 
     @Transactional(readOnly = true)
-    public Map<String, Object> getAudits(int page, int size, String search, java.time.LocalDate startDateValue, java.time.LocalDate endDateValue) {
+    public Map<String, Object> getAudits(int page, int size, String search, java.time.LocalDate startDateValue,
+            java.time.LocalDate endDateValue, String status, Long staffId, boolean onlyDiscrepancy) {
         java.time.LocalDateTime startDateTime = startDateValue != null ? startDateValue.atStartOfDay() : null;
         java.time.LocalDateTime endDateTime = endDateValue != null ? endDateValue.atTime(23, 59, 59) : null;
-        
-        Page<InventoryAudit> auditsPage = auditRepository.findAllWithFilters(search, startDateTime, endDateTime, PageRequest.of(page, size));
+
+        InventoryAudit.AuditStatus auditStatus = null;
+        if (status != null && !status.equalsIgnoreCase("ALL")) {
+            try {
+                auditStatus = InventoryAudit.AuditStatus.valueOf(status.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                // Ignore invalid status
+            }
+        }
+
+        Page<InventoryAudit> auditsPage = auditRepository.findAllWithFilters(search, startDateTime, endDateTime,
+                auditStatus, staffId, onlyDiscrepancy, PageRequest.of(page, size));
         List<Map<String, Object>> auditData = auditsPage.getContent().stream()
                 .map(this::mapAuditToDto)
                 .collect(Collectors.toList());
@@ -339,14 +365,147 @@ public class InventoryService {
         response.put("success", true);
         response.put("audits", auditData);
         response.put("totalPages", auditsPage.getTotalPages());
+        response.put("totalElements", auditsPage.getTotalElements());
         return response;
+    }
+
+    @Transactional
+    public Map<String, Object> approveAudit(Long auditId, String adminUsername) {
+        InventoryAudit audit = auditRepository.findById(auditId)
+                .orElseThrow(() -> new RuntimeException("Phiếu kiểm kê không tồn tại"));
+
+        if (audit.getStatus() != InventoryAudit.AuditStatus.PENDING) {
+            throw new RuntimeException("Chỉ có thể duyệt phiếu ở trạng thái CHỜ DUYỆT");
+        }
+
+        User admin = userRepository.findByUsername(adminUsername)
+                .orElseThrow(() -> new RuntimeException("Admin không tồn tại"));
+
+        ProductVariant variant = audit.getVariant();
+        if (variant == null) {
+            throw new RuntimeException("Không tìm thấy biến thể sản phẩm liên kết");
+        }
+
+        // 1. Cập nhật tồn kho
+        variant.setStockQuantity(audit.getActualQuantity());
+        variantRepository.save(variant);
+
+        // 2. Tạo lịch sử thay đổi kho (InventoryMovement)
+        InventoryMovement movement = InventoryMovement.builder()
+                .product(variant.getProduct())
+                .variant(variant)
+                .movementType(InventoryMovement.MovementType.AUDIT_ADJUSTMENT)
+                .quantity(audit.getDiscrepancy())
+                .reason("Duyệt kiểm kê: " + (audit.getReason() != null ? audit.getReason() : "Không có lý do"))
+                .staff(audit.getStaff())
+                .build();
+        movementRepository.save(movement);
+
+        // 3. Cập nhật trạng thái phiếu
+        audit.setStatus(InventoryAudit.AuditStatus.APPROVED);
+        auditRepository.save(audit);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("success", true);
+        response.put("message", "Đã duyệt phiếu kiểm kê cho SKU: " + variant.getSku());
+        return response;
+    }
+
+    @Transactional
+    public Map<String, Object> rejectAudit(Long auditId, String adminUsername, String rejectReason) {
+        InventoryAudit audit = auditRepository.findById(auditId)
+                .orElseThrow(() -> new RuntimeException("Phiếu kiểm kê không tồn tại"));
+
+        if (audit.getStatus() != InventoryAudit.AuditStatus.PENDING) {
+            throw new RuntimeException("Chỉ có thể từ chối phiếu ở trạng thái CHỜ DUYỆT");
+        }
+
+        audit.setStatus(InventoryAudit.AuditStatus.REJECTED);
+        if (rejectReason != null && !rejectReason.isEmpty()) {
+            String updatedReason = audit.getReason() != null ? audit.getReason() + " | Từ chối: " + rejectReason
+                    : "Từ chối: " + rejectReason;
+            audit.setReason(updatedReason);
+        }
+        auditRepository.save(audit);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("success", true);
+        response.put("message", "Đã từ chối phiếu kiểm kê");
+        return response;
+    }
+
+    @Transactional
+    public Map<String, Object> bulkApproveAudits(List<Long> auditIds, String adminUsername) {
+        int count = 0;
+        for (Long id : auditIds) {
+            try {
+                approveAudit(id, adminUsername);
+                count++;
+            } catch (Exception e) {
+                log.error("Error approving audit {}: {}", id, e.getMessage());
+            }
+        }
+        Map<String, Object> response = new HashMap<>();
+        response.put("success", true);
+        response.put("message", "Đã duyệt thành công " + count + " phiếu");
+        return response;
+    }
+
+    @Transactional
+    public Map<String, Object> bulkRejectAudits(List<Long> auditIds, String adminUsername, String reason) {
+        int count = 0;
+        for (Long id : auditIds) {
+            try {
+                rejectAudit(id, adminUsername, reason);
+                count++;
+            } catch (Exception e) {
+                log.error("Error rejecting audit {}: {}", id, e.getMessage());
+            }
+        }
+        Map<String, Object> response = new HashMap<>();
+        response.put("success", true);
+        response.put("message", "Đã từ chối " + count + " phiếu");
+        return response;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getAuditStats() {
+        Map<String, Object> stats = new HashMap<>();
+        stats.put("pendingCount", auditRepository.countPendingAudits());
+
+        Integer loss = auditRepository.sumNegativeDiscrepancyToday();
+        stats.put("totalLossToday", loss != null ? Math.abs(loss) : 0);
+
+        Integer surplus = auditRepository.sumPositiveDiscrepancyToday();
+        stats.put("totalSurplusToday", surplus != null ? surplus : 0);
+
+        stats.put("totalAuditsToday", auditRepository.countAuditsToday());
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("success", true);
+        response.put("stats", stats);
+        return response;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getStaffList() {
+        return userRepository.findAll().stream()
+                .filter(u -> u.getRole() == User.Role.STAFF || u.getRole() == User.Role.ADMIN)
+                .map(u -> {
+                    Map<String, Object> m = new HashMap<>();
+                    m.put("id", u.getId());
+                    m.put("fullName", u.getFirstName() + " " + u.getLastName());
+                    m.put("username", u.getUsername());
+                    return m;
+                })
+                .collect(Collectors.toList());
     }
 
     @Transactional
     public Map<String, Object> submitDraftAudits(List<Long> auditIds) {
         Map<String, Object> response = new HashMap<>();
         int count = 0;
-        
+
         List<InventoryAudit> audits = auditRepository.findAllById(auditIds);
         for (InventoryAudit audit : audits) {
             if (audit.getStatus() == InventoryAudit.AuditStatus.DRAFT) {
@@ -355,7 +514,7 @@ public class InventoryService {
                 count++;
             }
         }
-        
+
         response.put("success", true);
         response.put("message", "Đã gửi " + count + " phiếu kiểm kê lên hệ thống chờ duyệt.");
         return response;
@@ -365,7 +524,7 @@ public class InventoryService {
     public Map<String, Object> deleteDraftAudits(List<Long> auditIds) {
         Map<String, Object> response = new HashMap<>();
         int count = 0;
-        
+
         List<InventoryAudit> audits = auditRepository.findAllById(auditIds);
         for (InventoryAudit audit : audits) {
             if (audit.getStatus() == InventoryAudit.AuditStatus.DRAFT) {
@@ -373,7 +532,7 @@ public class InventoryService {
                 count++;
             }
         }
-        
+
         response.put("success", true);
         response.put("message", "Đã xóa " + count + " phiếu kiểm kê nháp.");
         return response;
@@ -389,7 +548,7 @@ public class InventoryService {
         dto.put("color", v.getColor());
         dto.put("material", v.getMaterial());
         dto.put("stockQuantity", v.getStockQuantity());
-        
+
         // Stock Status Logic
         String status = "IN_STOCK";
         if (v.getStockQuantity() <= 0) {

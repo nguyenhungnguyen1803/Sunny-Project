@@ -70,8 +70,10 @@ public class InventoryController {
     public ResponseEntity<byte[]> exportAuditTemplate(@RequestBody List<Long> variantIds) throws IOException {
         byte[] content = inventoryService.exportAuditExcel(variantIds);
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=KiemKe_" + System.currentTimeMillis() + ".xlsx")
-                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=KiemKe_" + System.currentTimeMillis() + ".xlsx")
+                .contentType(
+                        MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                 .body(content);
     }
 
@@ -98,7 +100,52 @@ public class InventoryController {
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate startDate,
-            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate endDate) {
-        return ResponseEntity.ok(inventoryService.getAudits(page, size, search, startDate, endDate));
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate endDate,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) Long staffId,
+            @RequestParam(defaultValue = "false") boolean onlyDiscrepancy) {
+        return ResponseEntity.ok(inventoryService.getAudits(page, size, search, startDate, endDate, status, staffId,
+                onlyDiscrepancy));
+    }
+
+    @PostMapping("/audit/{id}/approve")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> approveAudit(Authentication authentication, @PathVariable Long id) {
+        return ResponseEntity.ok(inventoryService.approveAudit(id, authentication.getName()));
+    }
+
+    @PostMapping("/audit/{id}/reject")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> rejectAudit(Authentication authentication, @PathVariable Long id,
+            @RequestBody(required = false) Map<String, String> request) {
+        String reason = request != null ? request.get("reason") : null;
+        return ResponseEntity.ok(inventoryService.rejectAudit(id, authentication.getName(), reason));
+    }
+
+    @PostMapping("/audit/bulk-approve")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> bulkApprove(Authentication authentication, @RequestBody List<Long> ids) {
+        return ResponseEntity.ok(inventoryService.bulkApproveAudits(ids, authentication.getName()));
+    }
+
+    @PostMapping("/audit/bulk-reject")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> bulkReject(Authentication authentication, @RequestBody Map<String, Object> request) {
+        @SuppressWarnings("unchecked")
+        List<Long> ids = (List<Long>) request.get("ids");
+        String reason = (String) request.get("reason");
+        return ResponseEntity.ok(inventoryService.bulkRejectAudits(ids, authentication.getName(), reason));
+    }
+
+    @GetMapping("/audit/stats")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> getAuditStats() {
+        return ResponseEntity.ok(inventoryService.getAuditStats());
+    }
+
+    @GetMapping("/audit/staff-list")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> getStaffList() {
+        return ResponseEntity.ok(inventoryService.getStaffList());
     }
 }
