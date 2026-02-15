@@ -87,8 +87,8 @@
             <div class="d-flex align-items-center gap-3 mb-4">
               <div class="rating-minimal">
                 <i class="bi bi-star-fill text-warning"></i>
-                <span class="ms-1 fw-bold">4.8</span>
-                <span class="ms-1 text-muted">(120 đánh giá)</span>
+                <span class="ms-1 fw-bold">{{ averageRating }}</span>
+                <span class="ms-1 text-muted">({{ reviews.length }} đánh giá)</span>
               </div>
               <div class="sku-tag text-muted small">
                 SKU: <span class="fw-medium text-dark">{{ product.sku }}</span>
@@ -353,7 +353,60 @@
                   :class="{ 'active show': activeTab === 'reviews' }"
                   id="tab-reviews"
                 >
-                  <p class="text-muted">Chưa có đánh giá nào cho sản phẩm này.</p>
+                  <div v-if="reviewsLoading" class="text-center py-4">
+                    <div class="spinner-border text-gold" role="status"></div>
+                    <p class="mt-2 text-muted">Đang tải đánh giá...</p>
+                  </div>
+                  
+                  <div v-else-if="reviews.length === 0" class="text-center py-5">
+                    <div class="empty-reviews-icon mb-3">
+                      <i class="bi bi-chat-left-text text-muted opacity-25" style="font-size: 3rem;"></i>
+                    </div>
+                    <p class="text-muted">Chưa có đánh giá nào cho sản phẩm này.</p>
+                  </div>
+
+                  <div v-else class="reviews-list-container">
+                    <!-- Reviews Summary -->
+                    <div class="reviews-summary-lux mb-5 p-4 rounded-4 bg-light bg-opacity-10 d-flex align-items-center gap-5">
+                        <div class="rating-big-box text-center">
+                            <span class="display-3 fw-bold text-main">{{ averageRating }}</span>
+                            <div class="stars-row fs-4 text-warning mb-1">
+                                <i v-for="i in 5" :key="i" class="bi" :class="i <= Math.round(averageRating) ? 'bi-star-fill' : 'bi-star'"></i>
+                            </div>
+                            <span class="text-muted small">{{ reviews.length }} đánh giá</span>
+                        </div>
+                    </div>
+
+                    <!-- Individual Reviews -->
+                    <div v-for="review in reviews" :key="review.id" class="review-card-lux mb-4 pb-4 border-bottom border-light">
+                      <div class="d-flex gap-3">
+                        <div class="user-avatar-mini shrink-0">
+                          <img v-if="review.userAvatar" :src="review.userAvatar" :alt="review.userName" class="rounded-circle" style="width: 45px; height: 45px; object-fit: cover;">
+                          <div v-else class="avatar-placeholder-mini rounded-circle d-flex align-items-center justify-content-center bg-dark text-gold fw-bold" style="width: 45px; height: 45px;">{{ review.userName?.[0]?.toUpperCase() || 'U' }}</div>
+                        </div>
+                        <div class="review-content-box flex-grow-1">
+                          <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                              <h6 class="mb-0 fw-bold">{{ review.userName }}</h6>
+                              <div class="rating-stars-mini fs-7 text-warning">
+                                <i v-for="i in 5" :key="i" class="bi" :class="i <= review.rating ? 'bi-star-fill' : 'bi-star'"></i>
+                              </div>
+                            </div>
+                            <span class="review-date-mini text-muted smaller">
+                              {{ new Date(review.createdAt).toLocaleDateString('vi-VN') }}
+                            </span>
+                          </div>
+                          <p class="review-text-lux mb-3">{{ review.comment }}</p>
+                          
+                          <div v-if="review.images && review.images.length > 0" class="review-images-grid d-flex flex-wrap gap-2">
+                            <div v-for="(img, imgIdx) in review.images" :key="imgIdx" class="review-img-thumb rounded-2 overflow-hidden shadow-sm" style="width: 80px; height: 80px;">
+                              <img :src="img" alt="review" class="w-100 h-100 object-fit-cover cursor-pointer hover-zoom" @click="selectedImage = img">
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -388,6 +441,7 @@ import { ref, onMounted, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useToast } from 'vue-toastification';
 import { getProductBySlug, getRelatedProducts } from '../../services/productService';
+import { reviewService } from '../../services/reviewService';
 import useStore from '../store/index';
 import ProductCard from '../components/ProductCard.vue';
 
@@ -408,6 +462,8 @@ const activeTab = ref('description');
 const rating = ref(4.5); // Mock rating, can be fetched from API later
 const relatedProducts = ref([]);
 const relatedLoading = ref(false);
+const reviews = ref([]);
+const reviewsLoading = ref(false);
 
 // Color mapping for color swatches (English and Vietnamese)
 const colorMap = {
@@ -569,6 +625,12 @@ const stockQuantity = computed(() => {
   return product.value?.stockQuantity || 0;
 });
 
+const averageRating = computed(() => {
+  if (reviews.value.length === 0) return 0;
+  const sum = reviews.value.reduce((acc, r) => acc + r.rating, 0);
+  return (sum / reviews.value.length).toFixed(1);
+});
+
 const isSelectionOOS = computed(() => {
   // If product has variants, check if variant selected and its stock
   if (product.value?.variants && product.value.variants.length > 0) {
@@ -641,6 +703,21 @@ const fetchRelatedProducts = async () => {
     console.error('Error fetching related products:', err);
   } finally {
     relatedLoading.value = false;
+  }
+};
+
+const fetchReviews = async () => {
+  if (!product.value?.id) return;
+  try {
+    reviewsLoading.value = true;
+    const response = await reviewService.getProductReviews(product.value.id);
+    if (response.success) {
+      reviews.value = response.reviews;
+    }
+  } catch (err) {
+    console.error('Error fetching reviews:', err);
+  } finally {
+    reviewsLoading.value = false;
   }
 };
 
@@ -829,8 +906,12 @@ watch(() => route.params.slug, (newSlug) => {
 
 // Lifecycle
 onMounted(async () => {
+  if (route.query.tab === 'reviews') {
+    activeTab.value = 'reviews';
+  }
   await fetchProductDetail();
   fetchRelatedProducts();
+  fetchReviews();
 });
 </script>
 
@@ -1351,6 +1432,84 @@ onMounted(async () => {
   background: #ff5252;
   color: white;
   border-color: #ff5252;
+}
+
+/* Reviews Section Styles */
+.reviews-summary-lux {
+  background: #fdfdfd;
+  border: 1px solid #f0f0f0;
+}
+
+.rating-big-box .display-3 {
+  line-height: 1;
+  color: #1a1a1a;
+}
+
+.stars-row i {
+  margin: 0 2px;
+}
+
+.review-card-lux {
+  transition: var(--transition);
+}
+
+.review-card-lux:hover {
+  background: rgba(0, 0, 0, 0.01);
+}
+
+.user-avatar-mini {
+  flex-shrink: 0;
+}
+
+.avatar-placeholder-mini {
+  background: #212529;
+  color: #d4af37;
+  font-size: 1.2rem;
+}
+
+.review-text-lux {
+  color: #444;
+  line-height: 1.6;
+  font-size: 0.95rem;
+}
+
+.review-images-grid {
+  margin-top: 15px;
+}
+
+.review-img-thumb {
+  border: 1px solid #eee;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.review-img-thumb:hover {
+  border-color: #d4af37;
+  transform: scale(1.05);
+}
+
+.smaller {
+  font-size: 0.75rem;
+}
+
+.fs-7 {
+  font-size: 0.85rem;
+}
+
+.text-gold {
+  color: #d4af37 !important;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.hover-zoom {
+  transition: transform 0.3s ease;
+}
+
+.hover-zoom:hover {
+  transform: scale(1.1);
 }
 
 /* Responsive Refinements */

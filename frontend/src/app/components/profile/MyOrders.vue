@@ -2,6 +2,7 @@
 import { ref, onMounted, computed } from 'vue';
 import { orderService } from '../../../services/orderService';
 import { useToast } from 'vue-toastification';
+import ReviewModal from '../../components/ReviewModal.vue';
 
 const toast = useToast();
 
@@ -12,6 +13,8 @@ const showDetailModal = ref(false);
 const showCancelModal = ref(false);
 const isCancelling = ref(false);
 const currentTab = ref('ALL');
+const showReviewModal = ref(false);
+const orderToReview = ref(null);
 
 const orderTabs = [
     { label: 'Tất cả', value: 'ALL' },
@@ -128,6 +131,15 @@ const handlePlaceholderAction = () => {
         timeout: 3000,
         position: 'bottom-right'
     });
+};
+
+const openReviewModal = (order) => {
+    orderToReview.value = order;
+    showReviewModal.value = true;
+};
+
+const handleReviewSuccess = () => {
+    loadOrders(currentPage.value);
 };
 
 const handlePageChange = (page) => {
@@ -257,7 +269,7 @@ const filteredOrders = computed(() => {
                             Hủy đơn
                         </button>
                         <template v-if="order.status === 'DELIVERED'">
-                            <button @click.stop="handlePlaceholderAction" class="btn-lux btn-gold btn-sm">
+                            <button @click.stop="openReviewModal(order)" class="btn-lux btn-gold btn-sm">
                                 <i class="bi bi-star-fill"></i>
                                 Đánh giá
                             </button>
@@ -398,7 +410,7 @@ const filteredOrders = computed(() => {
                             Hủy đơn hàng
                         </button>
                         <template v-if="selectedOrder.status === 'DELIVERED'">
-                            <button class="btn-lux btn-gold" @click="handlePlaceholderAction">
+                            <button class="btn-lux btn-gold" @click="openReviewModal(selectedOrder)">
                                 <i class="bi bi-star-fill"></i>
                                 Đánh giá sản phẩm
                             </button>
@@ -464,6 +476,14 @@ const filteredOrders = computed(() => {
                 </div>
             </div>
         </Teleport>
+
+        <!-- Product Review Modal -->
+        <ReviewModal 
+            :show="showReviewModal" 
+            :order="orderToReview"
+            @close="showReviewModal = false"
+            @success="handleReviewSuccess"
+        />
     </div>
 </template>
 
