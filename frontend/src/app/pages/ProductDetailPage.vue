@@ -898,9 +898,11 @@ const formatDescription = (text) => {
 };
 
 // Watch for route changes
-watch(() => route.params.slug, (newSlug) => {
+watch(() => route.params.slug, async (newSlug) => {
   if (newSlug) {
-    fetchProductDetail();
+    await fetchProductDetail();
+    fetchRelatedProducts();
+    fetchReviews();
   }
 });
 

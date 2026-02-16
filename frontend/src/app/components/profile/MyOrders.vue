@@ -133,8 +133,24 @@ const handlePlaceholderAction = () => {
     });
 };
 
-const openReviewModal = (order) => {
-    orderToReview.value = order;
+const openReviewModal = async (order) => {
+    if (!order.items || order.items.length === 0) {
+        try {
+            const response = await orderService.getOrderDetail(order.id);
+            if (response.success) {
+                orderToReview.value = response.order;
+            } else {
+                toast.error('Không thể tải thông tin sản phẩm để đánh giá!');
+                return;
+            }
+        } catch (error) {
+            console.error('Fetch order detail for review error:', error);
+            toast.error('Có lỗi xảy ra khi tải thông tin đơn hàng!');
+            return;
+        }
+    } else {
+        orderToReview.value = order;
+    }
     showReviewModal.value = true;
 };
 

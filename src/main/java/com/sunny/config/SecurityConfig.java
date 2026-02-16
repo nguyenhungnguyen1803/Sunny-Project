@@ -38,6 +38,8 @@ public class SecurityConfig {
                                                 .permitAll()
                                                 .requestMatchers("/api/products/**").permitAll()
                                                 .requestMatchers("/api/categories/**").permitAll()
+                                                .requestMatchers("/api/reviews/product/**").permitAll()
+                                                .requestMatchers("/api/reviews/can-review/**").permitAll()
                                                 .requestMatchers("/api/public/**").permitAll()
                                                 .requestMatchers("/api/auth/**").permitAll()
                                                 .requestMatchers("/oauth2/**").permitAll()

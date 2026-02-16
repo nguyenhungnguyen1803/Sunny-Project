@@ -541,6 +541,9 @@ public class UserController {
     private OrderItemDTO convertToOrderItemDTO(OrderItem item) {
         OrderItemDTO dto = new OrderItemDTO();
         dto.setId(item.getId());
+        if (item.getProduct() != null) {
+            dto.setProductId(item.getProduct().getId());
+        }
         dto.setProductName(item.getProductName());
         dto.setProductSku(item.getProductSku());
         dto.setSize(item.getSize());

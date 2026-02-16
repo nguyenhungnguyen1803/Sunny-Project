@@ -38,4 +38,12 @@ public class Review {
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @OneToMany(mappedBy = "review", cascade = CascadeType.ALL, orphanRemoval = true)
+    private java.util.List<ReviewImage> images = new java.util.ArrayList<>();
+
+    public void addImage(ReviewImage image) {
+        images.add(image);
+        image.setReview(this);
+    }
 }

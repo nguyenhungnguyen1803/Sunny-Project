@@ -16,7 +16,6 @@ public interface VoucherRepository extends JpaRepository<Voucher, Long> {
 
     boolean existsByCode(String code);
 
-    @Query("SELECT v FROM Voucher v WHERE v.code = :code")
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query(value = "SELECT * FROM vouchers WHERE code = :code FOR UPDATE", nativeQuery = true)
     Optional<Voucher> findByCodeWithLock(@Param("code") String code);
 }
