@@ -258,11 +258,16 @@ CREATE TABLE reviews (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     product_id BIGINT NOT NULL,
     user_id BIGINT NOT NULL,
-    rating INT CHECK (rating BETWEEN 1 AND 5),
+    order_id BIGINT,
+    purchased_size VARCHAR(50),
+    purchased_color VARCHAR(50),
+    rating INT NOT NULL CHECK (rating BETWEEN 1 AND 5),
     comment TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE SET NULL,
+    UNIQUE KEY unique_user_product_order (user_id, product_id, order_id)
 );
 
 -- =========================================

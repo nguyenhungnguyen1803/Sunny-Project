@@ -10,7 +10,9 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "reviews")
+@Table(name = "reviews", uniqueConstraints = {
+    @UniqueConstraint(columnNames = {"user_id", "product_id", "order_id"})
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -28,6 +30,16 @@ public class Review {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "order_id")
+    private Order order;
+
+    @Column(name = "purchased_size", length = 50)
+    private String purchasedSize;
+
+    @Column(name = "purchased_color", length = 50)
+    private String purchasedColor;
 
     @Column(nullable = false)
     private Integer rating;

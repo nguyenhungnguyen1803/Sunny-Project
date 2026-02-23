@@ -2,6 +2,7 @@ package com.sunny.controller;
 
 import com.sunny.dto.ReviewRequest;
 import com.sunny.dto.ReviewResponse;
+import com.sunny.dto.ReviewStatusResponse;
 import com.sunny.entity.User;
 import com.sunny.service.AuthService;
 import com.sunny.service.ReviewService;
@@ -47,5 +48,17 @@ public class ReviewController {
         }
         boolean canReview = reviewService.canUserReviewProduct(user.getId(), productId);
         return ResponseEntity.ok(Map.of("canReview", canReview));
+    }
+
+    @GetMapping("/status")
+    public ResponseEntity<?> getReviewStatus(
+            @RequestParam Long orderId,
+            @RequestParam Long productId) {
+        User user = authService.getCurrentUserEntity();
+        if (user == null) {
+            return ResponseEntity.ok(ReviewStatusResponse.builder().canReview(false).build());
+        }
+        ReviewStatusResponse status = reviewService.getReviewStatus(user.getId(), productId, orderId);
+        return ResponseEntity.ok(status);
     }
 }

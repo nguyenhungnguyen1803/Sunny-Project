@@ -391,6 +391,14 @@
                               <div class="rating-stars-mini fs-7 text-warning">
                                 <i v-for="i in 5" :key="i" class="bi" :class="i <= review.rating ? 'bi-star-fill' : 'bi-star'"></i>
                               </div>
+                              <!-- Thông tin size/màu đã mua -->
+                              <div v-if="review.purchasedSize || review.purchasedColor" class="purchased-variant-tag mt-1">
+                                <i class="bi bi-bag-check me-1"></i>
+                                <span>Đã mua:</span>
+                                <span v-if="review.purchasedSize"> Size {{ review.purchasedSize }}</span>
+                                <span v-if="review.purchasedSize && review.purchasedColor"> · </span>
+                                <span v-if="review.purchasedColor">Màu {{ review.purchasedColor }}</span>
+                              </div>
                             </div>
                             <span class="review-date-mini text-muted smaller">
                               {{ new Date(review.createdAt).toLocaleDateString('vi-VN') }}
@@ -1473,6 +1481,26 @@ onMounted(async () => {
   color: #444;
   line-height: 1.6;
   font-size: 0.95rem;
+}
+
+.purchased-variant-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.75rem;
+  color: #9e9e9e;
+  background: rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  border-radius: 20px;
+  padding: 2px 8px;
+  margin-top: 3px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.purchased-variant-tag i {
+  font-size: 0.72rem;
+  opacity: 0.7;
 }
 
 .review-images-grid {

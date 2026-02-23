@@ -15,6 +15,9 @@ import java.util.List;
 public class ReviewResponse {
     private Long id;
     private Long productId;
+    private Long orderId;
+    private String purchasedSize;
+    private String purchasedColor;
     private String userName;
     private String userAvatar;
     private Integer rating;

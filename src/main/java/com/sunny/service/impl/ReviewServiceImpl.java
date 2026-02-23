@@ -2,6 +2,7 @@ package com.sunny.service.impl;
 
 import com.sunny.dto.ReviewRequest;
 import com.sunny.dto.ReviewResponse;
+import com.sunny.dto.ReviewStatusResponse;
 import com.sunny.entity.*;
 import com.sunny.repository.*;
 import com.sunny.service.ReviewService;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -30,15 +32,51 @@ public class ReviewServiceImpl implements ReviewService {
         Product product = productRepository.findById(request.getProductId())
                 .orElseThrow(() -> new RuntimeException("Sản phẩm không tồn tại"));
 
-        if (!canUserReviewProduct(userId, request.getProductId())) {
-            throw new RuntimeException("Bạn không thể đánh giá sản phẩm này khi chưa mua hoặc đơn hàng chưa hoàn tất.");
+        // Kiểm tra orderId hợp lệ
+        if (request.getOrderId() == null) {
+            throw new RuntimeException("Thiếu thông tin đơn hàng để đánh giá.");
+        }
+
+        Order order = orderRepository.findById(request.getOrderId())
+                .orElseThrow(() -> new RuntimeException("Đơn hàng không tồn tại"));
+
+        // Kiểm tra đơn hàng có thuộc user không và trạng thái DELIVERED
+        if (!order.getUser().getId().equals(userId)) {
+            throw new RuntimeException("Đơn hàng không thuộc về bạn.");
+        }
+        if (order.getStatus() != Order.Status.DELIVERED) {
+            throw new RuntimeException("Chỉ có thể đánh giá sản phẩm sau khi đơn hàng đã giao.");
+        }
+
+        // Kiểm tra sản phẩm có trong đơn không
+        boolean productInOrder = order.getItems().stream()
+                .anyMatch(item -> item.getProduct() != null
+                        && item.getProduct().getId().equals(request.getProductId()));
+        if (!productInOrder) {
+            throw new RuntimeException("Sản phẩm không có trong đơn hàng này.");
+        }
+
+        // Kiểm tra đã review sản phẩm này trong đơn này chưa
+        if (reviewRepository.existsByUserIdAndProductIdAndOrderId(userId, request.getProductId(), request.getOrderId())) {
+            throw new RuntimeException("Bạn đã đánh giá sản phẩm này cho đơn hàng này rồi.");
         }
 
         Review review = new Review();
         review.setUser(user);
         review.setProduct(product);
+        review.setOrder(order);
         review.setRating(request.getRating());
         review.setComment(request.getComment());
+
+        // Lấy size/color từ OrderItem tương ứng
+        order.getItems().stream()
+                .filter(item -> item.getProduct() != null
+                        && item.getProduct().getId().equals(request.getProductId()))
+                .findFirst()
+                .ifPresent(item -> {
+                    review.setPurchasedSize(item.getSize());
+                    review.setPurchasedColor(item.getColor());
+                });
 
         if (request.getImages() != null) {
             for (String base64Image : request.getImages()) {
@@ -62,23 +100,58 @@ public class ReviewServiceImpl implements ReviewService {
 
     @Override
     public boolean canUserReviewProduct(Long userId, Long productId) {
-        // Check if user has a DELIVERED order with this product
+        // Legacy check: user có đơn DELIVERED chứa sản phẩm này không
         List<Order> orders = orderRepository.findByUserIdAndStatus(userId, Order.Status.DELIVERED);
-        
         for (Order order : orders) {
             for (OrderItem item : order.getItems()) {
                 if (item.getProduct() != null && item.getProduct().getId().equals(productId)) {
-                    return true;
+                    // Có đơn hàng, kiểm tra đã review chưa
+                    if (!reviewRepository.existsByUserIdAndProductIdAndOrderId(userId, productId, order.getId())) {
+                        return true; // Còn đơn chưa review
+                    }
                 }
             }
         }
         return false;
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public ReviewStatusResponse getReviewStatus(Long userId, Long productId, Long orderId) {
+        // Kiểm tra đã review sản phẩm này trong đơn này chưa
+        Optional<Review> existingReview = reviewRepository.findByUserIdAndProductIdAndOrderId(userId, productId, orderId);
+
+        if (existingReview.isPresent()) {
+            return ReviewStatusResponse.builder()
+                    .canReview(false)
+                    .existingReview(mapToReviewResponse(existingReview.get()))
+                    .build();
+        }
+
+        // Kiểm tra đơn hàng này của user có DELIVERED và có sản phẩm không
+        Order order = orderRepository.findById(orderId).orElse(null);
+        if (order == null || !order.getUser().getId().equals(userId)
+                || order.getStatus() != Order.Status.DELIVERED) {
+            return ReviewStatusResponse.builder().canReview(false).build();
+        }
+
+        boolean productInOrder = order.getItems().stream()
+                .anyMatch(item -> item.getProduct() != null
+                        && item.getProduct().getId().equals(productId));
+
+        return ReviewStatusResponse.builder()
+                .canReview(productInOrder)
+                .existingReview(null)
+                .build();
+    }
+
     private ReviewResponse mapToReviewResponse(Review review) {
         return ReviewResponse.builder()
                 .id(review.getId())
                 .productId(review.getProduct().getId())
+                .orderId(review.getOrder() != null ? review.getOrder().getId() : null)
+                .purchasedSize(review.getPurchasedSize())
+                .purchasedColor(review.getPurchasedColor())
                 .userName(review.getUser().getFirstName() + " " + review.getUser().getLastName())
                 .userAvatar(review.getUser().getAvatarUrl())
                 .rating(review.getRating())

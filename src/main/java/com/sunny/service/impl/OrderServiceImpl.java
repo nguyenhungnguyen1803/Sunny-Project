@@ -455,6 +455,7 @@ public class OrderServiceImpl implements OrderService {
     private OrderItemDTO toOrderItemDTO(OrderItem item) {
         OrderItemDTO dto = new OrderItemDTO();
         dto.setId(item.getId());
+        dto.setProductId(item.getProduct() != null ? item.getProduct().getId() : null);
         dto.setProductName(item.getProductName());
         dto.setProductSku(item.getProductSku());
         dto.setSize(item.getSize());
@@ -462,6 +463,18 @@ public class OrderServiceImpl implements OrderService {
         dto.setQuantity(item.getQuantity());
         dto.setPrice(item.getPrice());
         dto.setTotalPrice(item.getTotalPrice());
+
+        if (item.getProduct() != null && item.getProduct().getImages() != null) {
+            item.getProduct().getImages().stream()
+                    .filter(ProductImage::getIsPrimary)
+                    .findFirst()
+                    .ifPresent(img -> dto.setImageUrl(img.getImageUrl()));
+            
+            // Fallback to first image if no primary
+            if (dto.getImageUrl() == null && !item.getProduct().getImages().isEmpty()) {
+                dto.setImageUrl(item.getProduct().getImages().stream().findFirst().get().getImageUrl());
+            }
+        }
         return dto;
     }
 

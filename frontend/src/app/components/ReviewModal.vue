@@ -3,7 +3,7 @@
     <div v-if="show" class="modal-overlay-lux" @click.self="$emit('close')">
       <div class="modal-content-lux review-modal">
         <div class="modal-header-lux">
-          <h3>
+          <h3 class="d-flex align-items-center gap-2">
             <i class="bi bi-star-fill text-warning"></i>
             Đánh giá sản phẩm
           </h3>
@@ -12,97 +12,160 @@
           </button>
         </div>
 
-        <div class="modal-body-lux">
+        <!-- Loading state -->
+        <div v-if="isLoadingStatus" class="modal-body-lux loading-body">
+          <div class="loading-spinner">
+            <div class="spinner-ring"></div>
+          </div>
+          <p class="text-muted small mt-3">Đang kiểm tra trạng thái đánh giá...</p>
+        </div>
+
+        <div v-else class="modal-body-lux">
           <div v-if="order" class="order-products-review">
-            <div 
-              v-for="(item, index) in order.items" 
-              :key="item.id" 
-              class="product-review-item mb-4 pb-4 border-bottom"
+            <div
+              v-for="(item, index) in order.items"
+              :key="item.id"
+              class="product-review-item mb-4 pb-4 border-bottom border-secondary border-opacity-25"
             >
-              <div class="d-flex gap-3 mb-3">
-                <div class="product-mini-img">
-                  <img :src="item.imageUrl || '/placeholder.png'" :alt="item.productName">
+              <div class="d-flex gap-3 mb-4">
+                <div class="product-mini-img shadow-sm border border-secondary border-opacity-50">
+                  <img :src="item.imageUrl || 'https://via.placeholder.com/100x100?text=No+Image'" :alt="item.productName">
                 </div>
                 <div class="product-mini-info">
-                  <h5 class="mb-1">{{ item.productName }}</h5>
-                  <p class="text-muted small mb-0">
-                    <span v-if="item.size">Size: {{ item.size }}</span>
-                    <span v-if="item.color"> | Màu: {{ item.color }}</span>
-                  </p>
-                </div>
-              </div>
-
-              <!-- Star Rating -->
-              <div class="rating-selection mb-3">
-                <p class="mb-2 fw-bold small text-uppercase ls-wide">Chất lượng sản phẩm:</p>
-                <div class="stars">
-                  <i 
-                    v-for="star in 5" 
-                    :key="star"
-                    :class="['bi', (reviews[index].rating >= star ? 'bi-star-fill' : 'bi-star')]"
-                    @click="setRating(index, star)"
-                    @mouseover="hoverStars[index] = star"
-                    @mouseleave="hoverStars[index] = 0"
-                  ></i>
-                  <span class="rating-text ms-3 fw-bold" :class="getRatingColor(reviews[index].rating)">
-                    {{ getRatingText(reviews[index].rating) }}
-                  </span>
-                </div>
-              </div>
-
-              <!-- Comment -->
-              <div class="comment-field mb-3">
-                <textarea 
-                  v-model="reviews[index].comment"
-                  class="form-control-lux" 
-                  rows="3" 
-                  placeholder="Chia sẻ cảm nhận của bạn về sản phẩm này..."
-                ></textarea>
-              </div>
-
-              <!-- Image Upload -->
-              <div class="image-upload-section">
-                <div class="d-flex flex-wrap gap-2 mb-2">
-                  <div 
-                    v-for="(img, imgIdx) in reviews[index].images" 
-                    :key="imgIdx" 
-                    class="upload-preview"
-                  >
-                    <img :src="img" alt="preview">
-                    <button class="remove-img" @click="removeImage(index, imgIdx)">
-                      <i class="bi bi-x"></i>
-                    </button>
+                  <h5 class="mb-1 text-white fw-bold">{{ item.productName }}</h5>
+                  <div class="d-flex gap-2">
+                    <span v-if="item.size" class="badge bg-secondary bg-opacity-25 text-light smaller">Size: {{ item.size }}</span>
+                    <span v-if="item.color" class="badge bg-secondary bg-opacity-25 text-light smaller">Màu: {{ item.color }}</span>
                   </div>
-                  <div 
-                    v-if="reviews[index].images.length < 5"
-                    class="upload-trigger" 
-                    @click="triggerFileInput(index)"
-                  >
-                    <i class="bi bi-camera"></i>
-                    <span>Thêm ảnh</span>
-                    <input 
-                      :ref="el => fileInputs[index] = el"
-                      type="file" 
-                      accept="image/*" 
-                      multiple 
-                      style="display: none"
-                      @change="handleFileChange($event, index)"
+                </div>
+              </div>
+
+              <!-- Đã review: hiển thị readonly -->
+              <div v-if="reviewStatuses[index] && reviewStatuses[index].existingReview" class="reviewed-display p-3 rounded-3 bg-success bg-opacity-10 border border-success border-opacity-25 animate-fade-in">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <div class="badge bg-success bg-opacity-75 text-white">
+                    <i class="bi bi-check-circle-fill me-1"></i>
+                    Đã đánh giá
+                  </div>
+                </div>
+
+                <!-- Stars readonly -->
+                <div class="rating-box mb-3">
+                  <p class="mb-1 text-secondary smaller fw-bold text-uppercase">Đánh giá của bạn:</p>
+                  <div class="stars d-flex align-items-center gap-1">
+                    <i
+                      v-for="star in 5"
+                      :key="star"
+                      :class="['bi', reviewStatuses[index].existingReview.rating >= star ? 'bi-star-fill text-warning' : 'bi-star text-secondary']"
+                      style="font-size: 1.2rem;"
+                    ></i>
+                    <span class="rating-text ms-2 fw-bold small" :class="getRatingColor(reviewStatuses[index].existingReview.rating)">
+                      {{ getRatingText(reviewStatuses[index].existingReview.rating) }}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Comment readonly -->
+                <div v-if="reviewStatuses[index].existingReview.comment" class="mb-3">
+                  <p class="text-secondary smaller fw-bold text-uppercase mb-1">Nhận xét:</p>
+                  <p class="text-light-50 small mb-0">{{ reviewStatuses[index].existingReview.comment }}</p>
+                </div>
+
+                <!-- Images readonly -->
+                <div v-if="reviewStatuses[index].existingReview.images && reviewStatuses[index].existingReview.images.length > 0" class="image-gallery">
+                  <div class="d-flex flex-wrap gap-2">
+                    <div
+                      v-for="(img, imgIdx) in reviewStatuses[index].existingReview.images"
+                      :key="imgIdx"
+                      class="review-img-view-sm shadow-sm"
                     >
+                      <img :src="img" alt="review image" class="rounded border border-secondary border-opacity-25">
+                    </div>
                   </div>
                 </div>
-                <p class="text-muted smaller mb-0">Tối đa 5 hình ảnh (định dạng JPG, PNG, GIF)</p>
+              </div>
+
+              <!-- Chưa review: hiển thị form -->
+              <div v-else class="review-form">
+                <!-- Star Rating -->
+                <div class="rating-selection mb-4">
+                  <p class="mb-2 text-white-50 small fw-bold text-uppercase">Chất lượng sản phẩm</p>
+                  <div class="stars d-flex align-items-center gap-2">
+                    <i
+                      v-for="star in 5"
+                      :key="star"
+                      :class="['bi', (hoverStars[index] || reviews[index]?.rating) >= star ? 'bi-star-fill text-warning' : 'bi-star text-secondary']"
+                      style="font-size: 1.8rem; cursor: pointer;"
+                      @click="setRating(index, star)"
+                      @mouseover="hoverStars[index] = star"
+                      @mouseleave="hoverStars[index] = 0"
+                    ></i>
+                    <span class="rating-text ms-3 fw-bold" :class="getRatingColor(reviews[index]?.rating)">
+                      {{ getRatingText(reviews[index]?.rating) }}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Comment -->
+                <div class="comment-field mb-4">
+                  <textarea
+                    v-model="reviews[index].comment"
+                    class="form-control-custom"
+                    rows="3"
+                    placeholder="Chia sẻ cảm nhận của bạn về sản phẩm này..."
+                  ></textarea>
+                </div>
+
+                <!-- Image Upload -->
+                <div class="image-upload-section">
+                  <div class="d-flex flex-wrap gap-3">
+                    <div
+                      v-for="(img, imgIdx) in reviews[index].images"
+                      :key="imgIdx"
+                      class="upload-preview-simple shadow-sm"
+                    >
+                      <img :src="img" alt="preview">
+                      <button class="remove-img" @click="removeImage(index, imgIdx)">
+                        <i class="bi bi-x"></i>
+                      </button>
+                    </div>
+                    <div
+                      v-if="reviews[index].images.length < 5"
+                      class="upload-trigger-simple"
+                      @click="triggerFileInput(index)"
+                    >
+                      <i class="bi bi-camera-fill mb-1"></i>
+                      <span>Ảnh</span>
+                      <input
+                        :ref="el => fileInputs[index] = el"
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        style="display: none"
+                        @change="handleFileChange($event, index)"
+                      >
+                    </div>
+                  </div>
+                  <p class="text-white-50 smaller mt-2">Chọn tối đa 5 hình ảnh thật</p>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="modal-footer-lux">
-          <button class="btn-lux btn-outline" @click="$emit('close')" :disabled="isSubmitting">
-            Hủy bỏ
+        <div class="modal-footer-lux p-4 bg-dark bg-opacity-50">
+          <button class="btn btn-outline-secondary px-4 rounded-pill fw-bold" @click="$emit('close')" :disabled="isSubmitting">
+            {{ allReviewed ? 'Đóng' : 'Để sau' }}
           </button>
-          <button class="btn-lux btn-gold" @click="submitAllReviews" :disabled="isSubmitting">
+          
+          <button
+            v-if="!allReviewed && !isLoadingStatus"
+            class="btn btn-gold-simple px-5 rounded-pill fw-bold shadow-sm"
+            @click="submitAllReviews"
+            :disabled="isSubmitting || pendingCount === 0"
+          >
             <span v-if="isSubmitting" class="spinner-border spinner-border-sm me-2"></span>
-            {{ isSubmitting ? 'Đang gửi...' : 'Gửi đánh giá' }}
+            {{ isSubmitting ? 'Đang gửi...' : `Hoàn tất (${pendingCount})` }}
           </button>
         </div>
       </div>
@@ -111,7 +174,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, onMounted } from 'vue';
+import { ref, reactive, watch, computed } from 'vue';
 import { reviewService } from '../../services/reviewService';
 import { useToast } from 'vue-toastification';
 
@@ -124,40 +187,79 @@ const emit = defineEmits(['close', 'success']);
 const toast = useToast();
 
 const isSubmitting = ref(false);
+const isLoadingStatus = ref(false);
 const reviews = reactive([]);
 const hoverStars = reactive([]);
 const fileInputs = ref([]);
+const reviewStatuses = reactive([]);
 
-watch(() => props.order, (newOrder) => {
-  if (newOrder) {
+const pendingCount = computed(() => {
+  if (!props.order?.items) return 0;
+  return props.order.items.filter((_, i) => {
+    const status = reviewStatuses[i];
+    return !status || (status.canReview && !status.existingReview);
+  }).length;
+});
+
+const allReviewed = computed(() => {
+  if (!props.order?.items || props.order.items.length === 0) return false;
+  if (isLoadingStatus.value) return false;
+  return props.order.items.every((_, i) => {
+    const status = reviewStatuses[i];
+    return status && status.existingReview;
+  });
+});
+
+watch(() => [props.show, props.order], ([newShow, newOrder]) => {
+  if (newShow && newOrder) {
     initReviews();
+    loadReviewStatuses();
   }
 }, { immediate: true });
 
 function initReviews() {
   if (!props.order || !props.order.items) return;
-  
+
   reviews.length = 0;
   hoverStars.length = 0;
-  
+  reviewStatuses.length = 0;
+
   props.order.items.forEach(() => {
     reviews.push({
-      productId: null, // will be set from item.productId or item.productVariant.productId
       rating: 5,
       comment: '',
       images: []
     });
     hoverStars.push(0);
+    reviewStatuses.push(null);
   });
 }
 
+async function loadReviewStatuses() {
+  if (!props.order?.id || !props.order?.items) return;
+  isLoadingStatus.value = true;
+  try {
+    const statusPromises = props.order.items.map(item =>
+      reviewService.getReviewStatus(props.order.id, item.productId)
+    );
+    const results = await Promise.all(statusPromises);
+    results.forEach((status, i) => {
+      reviewStatuses[i] = status;
+    });
+  } catch (err) {
+    console.error('Load review statuses error:', err);
+  } finally {
+    isLoadingStatus.value = false;
+  }
+}
+
 const setRating = (index, star) => {
-  reviews[index].rating = star;
+  if (reviews[index]) reviews[index].rating = star;
 };
 
 const getRatingText = (rating) => {
   const texts = {
-    1: 'Tệ',
+    1: 'Rất tệ',
     2: 'Không hài lòng',
     3: 'Bình thường',
     4: 'Hài lòng',
@@ -200,8 +302,7 @@ const handleFileChange = (event, index) => {
     };
     reader.readAsDataURL(file);
   });
-  
-  // Reset input
+
   event.target.value = '';
 };
 
@@ -216,31 +317,48 @@ const submitAllReviews = async () => {
 
   try {
     for (let i = 0; i < props.order.items.length; i++) {
-        const item = props.order.items[i];
-        const reviewData = {
-            productId: item.productId,
-            rating: reviews[i].rating,
-            comment: reviews[i].comment,
-            images: reviews[i].images
-        };
+      const status = reviewStatuses[i];
+      if (status && status.existingReview) continue;
+      if (status && !status.canReview) continue;
 
-        try {
-            await reviewService.submitReview(reviewData);
-            successCount++;
-        } catch (err) {
-            console.error(`Error submitting review for product ${item.productName}:`, err);
-            failCount++;
-        }
+      const item = props.order.items[i];
+      const reviewData = {
+        productId: item.productId,
+        orderId: props.order.id,
+        rating: reviews[i].rating,
+        comment: reviews[i].comment,
+        images: reviews[i].images
+      };
+
+      try {
+        await reviewService.submitReview(reviewData);
+        successCount++;
+        reviewStatuses[i] = { 
+          canReview: false, 
+          existingReview: { 
+            rating: reviewData.rating, 
+            comment: reviewData.comment, 
+            images: reviewData.images,
+            createdAt: new Date().toISOString()
+          } 
+        };
+      } catch (err) {
+        console.error(`Error submitting review for product ${item.productName}:`, err);
+        failCount++;
+      }
     }
 
     if (successCount > 0) {
-        toast.success(`Đã gửi ${successCount} đánh giá thành công!`);
-        emit('success');
-        emit('close');
+      toast.success(`Đã gửi ${successCount} đánh giá thành công!`);
+      emit('success');
     }
 
     if (failCount > 0) {
-        toast.error(`Có ${failCount} đánh giá không gửi được. Vui lòng thử lại sau.`);
+      toast.error(`Có ${failCount} đánh giá không gửi được. Vui lòng thử lại sau.`);
+    }
+
+    if (successCount > 0 && failCount === 0) {
+      emit('close');
     }
   } finally {
     isSubmitting.value = false;
@@ -255,152 +373,70 @@ const submitAllReviews = async () => {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.85);
+  background: rgba(0, 0, 0, 0.88);
   backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1100;
+  z-index: 2000;
   padding: 1rem;
 }
 
 .modal-content-lux {
-  background: linear-gradient(180deg, #1e1e1e 0%, #141414 100%);
-  border: 1px solid rgba(212, 175, 55, 0.2);
-  border-radius: 24px;
+  background: #1a1a1a;
+  border: 1px solid #333;
+  border-radius: 20px;
   width: 100%;
   max-width: 600px;
-  max-height: 85vh;
+  max-height: 90vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-}
-
-.review-modal {
-  max-width: 650px;
-  width: 95%;
-  max-height: 90vh;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
 }
 
 .modal-header-lux {
+  padding: 1.5rem 2rem;
+  border-bottom: 1px solid #333;
+  background: #222;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1.5rem 2rem;
-  border-bottom: 1px solid rgba(212, 175, 55, 0.1);
 }
 
 .modal-header-lux h3 {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  font-size: 1.25rem;
+  margin: 0;
+  font-size: 1.3rem;
   font-weight: 700;
   color: #fff;
-  margin: 0;
 }
 
 .close-btn {
-  width: 40px;
-  height: 40px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
-  color: rgba(255, 255, 255, 0.6);
+  background: none;
+  border: none;
+  color: #888;
+  font-size: 1.2rem;
   cursor: pointer;
-  transition: all 0.3s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  transition: color 0.2s;
 }
 
 .close-btn:hover {
-  background: rgba(255, 100, 100, 0.1);
-  border-color: rgba(255, 100, 100, 0.3);
-  color: #ff6b6b;
-}
-
-.modal-footer-lux {
-  display: flex;
-  justify-content: flex-end;
-  gap: 1rem;
-  padding: 1.5rem 2rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  color: #fff;
 }
 
 .modal-body-lux {
+  padding: 2rem;
   overflow-y: auto;
-  padding-right: 1rem;
-}
-
-.product-review-item:last-child {
-  border-bottom: none !important;
-  margin-bottom: 0 !important;
-  padding-bottom: 0 !important;
-}
-
-/* Buttons */
-.btn-lux {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1.5rem;
-  border-radius: 12px;
-  font-weight: 600;
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  border: none;
-  text-decoration: none;
-}
-
-.btn-outline {
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: rgba(255, 255, 255, 0.8);
-}
-
-.btn-outline:hover {
-  border-color: rgba(212, 175, 55, 0.5);
-  color: #d4af37;
-}
-
-.btn-gold {
-  background: linear-gradient(135deg, #d4af37 0%, #c9a227 100%);
-  color: #0f0f0f;
-  box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
-}
-
-.btn-gold:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4);
-}
-
-.form-control-lux {
-  width: 100%;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  color: #fff;
-  padding: 0.75rem 1rem;
-  font-size: 0.9rem;
-  outline: none;
-  transition: all 0.3s ease;
-}
-
-.form-control-lux:focus {
-  border-color: rgba(212, 175, 55, 0.5);
-  background: rgba(255, 255, 255, 0.08);
+  flex: 1;
 }
 
 .product-mini-img {
-  width: 60px;
-  height: 60px;
-  border-radius: 8px;
+  width: 70px;
+  height: 70px;
+  border-radius: 12px;
   overflow: hidden;
   flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #252525;
 }
 
 .product-mini-img img {
@@ -409,48 +445,77 @@ const submitAllReviews = async () => {
   object-fit: cover;
 }
 
-.product-mini-info h5 {
-  font-size: 0.95rem;
-  font-weight: 700;
+.smaller {
+  font-size: 0.75rem;
+}
+
+.form-control-custom {
+  width: 100%;
+  background: #252525;
+  border: 1px solid #444;
+  border-radius: 12px;
   color: #fff;
+  padding: 1rem;
+  font-size: 0.95rem;
+  resize: none;
+  transition: border-color 0.2s;
 }
 
-.rating-selection .stars {
+.form-control-custom:focus {
+  outline: none;
+  border-color: #d4af37;
+}
+
+.btn-gold-simple {
+  background: #d4af37;
+  color: #000;
+  transition: all 0.2s;
+}
+
+.btn-gold-simple:hover:not(:disabled) {
+  background: #e5c048;
+  transform: translateY(-1px);
+}
+
+.upload-trigger-simple {
+  width: 80px;
+  height: 80px;
+  border-radius: 12px;
+  border: 1px dashed #555;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
-}
-
-.rating-selection .stars i {
-  font-size: 1.5rem;
-  color: rgba(255, 255, 255, 0.2);
+  justify-content: center;
   cursor: pointer;
-  transition: all 0.2s ease;
+  color: #888;
+  transition: all 0.2s;
 }
 
-.rating-selection .stars i.bi-star-fill {
-  color: #ffc107;
-  filter: drop-shadow(0 0 5px rgba(255, 193, 7, 0.3));
+.upload-trigger-simple:hover {
+  border-color: #d4af37;
+  color: #d4af37;
+  background: rgba(212, 175, 55, 0.05);
 }
 
-.rating-selection .stars i:hover {
-  transform: scale(1.2);
+.upload-trigger-simple i {
+  font-size: 1.4rem;
 }
 
-.rating-text {
-  font-size: 0.85rem;
+.upload-trigger-simple span {
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
-.upload-preview {
-  width: 70px;
-  height: 70px;
-  border-radius: 8px;
+.upload-preview-simple {
+  width: 80px;
+  height: 80px;
+  border-radius: 12px;
   position: relative;
   overflow: hidden;
-  border: 1px solid rgba(212, 175, 55, 0.3);
+  border: 1px solid #333;
 }
 
-.upload-preview img {
+.upload-preview-simple img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -458,61 +523,61 @@ const submitAllReviews = async () => {
 
 .remove-img {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 18px;
-  height: 18px;
-  background: rgba(0,0,0,0.7);
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  background: rgba(0, 0, 0, 0.6);
   color: #fff;
   border: none;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
   font-size: 12px;
-}
-
-.upload-trigger {
-  width: 70px;
-  height: 70px;
-  border-radius: 8px;
-  border: 2px dashed rgba(212, 175, 55, 0.3);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
   cursor: pointer;
-  transition: all 0.3s ease;
-  color: rgba(212, 175, 55, 0.7);
 }
 
-.upload-trigger:hover {
-  background: rgba(212, 175, 55, 0.05);
-  border-color: #d4af37;
-  color: #d4af37;
+.review-img-view-sm {
+  width: 60px;
+  height: 60px;
 }
 
-.upload-trigger i {
-  font-size: 1.25rem;
+.review-img-view-sm img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-.upload-trigger span {
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
+.text-light-50 {
+  color: rgba(255, 255, 255, 0.7);
 }
 
-.ls-wide { letter-spacing: 0.05em; }
-
-/* Custom Scrollbar */
-.modal-body-lux::-webkit-scrollbar {
-  width: 4px;
+.animate-fade-in {
+  animation: fadeIn 0.4s ease-out;
 }
 
-.modal-body-lux::-webkit-scrollbar-thumb {
-  background: rgba(212, 175, 55, 0.2);
-  border-radius: 10px;
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.loading-spinner {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto;
+}
+
+.spinner-ring {
+  width: 100%;
+  height: 100%;
+  border: 3px solid rgba(212, 175, 55, 0.2);
+  border-top-color: #d4af37;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 </style>

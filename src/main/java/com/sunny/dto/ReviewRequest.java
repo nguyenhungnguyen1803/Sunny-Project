@@ -11,6 +11,7 @@ import java.util.List;
 @AllArgsConstructor
 public class ReviewRequest {
     private Long productId;
+    private Long orderId;
     private Integer rating;
     private String comment;
     private List<String> images; // List of base64 image strings

@@ -29,5 +29,18 @@ export const reviewService = {
             console.error('Check can review error:', error);
             return false;
         }
+    },
+
+    async getReviewStatus(orderId, productId) {
+        try {
+            const response = await axios.get('/reviews/status', {
+                params: { orderId, productId }
+            });
+            return response.data; // { canReview: bool, existingReview: ReviewResponse | null }
+        } catch (error) {
+            console.error('Get review status error:', error);
+            return { canReview: false, existingReview: null };
+        }
     }
 };
+
