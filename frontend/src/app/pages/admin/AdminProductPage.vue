@@ -196,11 +196,15 @@
                         style="width: 100%"
                       >
                         <el-option
-                          v-for="cat in categories"
+                          v-for="cat in hierarchicalCategories"
                           :key="cat.id"
                           :label="cat.name"
                           :value="cat.id"
-                        />
+                        >
+                          <span :style="{ paddingLeft: cat.parentId ? '20px' : '0', fontWeight: cat.parentId ? '400' : '700' }">
+                            {{ cat.parentId ? '└─ ' : '' }}{{ cat.name }}
+                          </span>
+                        </el-option>
                       </el-select>
                     </el-form-item>
                   </div>
@@ -403,7 +407,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, computed, watch } from 'vue';
 import api from '../../../services/axios';
 import { Search, Plus, Edit, Delete, Picture } from '@element-plus/icons-vue';
 import Swal from 'sweetalert2';
@@ -452,6 +456,31 @@ const selectedAttributes = ref({
   color: [],
   material: []
 });
+
+const hierarchicalCategories = computed(() => {
+  const parents = categories.value.filter(c => !c.parentId);
+  const result = [];
+  parents.forEach(parent => {
+    result.push(parent);
+    const children = categories.value.filter(c => c.parentId === parent.id);
+    result.push(...children);
+  });
+  return result;
+});
+
+// Auto-select parent when child is selected
+watch(() => productForm.value.categoryIds, (newVal, oldVal) => {
+  if (newVal.length > oldVal.length) {
+    // A new category was added
+    const addedId = newVal.find(id => !oldVal.includes(id));
+    const addedCat = categories.value.find(c => c.id === addedId);
+    if (addedCat && addedCat.parentId) {
+      if (!newVal.includes(addedCat.parentId)) {
+        productForm.value.categoryIds.push(addedCat.parentId);
+      }
+    }
+  }
+}, { deep: true });
 
 // Sync attribute options with actually used colors/sizes in the database? 
 // For now, let's keep it simple and allow adding to the local list.
@@ -524,7 +553,7 @@ const fetchProducts = async () => {
 
 const fetchCategories = async () => {
   try {
-    const response = await api.get('/categories');
+    const response = await api.get('/admin/categories');
     categories.value = response.data;
   } catch (error) {
     console.error('Error fetching categories');

@@ -53,6 +53,16 @@
             <el-icon><Ticket /></el-icon>
             <span class="ls-wide" v-if="!isCollapsed">Quản Lý Khuyến Mãi</span>
           </el-menu-item>
+          
+          <el-menu-item index="/admin/revenue" class="lux-nav-item">
+            <el-icon><TrendCharts /></el-icon>
+            <span class="ls-wide" v-if="!isCollapsed">Doanh Thu/ Lợi Nhuận</span>
+          </el-menu-item>
+
+          <el-menu-item index="/admin/reviews" class="lux-nav-item">
+            <el-icon><ChatDotRound /></el-icon>
+            <span class="ls-wide" v-if="!isCollapsed">Quản Lý Đánh Giá</span>
+          </el-menu-item>
 
           <el-sub-menu index="inventory-management" class="lux-submenu">
             <template #title>
@@ -175,7 +185,7 @@
 <script setup>
 import { computed, ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { DataBoard, Goods, List, User, SwitchButton, Ticket, Expand, Fold, Box } from '@element-plus/icons-vue';
+import { DataBoard, Goods, List, User, SwitchButton, Ticket, Expand, Fold, Box, TrendCharts, ChatDotRound } from '@element-plus/icons-vue';
 import useStore from '../store/index';
 import api from '../../services/axios';
 import Swal from 'sweetalert2';
@@ -265,6 +275,7 @@ const currentPageName = computed(() => {
   if (path.includes('vouchers')) return 'Chiến Dịch Khuyến Mãi';
   if (path.includes('suppliers')) return 'Quản Lý Nhà Cung Cấp';
   if (path.includes('purchase-orders')) return 'Quản Lý Phiếu Nhập Hàng';
+  if (path.includes('reviews')) return 'Quản Lý Đánh Giá';
   return 'Quản Trị Hệ Thống';
 });
 
@@ -277,6 +288,7 @@ const currentSubtitle = computed(() => {
   if (path.includes('vouchers')) return 'Quản lý mã giảm giá & Chương trình ưu đãi';
   if (path.includes('suppliers')) return 'Quản lý đối tác cung ứng hàng hóa';
   if (path.includes('purchase-orders')) return 'Theo dõi & Quản lý nhập kho';
+  if (path.includes('reviews')) return 'Phản hồi & Kiểm duyệt đánh giá khách hàng';
   return 'Chào mừng trở lại, Admin';
 });
 

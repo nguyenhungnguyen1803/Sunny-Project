@@ -284,18 +284,25 @@ public class AdminController {
 
         // Handle categories
         if (request.categoryIds() != null && !request.categoryIds().isEmpty()) {
-            List<Category> categories = categoryRepository.findAllById(request.categoryIds());
-            if (categories.isEmpty()) {
+            java.util.Set<Category> allCategories = new java.util.HashSet<>();
+            for (Long catId : request.categoryIds()) {
+                categoryRepository.findById(catId).ifPresent(cat -> {
+                    allCategories.add(cat);
+                    allCategories.addAll(getAllParents(cat));
+                });
+            }
+            if (allCategories.isEmpty()) {
                 throw new RuntimeException("Danh mục không tồn tại");
             }
-            product.setCategories(new java.util.HashSet<>(categories));
-            // Keep the first one for the old column compatibility
-            product.setCategory(categories.get(0));
+            product.setCategories(allCategories);
+            // Keep the first one from the request for the old column compatibility
+            product.setCategory(categoryRepository.findById(request.categoryIds().get(0)).orElse(null));
         } else if (request.categoryId() != null) {
             Category category = categoryRepository.findById(request.categoryId())
                     .orElseThrow(() -> new RuntimeException("Danh mục không tồn tại"));
             product.setCategory(category);
             product.getCategories().add(category);
+            product.getCategories().addAll(getAllParents(category));
         } else {
             throw new RuntimeException("Sản phẩm phải thuộc ít nhất một danh mục");
         }
@@ -375,11 +382,17 @@ public class AdminController {
         if (request.stockQuantity() != null)
             product.setStockQuantity(request.stockQuantity());
         if (request.categoryIds() != null && !request.categoryIds().isEmpty()) {
-            List<Category> categories = categoryRepository.findAllById(request.categoryIds());
+            java.util.Set<Category> allCategories = new java.util.HashSet<>();
+            for (Long catId : request.categoryIds()) {
+                categoryRepository.findById(catId).ifPresent(cat -> {
+                    allCategories.add(cat);
+                    allCategories.addAll(getAllParents(cat));
+                });
+            }
             product.getCategories().clear();
-            product.getCategories().addAll(categories);
-            if (!categories.isEmpty()) {
-                product.setCategory(categories.get(0));
+            product.getCategories().addAll(allCategories);
+            if (!request.categoryIds().isEmpty()) {
+                product.setCategory(categoryRepository.findById(request.categoryIds().get(0)).orElse(null));
             }
         } else if (request.categoryId() != null) {
             Category category = categoryRepository.findById(request.categoryId())
@@ -387,6 +400,7 @@ public class AdminController {
             product.setCategory(category);
             product.getCategories().clear();
             product.getCategories().add(category);
+            product.getCategories().addAll(getAllParents(category));
         }
         if (request.description() != null)
             product.setDescription(request.description());
@@ -605,6 +619,16 @@ public class AdminController {
             }
             product.getVariants().removeAll(variantsToRemove);
         }
+    }
+
+    private java.util.Set<Category> getAllParents(Category category) {
+        java.util.Set<Category> parents = new java.util.HashSet<>();
+        Category current = category.getParent();
+        while (current != null) {
+            parents.add(current);
+            current = current.getParent();
+        }
+        return parents;
     }
 
     // ========== CATEGORY MANAGEMENT ==========

@@ -94,6 +94,7 @@ public class ReviewServiceImpl implements ReviewService {
     @Transactional(readOnly = true)
     public List<ReviewResponse> getProductReviews(Long productId) {
         return reviewRepository.findByProductId(productId).stream()
+                .filter(Review::getIsActive)
                 .map(this::mapToReviewResponse)
                 .collect(Collectors.toList());
     }
@@ -145,11 +146,40 @@ public class ReviewServiceImpl implements ReviewService {
                 .build();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReviewResponse> getAllReviews() {
+        return reviewRepository.findAll().stream()
+                .map(this::mapToReviewResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public ReviewResponse replyReview(Long reviewId, String reply) {
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new RuntimeException("Đánh giá không tồn tại"));
+        review.setAdminReply(reply);
+        Review saved = reviewRepository.save(review);
+        return mapToReviewResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public ReviewResponse toggleReviewStatus(Long reviewId) {
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new RuntimeException("Đánh giá không tồn tại"));
+        review.setIsActive(!review.getIsActive());
+        Review saved = reviewRepository.save(review);
+        return mapToReviewResponse(saved);
+    }
+
     private ReviewResponse mapToReviewResponse(Review review) {
         return ReviewResponse.builder()
                 .id(review.getId())
                 .productId(review.getProduct().getId())
                 .orderId(review.getOrder() != null ? review.getOrder().getId() : null)
+                .orderNumber(review.getOrder() != null ? review.getOrder().getOrderNumber() : null)
                 .purchasedSize(review.getPurchasedSize())
                 .purchasedColor(review.getPurchasedColor())
                 .userName(review.getUser().getFirstName() + " " + review.getUser().getLastName())
@@ -158,6 +188,8 @@ public class ReviewServiceImpl implements ReviewService {
                 .comment(review.getComment())
                 .images(review.getImages().stream().map(ReviewImage::getImageUrl).collect(Collectors.toList()))
                 .createdAt(review.getCreatedAt())
+                .adminReply(review.getAdminReply())
+                .isActive(review.getIsActive())
                 .build();
     }
 }

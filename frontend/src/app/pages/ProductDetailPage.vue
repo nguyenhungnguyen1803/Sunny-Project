@@ -411,6 +411,20 @@
                               <img :src="img" alt="review" class="w-100 h-100 object-fit-cover cursor-pointer hover-zoom" @click="selectedImage = img">
                             </div>
                           </div>
+
+                          <!-- Admin Reply -->
+                          <div v-if="review.adminReply" class="admin-reply-box-lux mt-3 animate-fade-in">
+                            <div class="d-flex gap-3 mb-2">
+                              <div class="reply-avatar shadow-sm">
+                                <img src="@/app/assets/image/sunny_logo.png" alt="Sunny" class="sunny-avatar-img" />
+                              </div>
+                              <div class="reply-header-info d-flex flex-column justify-content-center">
+                                <div class="fw-800 smaller ls-tight text-main">SUNNY</div>
+                                <div class="reply-label-text x-small text-accent fw-bold uppercase ls-wide" style="font-size: 0.65rem;">Phản hồi</div>
+                              </div>
+                            </div>
+                            <p class="reply-text mb-0 italic">{{ review.adminReply }}</p>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -1540,6 +1554,58 @@ onMounted(async () => {
 
 .hover-zoom:hover {
   transform: scale(1.1);
+}
+
+/* Admin Reply Lux Style */
+.admin-reply-box-lux {
+  background: #f0fdf4;
+  border-left: 4px solid #28a745;
+  padding: 1.25rem;
+  border-radius: 0 16px 16px 0;
+  position: relative;
+}
+
+.reply-avatar {
+  width: 42px;
+  height: 42px;
+  background: white;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  flex-shrink: 0;
+  border: 1px solid rgba(40, 167, 69, 0.1);
+}
+
+.sunny-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.reply-header-info {
+  line-height: 1.2;
+}
+
+.reply-text {
+  font-size: 0.9rem;
+  color: #374151;
+  line-height: 1.6;
+  padding-left: 2px;
+}
+
+.italic {
+  font-style: italic;
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.5s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 /* Responsive Refinements */

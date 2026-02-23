@@ -16,6 +16,7 @@ public class ReviewResponse {
     private Long id;
     private Long productId;
     private Long orderId;
+    private String orderNumber;
     private String purchasedSize;
     private String purchasedColor;
     private String userName;
@@ -24,4 +25,6 @@ public class ReviewResponse {
     private String comment;
     private List<String> images;
     private LocalDateTime createdAt;
+    private String adminReply;
+    private Boolean isActive;
 }
