@@ -3,6 +3,7 @@ import { ref, onMounted, computed } from 'vue';
 import { orderService } from '../../../services/orderService';
 import { useToast } from 'vue-toastification';
 import ReviewModal from '../../components/ReviewModal.vue';
+import ReturnRequestModal from './ReturnRequestModal.vue';
 
 const toast = useToast();
 
@@ -15,6 +16,12 @@ const isCancelling = ref(false);
 const currentTab = ref('ALL');
 const showReviewModal = ref(false);
 const orderToReview = ref(null);
+
+// Return Request
+const showReturnModal = ref(false);
+const orderToReturn = ref(null);
+// Cache: orderId -> returnRequest info
+const returnRequestCache = ref({});
 
 const orderTabs = [
     { label: 'Tất cả', value: 'ALL' },
@@ -58,6 +65,8 @@ const loadOrders = async (page = 0) => {
             orders.value = response.orders;
             currentPage.value = response.currentPage;
             totalPages.value = response.totalPages;
+            // Load return request cache cho các đơn DELIVERED
+            loadReturnRequestCache(response.orders);
         }
     } catch (error) {
         console.error('Load orders error:', error);
@@ -126,11 +135,58 @@ const confirmCancelOrder = async () => {
     }
 };
 
-const handlePlaceholderAction = () => {
-    toast.info('Tính năng này sẽ sớm được triển khai!', {
-        timeout: 3000,
-        position: 'bottom-right'
-    });
+// ====== Return Request Logic ======
+
+// Kiểm tra đơn hàng có còn trong 24h không (dựa vào updatedAt của order)
+const canShowReturnButton = (order) => {
+    if (order.status !== 'DELIVERED') return false;
+    // Nếu đã có yêu cầu trả hàng thì không hiện nút nữa
+    if (returnRequestCache.value[order.id]) return false;
+    const updatedAt = order.updatedAt || order.createdAt;
+    if (!updatedAt) return true; // fallback: hiện
+    const elapsed = (Date.now() - new Date(updatedAt).getTime()) / (1000 * 60 * 60);
+    return elapsed < 24;
+};
+
+const openReturnModal = async (order) => {
+    // Load đầy đủ thông tin nếu chưa có
+    if (!order.updatedAt) {
+        try {
+            const response = await orderService.getOrderDetail(order.id);
+            if (response.success) {
+                orderToReturn.value = response.order;
+            } else {
+                orderToReturn.value = order;
+            }
+        } catch {
+            orderToReturn.value = order;
+        }
+    } else {
+        orderToReturn.value = order;
+    }
+    showReturnModal.value = true;
+};
+
+const handleReturnSuccess = (returnRequest) => {
+    if (returnRequest) {
+        returnRequestCache.value[returnRequest.orderId] = returnRequest;
+    }
+    loadOrders(currentPage.value);
+};
+
+// Kiểm tra return request khi load orders
+const loadReturnRequestCache = async (orderList) => {
+    const deliveredOrders = orderList.filter(o => o.status === 'DELIVERED');
+    for (const order of deliveredOrders) {
+        try {
+            const res = await orderService.getReturnRequestByOrder(order.id);
+            if (res.success && res.returnRequest) {
+                returnRequestCache.value[order.id] = res.returnRequest;
+            }
+        } catch {
+            // ignore
+        }
+    }
 };
 
 const openReviewModal = async (order) => {
@@ -189,6 +245,16 @@ const getStatusText = (status) => {
         'RETURNED': 'Đã trả hàng'
     };
     return texts[status] || status;
+};
+
+const getReturnStatusText = (status) => {
+    const map = {
+        'PENDING': 'Đang chờ duyệt',
+        'APPROVED': 'Đã được duyệt',
+        'REJECTED': 'Đã bị từ chối',
+        'COMPLETED': 'Hoàn tiền xong'
+    };
+    return map[status] || status;
 };
 
 const filteredOrders = computed(() => {
@@ -289,10 +355,24 @@ const filteredOrders = computed(() => {
                                 <i class="bi bi-star-fill"></i>
                                 Đánh giá
                             </button>
-                            <button @click.stop="handlePlaceholderAction" class="btn-lux btn-outline btn-sm">
-                                <i class="bi bi-arrow-counterclockwise"></i>
-                                Trả hàng/Hoàn tiền
+                            <!-- Nút trả hàng: chỉ hiện trong 24h đầu và chưa có yêu cầu -->
+                            <button
+                                v-if="canShowReturnButton(order)"
+                                @click.stop="openReturnModal(order)"
+                                class="btn-lux btn-return btn-sm"
+                            >
+                                <i class="bi bi-arrow-return-left"></i>
+                                Trả hàng
                             </button>
+                            <!-- Đã gửi yêu cầu trả hàng -->
+                            <span
+                                v-else-if="returnRequestCache[order.id]"
+                                class="return-status-badge"
+                                :class="'rts-' + returnRequestCache[order.id].status.toLowerCase()"
+                            >
+                                <i class="bi bi-arrow-return-left"></i>
+                                {{ getReturnStatusText(returnRequestCache[order.id].status) }}
+                            </span>
                         </template>
                         <button @click="viewOrderDetail(order.id)" class="btn-lux btn-outline">
                             <i class="bi bi-eye"></i>
@@ -430,10 +510,22 @@ const filteredOrders = computed(() => {
                                 <i class="bi bi-star-fill"></i>
                                 Đánh giá sản phẩm
                             </button>
-                            <button class="btn-lux btn-outline" @click="handlePlaceholderAction">
-                                <i class="bi bi-arrow-counterclockwise"></i>
+                            <button
+                                v-if="canShowReturnButton(selectedOrder)"
+                                class="btn-lux btn-return"
+                                @click="openReturnModal(selectedOrder)"
+                            >
+                                <i class="bi bi-arrow-return-left"></i>
                                 Trả hàng/Hoàn tiền
                             </button>
+                            <span
+                                v-else-if="returnRequestCache[selectedOrder.id]"
+                                class="return-status-badge"
+                                :class="'rts-' + returnRequestCache[selectedOrder.id].status.toLowerCase()"
+                            >
+                                <i class="bi bi-arrow-return-left"></i>
+                                {{ getReturnStatusText(returnRequestCache[selectedOrder.id].status) }}
+                            </span>
                         </template>
                         <button class="btn-lux btn-outline" @click="closeModal">
                             Đóng
@@ -499,6 +591,14 @@ const filteredOrders = computed(() => {
             :order="orderToReview"
             @close="showReviewModal = false"
             @success="handleReviewSuccess"
+        />
+
+        <!-- Return Request Modal -->
+        <ReturnRequestModal
+            :show="showReturnModal"
+            :order="orderToReturn"
+            @close="showReturnModal = false"
+            @success="handleReturnSuccess"
         />
     </div>
 </template>
@@ -1265,4 +1365,53 @@ const filteredOrders = computed(() => {
         justify-self: start;
     }
 }
+
+.btn-return {
+    background: linear-gradient(135deg, rgba(255, 152, 0, 0.15) 0%, rgba(255, 87, 34, 0.15) 100%);
+    border: 1px solid rgba(255, 152, 0, 0.4);
+    color: #ff9800;
+}
+
+.btn-return:hover:not(:disabled) {
+    background: linear-gradient(135deg, #ff9800 0%, #ff5722 100%);
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(255, 152, 0, 0.35);
+    transform: translateY(-1px);
+}
+
+.return-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.85rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.rts-pending {
+    background: rgba(255, 193, 7, 0.12);
+    border: 1px solid rgba(255, 193, 7, 0.3);
+    color: #ffc107;
+}
+
+.rts-approved {
+    background: rgba(33, 150, 243, 0.12);
+    border: 1px solid rgba(33, 150, 243, 0.3);
+    color: #2196f3;
+}
+
+.rts-rejected {
+    background: rgba(244, 67, 54, 0.12);
+    border: 1px solid rgba(244, 67, 54, 0.3);
+    color: #f44336;
+}
+
+.rts-completed {
+    background: rgba(76, 175, 80, 0.12);
+    border: 1px solid rgba(76, 175, 80, 0.3);
+    color: #4caf50;
+}
+
 </style>

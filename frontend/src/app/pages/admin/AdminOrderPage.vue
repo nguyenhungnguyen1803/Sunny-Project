@@ -131,12 +131,26 @@
             </template>
           </el-table-column>
 
-          <el-table-column label="TRẠNG THÁI" width="160" align="center">
+          <el-table-column label="TRẠNG THÁI" width="200" align="center">
             <template #default="scope">
-              <span class="lux-status-badge" :class="getStatusType(scope.row.status)">
-                <i :class="getStatusIcon(scope.row.status)"></i>
-                {{ getStatusLabel(scope.row.status) }}
-              </span>
+              <div class="d-flex flex-column gap-1 align-items-center">
+                <span class="lux-status-badge" :class="getStatusType(scope.row.status)">
+                  <i :class="getStatusIcon(scope.row.status)"></i>
+                  {{ getStatusLabel(scope.row.status) }}
+                </span>
+                
+                <!-- Return Request Badge -->
+                <el-tag 
+                  v-if="getReturnRequest(scope.row.id)" 
+                  size="small" 
+                  effect="dark"
+                  :type="getReturnBadgeType(getReturnRequest(scope.row.id).status)"
+                  class="animate-pulse"
+                >
+                  <i class="bi bi-arrow-return-left me-1"></i>
+                  {{ getReturnStatusLabel(getReturnRequest(scope.row.id).status) }}
+                </el-tag>
+              </div>
             </template>
           </el-table-column>
 
@@ -313,6 +327,72 @@
           </el-form>
         </div>
 
+        <!-- NEW: Return Request Section -->
+        <div v-if="currentReturnRequest" class="mgmt-section-lux mb-4 return-request-box p-4 border-accent-gold">
+          <div class="section-label-lux mb-3 text-accent-gold">YÊU CẦU TRẢ HÀNG / HOÀN TIỀN</div>
+          
+          <div class="rr-content mb-4">
+            <div class="d-flex justify-content-between mb-3">
+              <span class="lux-status-badge" :class="getReturnBadgeType(currentReturnRequest.status)">
+                Trạng thái: {{ getReturnStatusLabel(currentReturnRequest.status) }}
+              </span>
+              <span class="text-muted smaller">{{ formatDate(currentReturnRequest.createdAt) }}</span>
+            </div>
+
+            <div class="mb-3">
+              <div class="x-small fw-800 text-muted mb-1 ls-wide">LÝ DO:</div>
+              <div class="fw-700 text-main">{{ currentReturnRequest.reason }}</div>
+              <div v-if="currentReturnRequest.customReason" class="mt-2 p-2 bg-light border-start border-4 border-warning italic small">
+                "{{ currentReturnRequest.customReason }}"
+              </div>
+            </div>
+
+            <div v-if="currentReturnRequest.imageUrls?.length" class="mb-3">
+              <div class="x-small fw-800 text-muted mb-2 ls-wide">HÌNH ẢNH MINH CHỨNG:</div>
+              <div class="d-flex flex-wrap gap-2">
+                <el-image 
+                  v-for="(url, idx) in currentReturnRequest.imageUrls" 
+                  :key="idx"
+                  :src="url" 
+                  :preview-src-list="currentReturnRequest.imageUrls"
+                  class="rr-preview-img rounded-3"
+                  fit="cover"
+                />
+              </div>
+            </div>
+
+            <div v-if="currentReturnRequest.adminNote" class="mb-3">
+              <div class="x-small fw-800 text-muted mb-1 ls-wide">GHI CHÚ ADMIN:</div>
+              <div class="p-2 bg-dark-soft text-white rounded-3 small">
+                {{ currentReturnRequest.adminNote }}
+              </div>
+            </div>
+          </div>
+
+          <!-- Return Actions -->
+          <div v-if="currentReturnRequest.status === 'PENDING'" class="rr-actions-grid gap-2">
+            <el-input 
+              v-model="adminReturnNote" 
+              placeholder="Ghi chú phản hồi cho khách..." 
+              type="textarea" 
+              rows="2" 
+              class="mb-3"
+            />
+            <div class="d-flex gap-2">
+              <el-button type="danger" plain class="flex-grow-1" @click="handleRejectReturn">Từ chối Trả hàng</el-button>
+              <el-button type="success" class="flex-grow-1" @click="handleApproveReturn">Phê duyệt Trả hàng</el-button>
+            </div>
+          </div>
+
+          <div v-else-if="currentReturnRequest.status === 'APPROVED'" class="rr-actions mt-3">
+            <div class="alert alert-info py-2 px-3 small mb-3">
+              <i class="bi bi-info-circle me-2"></i>
+              Đã phê duyệt. Đang chờ khách trả hàng và xác nhận hoàn tiền.
+            </div>
+            <el-button type="primary" class="w-100" @click="handleCompleteReturn">Xác nhận Đã nhận hàng & Hoàn tiền</el-button>
+          </div>
+        </div>
+
         <!-- Order Items Summary -->
         <div class="mgmt-section-lux">
           <div class="section-label-lux mb-3">SẢN PHẨM TRONG ĐƠN</div>
@@ -386,6 +466,22 @@ const currentOrder = ref(null);
 const assignDialogVisible = ref(false);
 const staffMembers = ref([]);
 const selectedStaffId = ref(null);
+
+// Return Request Extension
+const returnRequests = ref([]);
+const currentReturnRequest = ref(null);
+const adminReturnNote = ref('');
+
+// Optimization: Map for fast lookup
+const returnRequestMap = computed(() => {
+  const map = {};
+  if (Array.isArray(returnRequests.value)) {
+    returnRequests.value.forEach(r => {
+      map[r.orderId] = r;
+    });
+  }
+  return map;
+});
 
 // Date filter
 const today = new Date();
@@ -465,13 +561,39 @@ const fetchOrders = async () => {
     }
 
     const response = await api.get('/admin/orders', { params });
-    orders.value = response.data;
+    orders.value = Array.isArray(response.data) ? response.data : [];
+    
+    // Fetch return requests concurrently
+    fetchReturnRequests();
   } catch (error) {
     ElMessage.error('Không thể tải danh sách đơn hàng');
   } finally {
     loading.value = false;
   }
 };
+
+const fetchReturnRequests = async () => {
+  try {
+    const res = await api.get('/admin/return-requests');
+    if (res?.data?.success) {
+      returnRequests.value = Array.isArray(res.data.returnRequests) ? res.data.returnRequests : [];
+    }
+  } catch (error) {
+    console.error('Error fetching return requests', error);
+  }
+};
+
+const getReturnRequest = (orderId) => {
+  return returnRequestMap.value[orderId] || null;
+};
+
+const getReturnStatusLabel = (s) => (
+  { PENDING: 'Chờ duyệt hoàn', APPROVED: 'Chờ trả hàng', REJECTED: 'Từ chối hoàn', COMPLETED: 'Đã trả/hoàn' }[s] || s
+);
+
+const getReturnBadgeType = (s) => (
+  { PENDING: 'warning', APPROVED: 'primary', REJECTED: 'danger', COMPLETED: 'success' }[s] || 'info'
+);
 
 const handleTabChange = (status) => {
   statusFilter.value = status;
@@ -488,14 +610,14 @@ const fetchStaff = async () => {
 };
 
 const filteredOrders = computed(() => {
-  if (!orders.value) return [];
+  if (!Array.isArray(orders.value)) return [];
   
   let list = [...orders.value];
   
   // 1. Double check status filtering (Safe-guard)
   const currentFilter = (statusFilter.value || 'ALL').toUpperCase();
   if (currentFilter !== 'ALL') {
-    list = list.filter(o => o.status && o.status.toUpperCase() === currentFilter);
+    list = list.filter(o => o.status && String(o.status).toUpperCase() === currentFilter);
   }
   
   // 2. Search filtering
@@ -503,10 +625,10 @@ const filteredOrders = computed(() => {
     const q = searchQuery.value.toLowerCase().trim();
     if (q) {
       list = list.filter(o => 
-        (o.orderNumber && o.orderNumber.toLowerCase().includes(q)) ||
-        (o.shippingName && o.shippingName.toLowerCase().includes(q)) ||
-        (o.shippingPhone && o.shippingPhone.includes(q)) ||
-        (o.customerUsername && o.customerUsername.toLowerCase().includes(q))
+        (o.orderNumber && String(o.orderNumber).toLowerCase().includes(q)) ||
+        (o.shippingName && String(o.shippingName).toLowerCase().includes(q)) ||
+        (o.shippingPhone && String(o.shippingPhone).includes(q)) ||
+        (o.customerUsername && String(o.customerUsername).toLowerCase().includes(q))
       );
     }
   }
@@ -531,6 +653,8 @@ const formatCurrency = (v) => new Intl.NumberFormat('vi-VN', { style: 'currency'
 
 const openManageDrawer = (order) => {
   currentOrder.value = JSON.parse(JSON.stringify(order));
+  currentReturnRequest.value = getReturnRequest(order.id);
+  adminReturnNote.value = currentReturnRequest.value?.adminNote || '';
   drawerVisible.value = true;
 };
 
@@ -596,6 +720,52 @@ const handleAssign = async () => {
   } catch (error) {
     console.error('Assignment error:', error);
     ElMessage.error(error.response?.data?.message || 'Lỗi hệ thống khi phân công');
+  }
+};
+
+// ======= Return Request Operations =======
+const handleApproveReturn = async () => {
+  try {
+    await api.put(`/admin/return-requests/${currentReturnRequest.value.id}/approve`, { 
+      adminNote: adminReturnNote.value 
+    });
+    ElMessage.success('Đã phê duyệt yêu cầu trả hàng');
+    fetchOrders();
+    drawerVisible.value = false;
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || 'Lỗi khi phê duyệt');
+  }
+};
+
+const handleRejectReturn = async () => {
+  try {
+    await api.put(`/admin/return-requests/${currentReturnRequest.value.id}/reject`, { 
+      adminNote: adminReturnNote.value 
+    });
+    ElMessage.success('Đã từ chối yêu cầu trả hàng');
+    fetchOrders();
+    drawerVisible.value = false;
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || 'Lỗi khi từ chối');
+  }
+};
+
+const handleCompleteReturn = async () => {
+  try {
+    const res = await api.put(`/admin/return-requests/${currentReturnRequest.value.id}/complete`);
+    if (res.data.success) {
+      Swal.fire({
+        icon: 'success',
+        title: 'Thành công',
+        text: 'Đã xác nhận nhận hàng và hoàn tiền cho khách!',
+        background: '#1a1a1a',
+        color: '#fff'
+      });
+      fetchOrders();
+      drawerVisible.value = false;
+    }
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || 'Lỗi khi hoàn tất');
   }
 };
 
@@ -788,5 +958,42 @@ onMounted(() => {
 
 .cancel-reason-box .bi-chat-left-text {
   font-size: 1.2rem;
+}
+
+/* Return Request UI */
+.return-request-box {
+  background: #fffdf5 !important;
+  border: 1px dashed #d4af37 !important;
+  border-radius: 20px;
+}
+
+.text-accent-gold {
+  color: #d4af37 !important;
+}
+
+.border-accent-gold {
+  border-color: #d4af37 !important;
+}
+
+.rr-preview-img {
+  width: 80px;
+  height: 80px;
+  border: 1px solid #ddd;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.rr-preview-img:hover {
+  transform: scale(1.05);
+}
+
+.animate-pulse {
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.05); opacity: 0.8; }
+  100% { transform: scale(1); opacity: 1; }
 }
 </style>

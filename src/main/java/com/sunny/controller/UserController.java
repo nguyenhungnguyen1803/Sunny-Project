@@ -509,6 +509,7 @@ public class UserController {
         dto.setShippingName(order.getShippingName());
         dto.setShippingPhone(order.getShippingPhone());
         dto.setCreatedAt(order.getCreatedAt());
+        dto.setUpdatedAt(order.getUpdatedAt());
         dto.setItemCount(order.getItems() != null ? order.getItems().size() : 0);
         return dto;
     }
