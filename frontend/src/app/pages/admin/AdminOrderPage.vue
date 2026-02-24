@@ -40,26 +40,44 @@
     <div class="filter-cluster-lux mb-4">
       <div class="lux-data-card p-4">
         <div class="row g-4 align-items-center">
-          <div class="col-md-4">
+          <div class="col-md-3">
             <div class="search-input-lux">
               <i class="bi bi-search search-icon"></i>
               <input 
                 v-model="searchQuery" 
                 type="text" 
-                placeholder="Tìm Mã đơn, Tên khách, SĐT..." 
+                placeholder="Mã đơn, SĐT..." 
                 class="lux-input-field"
               >
             </div>
           </div>
-          <div class="col-md-7">
-            <div class="filter-pills d-flex gap-4 justify-content-md-end flex-wrap">
+          <div class="col-md-5">
+            <div class="date-filter-lux d-flex align-items-center gap-2">
+              <span class="x-small fw-800 text-muted opacity-75 ls-wide">LỌC:</span>
+              <el-date-picker
+                v-model="dateRange"
+                type="daterange"
+                range-separator="-"
+                start-placeholder="Từ ngày"
+                end-placeholder="Đến ngày"
+                size="default"
+                format="DD/MM/YYYY"
+                value-format="YYYY-MM-DD"
+                :shortcuts="dateShortcuts"
+                @change="fetchOrders"
+                class="lux-date-picker w-100"
+              />
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="filter-pills d-flex gap-2 justify-content-md-end flex-wrap">
               <div class="stat-pill-lux info">
                 <span class="label">HIỂN THỊ</span>
-                <span class="value">{{ filteredOrders.length }}</span>
+                <span class="value fs-6">{{ filteredOrders.length }}</span>
               </div>
               <div class="stat-pill-lux dark">
                 <span class="label">TỔNG ĐƠN</span>
-                <span class="value">{{ orders.length }}</span>
+                <span class="value fs-6">{{ orders.length }}</span>
               </div>
             </div>
           </div>
@@ -369,6 +387,52 @@ const assignDialogVisible = ref(false);
 const staffMembers = ref([]);
 const selectedStaffId = ref(null);
 
+// Date filter
+const today = new Date();
+const dateRange = ref([
+  today.toISOString().split('T')[0],
+  today.toISOString().split('T')[0]
+]);
+
+const dateShortcuts = [
+  {
+    text: 'Hôm nay',
+    value: () => {
+      const end = new Date();
+      const start = new Date();
+      return [start, end];
+    },
+  },
+  {
+    text: 'Hôm qua',
+    value: () => {
+      const end = new Date();
+      const start = new Date();
+      start.setTime(start.getTime() - 3600 * 1000 * 24);
+      end.setTime(end.getTime() - 3600 * 1000 * 24);
+      return [start, end];
+    },
+  },
+  {
+    text: '7 ngày qua',
+    value: () => {
+      const end = new Date();
+      const start = new Date();
+      start.setTime(start.getTime() - 3600 * 1000 * 24 * 7);
+      return [start, end];
+    },
+  },
+  {
+    text: 'Tháng này',
+    value: () => {
+      const end = new Date();
+      const start = new Date();
+      start.setDate(1);
+      return [start, end];
+    },
+  },
+];
+
 const statusTabs = [
   { label: 'Tất cả', value: 'ALL', icon: 'bi bi-grid-fill' },
   { label: 'Chờ xác nhận', value: 'PENDING', icon: 'bi bi-clock' },
@@ -390,12 +454,17 @@ const statusOptions = [
 
 const fetchOrders = async () => {
   loading.value = true;
-  orders.value = []; // Clear current list to avoid "leaks"
+  orders.value = [];
   try {
     const currentStatus = (statusFilter.value || 'ALL').toUpperCase();
-    const response = await api.get('/admin/orders', {
-      params: { status: currentStatus }
-    });
+    const params = { status: currentStatus };
+    
+    if (dateRange.value && dateRange.value.length === 2) {
+      params.startDate = `${dateRange.value[0]}T00:00:00`;
+      params.endDate = `${dateRange.value[1]}T23:59:59`;
+    }
+
+    const response = await api.get('/admin/orders', { params });
     orders.value = response.data;
   } catch (error) {
     ElMessage.error('Không thể tải danh sách đơn hàng');
@@ -622,6 +691,23 @@ onMounted(() => {
 .lux-input-field {
   width: 100%; padding: 0.9rem 1rem 0.9rem 3rem; border: 1px solid #eee;
   border-radius: 15px; background: #f8f9fa; font-size: 0.95rem; transition: all 0.3s;
+}
+
+.lux-date-picker {
+  border-radius: 12px !important;
+  border: 1px solid #eee !important;
+  background: #f8f9fa !important;
+}
+
+.lux-date-picker :deep(.el-range-input) {
+  background: transparent !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 0.85rem !important;
+}
+
+.lux-date-picker :deep(.el-range-separator) {
+  color: #adb5bd !important;
 }
 
 .stat-pill-lux {

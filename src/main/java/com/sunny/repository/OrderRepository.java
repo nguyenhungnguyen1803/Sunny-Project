@@ -57,4 +57,16 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     // NEW: Find orders assigned to a specific staff with status filter
     @Query("SELECT o FROM Order o WHERE o.assignedStaff.id = :staffId AND o.status = :status ORDER BY o.createdAt DESC")
     List<Order> findByAssignedStaffIdAndStatus(@Param("staffId") Long staffId, @Param("status") Order.Status status);
+
+    long countByCreatedAtBetween(java.time.LocalDateTime start, java.time.LocalDateTime end);
+
+    @Query("SELECT o FROM Order o WHERE o.status = :status AND o.createdAt BETWEEN :startDate AND :endDate ORDER BY o.createdAt DESC")
+    List<Order> findByStatusAndCreatedAtBetweenOrderByCreatedAtDesc(
+            @Param("status") Order.Status status,
+            @Param("startDate") java.time.LocalDateTime startDate,
+            @Param("endDate") java.time.LocalDateTime endDate);
+
+    List<Order> findByCreatedAtBetweenOrderByCreatedAtDesc(
+            java.time.LocalDateTime startDate,
+            java.time.LocalDateTime endDate);
 }

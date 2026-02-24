@@ -51,20 +51,25 @@ public class AdminController {
         long totalProducts = productRepository.count();
         long totalUsers = userRepository.count();
 
-        // Calculate today's range
-        LocalDateTime startOfDay = LocalDateTime.now().with(LocalTime.MIN);
-        LocalDateTime endOfDay = LocalDateTime.now().with(LocalTime.MAX);
+        // Time ranges
+        LocalDateTime todayStart = LocalDateTime.now().with(LocalTime.MIN);
+        LocalDateTime todayEnd = LocalDateTime.now().with(LocalTime.MAX);
+        LocalDateTime yesterdayStart = todayStart.minusDays(1);
+        LocalDateTime yesterdayEnd = todayEnd.minusDays(1);
 
-        // Use RevenueService for consistent calculation
-        com.sunny.dto.RevenueStatsDTO revenueStats = revenueService.getRevenueSummary(
-                startOfDay,
-                endOfDay,
-                Order.Status.DELIVERED,
-                null,
-                null
-        );
+        // --- TODAY STATS ---
+        com.sunny.dto.RevenueStatsDTO revenueToday = revenueService.getRevenueSummary(todayStart, todayEnd, Order.Status.DELIVERED, null, null);
+        long ordersToday = orderRepository.countByCreatedAtBetween(todayStart, todayEnd);
+        long productsToday = productRepository.countByCreatedAtBetween(todayStart, todayEnd);
+        long usersToday = userRepository.countByCreatedAtBetween(todayStart, todayEnd);
 
-        // Count users by role
+        // --- YESTERDAY STATS ---
+        com.sunny.dto.RevenueStatsDTO revenueYesterday = revenueService.getRevenueSummary(yesterdayStart, yesterdayEnd, Order.Status.DELIVERED, null, null);
+        long ordersYesterday = orderRepository.countByCreatedAtBetween(yesterdayStart, yesterdayEnd);
+        long productsYesterday = productRepository.countByCreatedAtBetween(yesterdayStart, yesterdayEnd);
+        long usersYesterday = userRepository.countByCreatedAtBetween(yesterdayStart, yesterdayEnd);
+
+        // Count users by role (Total)
         long totalCustomers = userRepository.findAll().stream()
                 .filter(user -> user.getRole() == User.Role.CUSTOMER)
                 .count();
@@ -72,14 +77,27 @@ public class AdminController {
                 .filter(user -> user.getRole() == User.Role.STAFF)
                 .count();
 
+        // --- CALCULATE GROWTH % ---
         stats.put("totalProducts", totalProducts);
-        stats.put("totalOrders", revenueStats.totalOrders());
+        stats.put("totalOrders", ordersToday);
         stats.put("totalUsers", totalUsers);
         stats.put("totalCustomers", totalCustomers);
         stats.put("totalStaff", totalStaff);
-        stats.put("totalRevenue", revenueStats.totalRevenue().doubleValue());
+        stats.put("totalRevenue", revenueToday.totalRevenue().doubleValue());
+
+        stats.put("revenueChangePercent", calculateGrowth(revenueToday.totalRevenue().doubleValue(), revenueYesterday.totalRevenue().doubleValue()));
+        stats.put("orderChangePercent", calculateGrowth((double) ordersToday, (double) ordersYesterday));
+        stats.put("productChangePercent", calculateGrowth((double) productsToday, (double) productsYesterday));
+        stats.put("userChangePercent", calculateGrowth((double) usersToday, (double) usersYesterday));
 
         return ResponseEntity.ok(stats);
+    }
+
+    private double calculateGrowth(double today, double yesterday) {
+        if (yesterday == 0) {
+            return today > 0 ? 100.0 : 0.0;
+        }
+        return ((today - yesterday) / yesterday) * 100.0;
     }
 
     @GetMapping("/dashboard/revenue-chart")

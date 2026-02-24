@@ -7,7 +7,7 @@
           <h2 class="fw-800 text-main mb-1 ls-tight">Chào Buổi Sáng, Admin</h2>
           <div class="d-flex align-items-center gap-3">
             <span class="status-indicator active"></span>
-            <p class="text-muted smaller ls-wide text-uppercase mb-0">Hệ Thống Đang Hoạt Động Doanh Thu Tăng <span class="text-accent fw-800">12.5%</span></p>
+            <p class="text-muted smaller ls-wide text-uppercase mb-0">Hệ Thống Đang Hoạt Động Doanh Thu Tăng <span class="text-accent fw-800">{{ (stats.revenueChangePercent || 0).toFixed(1) }}%</span></p>
           </div>
         </div>
         <div class="col-md-5 text-md-end mt-3 mt-md-0">
@@ -346,10 +346,25 @@ const fetchData = async () => {
     const res = await api.get('/admin/dashboard/stats');
     stats.value = res.data;
     
+    // Revenue
     statCards.value[0].value = formatPrice(stats.value.totalRevenue);
+    statCards.value[0].trendText = (stats.value.revenueChangePercent >= 0 ? '+' : '') + stats.value.revenueChangePercent.toFixed(1) + '%';
+    statCards.value[0].trend = stats.value.revenueChangePercent >= 0 ? 'up' : 'down';
+    
+    // Orders
     statCards.value[1].value = stats.value.totalOrders.toLocaleString();
+    statCards.value[1].trendText = (stats.value.orderChangePercent >= 0 ? '+' : '') + stats.value.orderChangePercent.toFixed(1) + '%';
+    statCards.value[1].trend = stats.value.orderChangePercent >= 0 ? 'up' : 'down';
+
+    // Products
     statCards.value[2].value = stats.value.totalProducts.toLocaleString();
+    statCards.value[2].trendText = (stats.value.productChangePercent >= 0 ? '+' : '') + stats.value.productChangePercent.toFixed(1) + '%';
+    statCards.value[2].trend = stats.value.productChangePercent >= 0 ? 'up' : 'down';
+
+    // Users
     statCards.value[3].value = stats.value.totalUsers.toLocaleString();
+    statCards.value[3].trendText = (stats.value.userChangePercent >= 0 ? '+' : '') + stats.value.userChangePercent.toFixed(1) + '%';
+    statCards.value[3].trend = stats.value.userChangePercent >= 0 ? 'up' : 'down';
 
     // Fetch chart data separately
     fetchChartData();
