@@ -21,7 +21,8 @@ public class CategoryController {
     public ResponseEntity<List<Category>> getActiveCategories() {
         List<Category> categories = categoryRepository.findAll().stream()
                 .filter(c -> Boolean.TRUE.equals(c.getIsActive()))
-                .filter(c -> c.getParent() == null) // Keep only top-level, Jackson will handle children
+                .filter(c -> Boolean.TRUE.equals(c.getShowOnHomepage()))
+                .filter(c -> c.getParent() == null) // Only top-level categories for homepage "Dòng Sản Phẩm"
                 .toList();
         return ResponseEntity.ok(categories);
     }

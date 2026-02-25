@@ -687,6 +687,7 @@ public class AdminController {
             category.setDescription((String) request.get("description"));
             category.setImageUrl((String) request.get("imageUrl"));
             category.setIsActive(request.get("isActive") != null ? (Boolean) request.get("isActive") : true);
+            category.setShowOnHomepage(request.get("showOnHomepage") != null ? (Boolean) request.get("showOnHomepage") : false);
 
             // Handle parent category
             if (request.get("parentId") != null) {
@@ -734,6 +735,9 @@ public class AdminController {
             }
             if (request.get("isActive") != null) {
                 category.setIsActive((Boolean) request.get("isActive"));
+            }
+            if (request.get("showOnHomepage") != null) {
+                category.setShowOnHomepage((Boolean) request.get("showOnHomepage"));
             }
 
             // Handle parent category update
@@ -811,6 +815,7 @@ public class AdminController {
                 category.getImageUrl(),
                 category.getParent() != null ? category.getParent().getId() : null,
                 category.getIsActive(),
+                category.getShowOnHomepage(),
                 category.getCreatedAt(),
                 category.getUpdatedAt());
     }

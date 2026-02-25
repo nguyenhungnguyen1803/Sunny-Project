@@ -12,5 +12,7 @@ public record ProductCardDTO(
         Long categoryId,
         String categoryName,
         java.util.List<Long> categoryIds,
-        java.util.List<String> categoryNames
+        java.util.List<String> categoryNames,
+        Boolean isFeatured,
+        Boolean isNew
 ) {}

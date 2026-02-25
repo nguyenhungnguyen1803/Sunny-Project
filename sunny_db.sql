@@ -87,10 +87,12 @@ CREATE TABLE products (
     slug VARCHAR(255) UNIQUE NOT NULL,
     sku VARCHAR(100) UNIQUE NOT NULL,
     description TEXT,
+    material_and_care TEXT,
+    size_guide TEXT,
     short_description VARCHAR(500),
-    price DECIMAL(10,2) NOT NULL,
-    sale_price DECIMAL(10,2),
-    cost_price DECIMAL(10,2),
+    price DECIMAL(20,2) NOT NULL,
+    sale_price DECIMAL(20,2),
+    cost_price DECIMAL(20,2),
     stock_quantity INT DEFAULT 0,
     min_stock_level INT DEFAULT 5,
     category_id BIGINT, -- Kept for backward compatibility, now optional
@@ -127,9 +129,9 @@ CREATE TABLE product_variants (
     size VARCHAR(50),
     color VARCHAR(50),
     material VARCHAR(50),
-    price DECIMAL(10,2),
-    sale_price DECIMAL(10,2),
-    cost_price DECIMAL(10,2),
+    price DECIMAL(20,2),
+    sale_price DECIMAL(20,2),
+    cost_price DECIMAL(20,2),
     stock_quantity INT DEFAULT 0,
     is_active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -159,9 +161,9 @@ CREATE TABLE vouchers (
     code VARCHAR(50) UNIQUE NOT NULL,
     description TEXT,
     discount_type ENUM('PERCENTAGE', 'FIXED_AMOUNT') NOT NULL,
-    discount_value DECIMAL(10,2) NOT NULL,
-    min_order_amount DECIMAL(10,2) DEFAULT 0,
-    max_discount_amount DECIMAL(10,2),
+    discount_value DECIMAL(20,2) NOT NULL,
+    min_order_amount DECIMAL(20,2) DEFAULT 0,
+    max_discount_amount DECIMAL(20,2),
     start_date DATETIME NOT NULL,
     end_date DATETIME NOT NULL,
     usage_limit INT DEFAULT NULL,
@@ -181,10 +183,10 @@ CREATE TABLE orders (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     order_number VARCHAR(50) UNIQUE NOT NULL,
     user_id BIGINT NOT NULL,
-    subtotal DECIMAL(10,2) NOT NULL,
-    shipping_fee DECIMAL(10,2) DEFAULT 0,
-    discount_amount DECIMAL(10,2) DEFAULT 0,
-    total_amount DECIMAL(10,2) NOT NULL,
+    subtotal DECIMAL(20,2) NOT NULL,
+    shipping_fee DECIMAL(20,2) DEFAULT 0,
+    discount_amount DECIMAL(20,2) DEFAULT 0,
+    total_amount DECIMAL(20,2) NOT NULL,
     status ENUM('PENDING','PROCESSING','SHIPPING','DELIVERED','CANCELLED','RETURNED') DEFAULT 'PENDING',
     payment_status ENUM('PENDING','PAID','FAILED','REFUNDED') DEFAULT 'PENDING',
     payment_method ENUM('COD','INTERNET_BANKING') DEFAULT 'COD',
@@ -227,8 +229,9 @@ CREATE TABLE order_items (
     size VARCHAR(50),
     color VARCHAR(50),
     quantity INT NOT NULL,
-    price DECIMAL(10,2) NOT NULL,
-    total_price DECIMAL(10,2) NOT NULL,
+    price DECIMAL(20,2) NOT NULL,
+    total_price DECIMAL(20,2) NOT NULL,
+    cost_price DECIMAL(20,2),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
     FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL,
@@ -278,22 +281,13 @@ CREATE TABLE payments (
     order_id BIGINT NOT NULL,
     transaction_id VARCHAR(255),
     payment_method VARCHAR(50),
-    amount DECIMAL(10,2) NOT NULL,
+    amount DECIMAL(20,2) NOT NULL,
     status ENUM('PENDING','COMPLETED','FAILED') DEFAULT 'PENDING',
     payment_time TIMESTAMP,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (order_id) REFERENCES orders(id)
 );
 
--- =========================================
--- SAMPLE DATA - CATEGORIES
--- =========================================
-INSERT INTO categories (name, slug, description) VALUES
-('Shirts','shirts','Áo thun, áo sơ mi các loại'),
-('Pants','pants','Quần tây, quần jean, kaki'),
-('Accessories','accessories','Phụ kiện thời trang'),
-('Shoes','shoes','Giày dép các loại'),
-('Dresses','dresses','Váy đầm thời trang');
 
 CREATE TABLE notifications (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -306,411 +300,19 @@ CREATE TABLE notifications (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
--- =========================================
--- SAMPLE DATA - VOUCHERS
--- =========================================
-INSERT INTO vouchers (code, description, discount_type, discount_value, min_order_amount, start_date, end_date, usage_limit) VALUES
-('SUNNYNEW', 'Giảm 10% cho đơn hàng đầu tiên', 'PERCENTAGE', 10.00, 0, CURRENT_TIMESTAMP, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 30 DAY), 100),
-('GIAM50K', 'Giảm 50k cho đơn từ 500k', 'FIXED_AMOUNT', 50000.00, 500000.00, CURRENT_TIMESTAMP, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 14 DAY), 50),
-('FREESHIP', 'Miễn phí vận chuyển (giảm 30k)', 'FIXED_AMOUNT', 30000.00, 200000.00, DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 10 DAY), DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 DAY), 200);
 
 -- =========================================
 -- SAMPLE DATA - USERS
 -- =========================================
 INSERT INTO users (username,email,password,first_name,last_name,role,provider) VALUES
-('admin','admin@example.com','sunny123','Admin','User','ADMIN','LOCAL'),
-('staff','staff@example.com','sunny123','Staff','Member','STAFF','LOCAL'),
-('customer','customer@example.com','sunny123','Nguyen','Van A','CUSTOMER','LOCAL');
+('admin','admin@example.com','sunny123','Admin','User','ADMIN','LOCAL');
 
--- =========================================
--- SAMPLE PRODUCTS WITH UNSPLASH IMAGES
--- =========================================
 
--- 1. ÁO SƠ MI NAM CÔNG SỞ
-INSERT INTO products (name, slug, sku, description, short_description, price, sale_price, stock_quantity, category_id, brand, is_active, is_featured, is_new)
-VALUES (
-    'Áo Sơ Mi Nam Công Sở Cao Cấp',
-    'ao-so-mi-nam-cong-so-cao-cap',
-    'ASM-001',
-    'Áo sơ mi nam công sở chất liệu cotton cao cấp, form dáng slim fit hiện đại. Phù hợp cho môi trường văn phòng, họp hành và các sự kiện trang trọng.',
-    'Sơ mi công sở cao cấp, form slim fit',
-    450000,
-    NULL,
-    150,
-    1,
-    'Aristino',
-    TRUE,
-    TRUE,
-    FALSE
-);
 
-SET @product_1 = LAST_INSERT_ID();
-INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_1, 1);
 
-INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
-(@product_1, 'ASM-001-S-WHT', 'Size S - Trắng', 'S', 'Trắng', 30, TRUE),
-(@product_1, 'ASM-001-M-WHT', 'Size M - Trắng', 'M', 'Trắng', 40, TRUE),
-(@product_1, 'ASM-001-L-WHT', 'Size L - Trắng', 'L', 'Trắng', 35, TRUE),
-(@product_1, 'ASM-001-M-BLU', 'Size M - Xanh Navy', 'M', 'Xanh Navy', 25, TRUE),
-(@product_1, 'ASM-001-L-BLU', 'Size L - Xanh Navy', 'L', 'Xanh Navy', 20, TRUE);
 
-INSERT INTO product_images (product_id, image_url, is_primary, sort_order) VALUES
-(@product_1, 'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=800', TRUE, 1),
-(@product_1, 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=800', FALSE, 2),
-(@product_1, 'https://images.unsplash.com/photo-1603252109303-2751441dd157?w=800', FALSE, 3);
 
--- 2. QUẦN JEAN NAM (SALE 20%)
-INSERT INTO products (name, slug, sku, description, short_description, price, sale_price, stock_quantity, category_id, brand, is_active, is_featured, is_new)
-VALUES (
-    'Quần Jean Nam Slim Fit',
-    'quan-jean-nam-slim-fit',
-    'QJ-002',
-    'Quần jean nam form slim fit ôm vừa vặn, chất liệu denim co giãn nhẹ thoải mái. Màu xanh đậm trẻ trung, dễ phối đồ.',
-    'Jean slim fit cao cấp, co giãn nhẹ',
-    550000,
-    440000,
-    120,
-    2,
-    'Levi''s',
-    TRUE,
-    TRUE,
-    FALSE
-);
 
-SET @product_2 = LAST_INSERT_ID();
-INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_2, 2);
-
-INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
-(@product_2, 'QJ-002-29-BLU', 'Size 29 - Xanh Đậm', '29', 'Xanh Đậm', 20, TRUE),
-(@product_2, 'QJ-002-30-BLU', 'Size 30 - Xanh Đậm', '30', 'Xanh Đậm', 30, TRUE),
-(@product_2, 'QJ-002-31-BLU', 'Size 31 - Xanh Đậm', '31', 'Xanh Đậm', 25, TRUE),
-(@product_2, 'QJ-002-32-BLU', 'Size 32 - Xanh Đậm', '32', 'Xanh Đậm', 25, TRUE),
-(@product_2, 'QJ-002-30-BLK', 'Size 30 - Đen', '30', 'Đen', 20, TRUE);
-
-INSERT INTO product_images (product_id, image_url, is_primary, sort_order) VALUES
-(@product_2, 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=800', TRUE, 1),
-(@product_2, 'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=800', FALSE, 2);
-
--- 3. ÁO THUN NAM BASIC
-INSERT INTO products (name, slug, sku, description, short_description, price, sale_price, stock_quantity, category_id, brand, is_active, is_featured, is_new)
-VALUES (
-    'Áo Thun Nam Basic Cotton 100%',
-    'ao-thun-nam-basic-cotton',
-    'AT-003',
-    'Áo thun nam basic form regular, chất liệu cotton 100% thấm hút mồ hôi tốt. Thiết kế đơn giản, dễ phối đồ cho mọi hoàn cảnh.',
-    'Thun basic cotton 100%',
-    199000,
-    NULL,
-    200,
-    1,
-    'Coolmate',
-    TRUE,
-    FALSE,
-    TRUE
-);
-
-SET @product_3 = LAST_INSERT_ID();
-INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_3, 1);
-
-INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
-(@product_3, 'AT-003-M-WHT', 'Size M - Trắng', 'M', 'Trắng', 40, TRUE),
-(@product_3, 'AT-003-L-WHT', 'Size L - Trắng', 'L', 'Trắng', 40, TRUE),
-(@product_3, 'AT-003-M-BLK', 'Size M - Đen', 'M', 'Đen', 50, TRUE),
-(@product_3, 'AT-003-L-BLK', 'Size L - Đen', 'L', 'Đen', 40, TRUE),
-(@product_3, 'AT-003-M-GRY', 'Size M - Xám', 'M', 'Xám', 30, TRUE);
-
-INSERT INTO product_images (product_id, image_url, is_primary, sort_order) VALUES
-(@product_3, 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800', TRUE, 1),
-(@product_3, 'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=800', FALSE, 2);
-
--- 4. ÁO KHOÁC NAM (SALE 30%)
-INSERT INTO products (name, slug, sku, description, short_description, price, sale_price, stock_quantity, category_id, brand, is_active, is_featured, is_new)
-VALUES (
-    'Áo Khoác Bomber Nam Unisex',
-    'ao-khoac-bomber-nam-unisex',
-    'AK-004',
-    'Áo khoác bomber unisex phong cách năng động, chất liệu polyester chống gió nhẹ. Thiết kế 2 túi zip tiện lợi, có thể mặc cả nam và nữ.',
-    'Bomber jacket unisex, chống gió',
-    890000,
-    623000,
-    80,
-    1,
-    'Local Brand',
-    TRUE,
-    TRUE,
-    TRUE
-);
-
-SET @product_4 = LAST_INSERT_ID();
-INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_4, 1);
-
-INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
-(@product_4, 'AK-004-M-BLK', 'Size M - Đen', 'M', 'Đen', 20, TRUE),
-(@product_4, 'AK-004-L-BLK', 'Size L - Đen', 'L', 'Đen', 20, TRUE),
-(@product_4, 'AK-004-XL-BLK', 'Size XL - Đen', 'XL', 'Đen', 15, TRUE),
-(@product_4, 'AK-004-M-KHK', 'Size M - Kaki', 'M', 'Kaki', 15, TRUE),
-(@product_4, 'AK-004-L-KHK', 'Size L - Kaki', 'L', 'Kaki', 10, TRUE);
-
-INSERT INTO product_images (product_id, image_url, is_primary, sort_order) VALUES
-(@product_4, 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=800', TRUE, 1),
-(@product_4, 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=800', FALSE, 2),
-(@product_4, 'https://images.unsplash.com/photo-1614252235316-8c857d38b72b?w=800', FALSE, 3);
-
--- 5. QUẦN SHORT NAM
-INSERT INTO products (name, slug, sku, description, short_description, price, sale_price, stock_quantity, category_id, brand, is_active, is_featured, is_new)
-VALUES (
-    'Quần Short Kaki Nam',
-    'quan-short-kaki-nam',
-    'QS-005',
-    'Quần short kaki nam, chất liệu kaki cao cấp, form dáng suông thoải mái. Thích hợp mặc hàng ngày, đi chơi, du lịch.',
-    'Short kaki form suông thoải mái',
-    320000,
-    NULL,
-    100,
-    2,
-    'Uniqlo',
-    TRUE,
-    FALSE,
-    FALSE
-);
-
-SET @product_5 = LAST_INSERT_ID();
-INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_5, 2);
-
-INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
-(@product_5, 'QS-005-29-BEI', 'Size 29 - Be', '29', 'Be', 20, TRUE),
-(@product_5, 'QS-005-30-BEI', 'Size 30 - Be', '30', 'Be', 25, TRUE),
-(@product_5, 'QS-005-31-BEI', 'Size 31 - Be', '31', 'Be', 20, TRUE),
-(@product_5, 'QS-005-30-BLK', 'Size 30 - Đen', '30', 'Đen', 20, TRUE),
-(@product_5, 'QS-005-31-NAV', 'Size 31 - Navy', '31', 'Navy', 15, TRUE);
-
-INSERT INTO product_images (product_id, image_url, is_primary, sort_order) VALUES
-(@product_5, 'https://images.unsplash.com/photo-1591195853828-11db59a44f6b?w=800', TRUE, 1),
-(@product_5, 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=800', FALSE, 2);
-
--- 6. GIÀY SNEAKER (SALE 15%)
-INSERT INTO products (name, slug, sku, description, short_description, price, sale_price, stock_quantity, category_id, brand, is_active, is_featured, is_new)
-VALUES (
-    'Giày Sneaker Nam Nữ Unisex',
-    'giay-sneaker-unisex',
-    'GS-006',
-    'Giày sneaker thể thao unisex, đế cao su non êm ái. Thiết kế tối giản, dễ phối đồ. Phù hợp cho cả nam và nữ.',
-    'Sneaker unisex, đế êm ái',
-    650000,
-    552500,
-    90,
-    4,
-    'Nike',
-    TRUE,
-    TRUE,
-    FALSE
-);
-
-SET @product_6 = LAST_INSERT_ID();
-INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_6, 4);
-
-INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
-(@product_6, 'GS-006-39-WHT', 'Size 39 - Trắng', '39', 'Trắng', 15, TRUE),
-(@product_6, 'GS-006-40-WHT', 'Size 40 - Trắng', '40', 'Trắng', 20, TRUE),
-(@product_6, 'GS-006-41-WHT', 'Size 41 - Trắng', '41', 'Trắng', 15, TRUE),
-(@product_6, 'GS-006-42-WHT', 'Size 42 - Trắng', '42', 'Trắng', 15, TRUE),
-(@product_6, 'GS-006-40-BLK', 'Size 40 - Đen', '40', 'Đen', 15, TRUE),
-(@product_6, 'GS-006-41-BLK', 'Size 41 - Đen', '41', 'Đen', 10, TRUE);
-
-INSERT INTO product_images (product_id, image_url, is_primary, sort_order) VALUES
-(@product_6, 'https://images.unsplash.com/photo-1549298916-b41d501d3772?w=800', TRUE, 1),
-(@product_6, 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800', FALSE, 2),
-(@product_6, 'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=800', FALSE, 3);
-
--- 7. TÚI XÁCH NAM
-INSERT INTO products (name, slug, sku, description, short_description, price, sale_price, stock_quantity, category_id, brand, is_active, is_featured, is_new)
-VALUES (
-    'Túi Đeo Chéo Nam Da PU',
-    'tui-deo-cheo-nam-da-pu',
-    'TX-007',
-    'Túi đeo chéo nam chất liệu da PU cao cấp, nhiều ngăn tiện lợi. Thiết kế hiện đại, phù hợp đi làm, đi chơi.',
-    'Túi đeo chéo da PU cao cấp',
-    380000,
-    NULL,
-    60,
-    3,
-    'Pedro',
-    TRUE,
-    FALSE,
-    TRUE
-);
-
-SET @product_7 = LAST_INSERT_ID();
-INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_7, 3);
-
-INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
-(@product_7, 'TX-007-OS-BLK', 'One Size - Đen', 'One Size', 'Đen', 25, TRUE),
-(@product_7, 'TX-007-OS-BRN', 'One Size - Nâu', 'One Size', 'Nâu', 20, TRUE),
-(@product_7, 'TX-007-OS-BLU', 'One Size - Xanh Navy', 'One Size', 'Xanh Navy', 15, TRUE);
-
-INSERT INTO product_images (product_id, image_url, is_primary, sort_order) VALUES
-(@product_7, 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800', TRUE, 1),
-(@product_7, 'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?w=800', FALSE, 2);
-
--- 8. ĐẦM NỮ DỰ TIỆC (SALE 25%)
-INSERT INTO products (name, slug, sku, description, short_description, price, sale_price, stock_quantity, category_id, brand, is_active, is_featured, is_new)
-VALUES (
-    'Đầm Dự Tiệc Nữ Sang Trọng',
-    'dam-du-tiec-nu-sang-trong',
-    'DN-008',
-    'Đầm dự tiệc nữ thiết kế sang trọng, chất liệu lụa mềm mại. Form dáng ôm vừa vặn, tôn dáng. Phù hợp cho các buổi tiệc, sự kiện.',
-    'Đầm tiệc sang trọng, chất lụa cao cấp',
-    1200000,
-    900000,
-    50,
-    5,
-    'Elise',
-    TRUE,
-    TRUE,
-    TRUE
-);
-
-SET @product_8 = LAST_INSERT_ID();
-INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_8, 5);
-
-INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
-(@product_8, 'DN-008-S-RED', 'Size S - Đỏ', 'S', 'Đỏ', 10, TRUE),
-(@product_8, 'DN-008-M-RED', 'Size M - Đỏ', 'M', 'Đỏ', 15, TRUE),
-(@product_8, 'DN-008-L-RED', 'Size L - Đỏ', 'L', 'Đỏ', 10, TRUE),
-(@product_8, 'DN-008-M-BLK', 'Size M - Đen', 'M', 'Đen', 10, TRUE),
-(@product_8, 'DN-008-M-NAV', 'Size M - Navy', 'M', 'Navy', 5, TRUE);
-
-INSERT INTO product_images (product_id, image_url, is_primary, sort_order) VALUES
-(@product_8, 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?w=800', TRUE, 1),
-(@product_8, 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=800', FALSE, 2),
-(@product_8, 'https://images.unsplash.com/photo-1539008835657-9e8e9680c956?w=800', FALSE, 3);
-
--- 9. ÁO POLO NAM
-INSERT INTO products (name, slug, sku, description, short_description, price, sale_price, stock_quantity, category_id, brand, is_active, is_featured, is_new)
-VALUES (
-    'Áo Polo Nam Pique Cotton',
-    'ao-polo-nam-pique-cotton',
-    'AP-009',
-    'Áo polo nam chất liệu pique cotton thoáng mát, thấm hút mồ hôi tốt. Thiết kế cổ bẻ lịch sự, phù hợp đi làm và đi chơi.',
-    'Polo pique cotton, thoáng mát',
-    350000,
-    NULL,
-    130,
-    1,
-    'Lacoste',
-    TRUE,
-    TRUE,
-    FALSE
-);
-
-SET @product_9 = LAST_INSERT_ID();
-INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_9, 1);
-
-INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
-(@product_9, 'AP-009-M-WHT', 'Size M - Trắng', 'M', 'Trắng', 25, TRUE),
-(@product_9, 'AP-009-L-WHT', 'Size L - Trắng', 'L', 'Trắng', 25, TRUE),
-(@product_9, 'AP-009-XL-WHT', 'Size XL - Trắng', 'XL', 'Trắng', 20, TRUE),
-(@product_9, 'AP-009-M-NAV', 'Size M - Navy', 'M', 'Navy', 20, TRUE),
-(@product_9, 'AP-009-L-NAV', 'Size L - Navy', 'L', 'Navy', 20, TRUE),
-(@product_9, 'AP-009-M-GRY', 'Size M - Xám', 'M', 'Xám', 20, TRUE);
-
-INSERT INTO product_images (product_id, image_url, is_primary, sort_order) VALUES
-(@product_9, 'https://images.unsplash.com/photo-1589310243389-96a5483213a8?w=800', TRUE, 1),
-(@product_9, 'https://images.unsplash.com/photo-1626497764746-6dc36546b388?w=800', FALSE, 2);
-
--- 10. DÉP SANDAL NAM (SALE 10%)
-INSERT INTO products (name, slug, sku, description, short_description, price, sale_price, stock_quantity, category_id, brand, is_active, is_featured, is_new)
-VALUES (
-    'Dép Sandal Nam Quai Ngang',
-    'dep-sandal-nam-quai-ngang',
-    'DS-010',
-    'Dép sandal nam quai ngang, đế EVA êm ái chống trơn. Thiết kế đơn giản, thoải mái cho mùa hè.',
-    'Sandal quai ngang đế êm',
-    250000,
-    225000,
-    100,
-    4,
-    'Adidas',
-    TRUE,
-    FALSE,
-    FALSE
-);
-
-SET @product_10 = LAST_INSERT_ID();
-INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_10, 4);
-
-INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
-(@product_10, 'DS-010-40-BLK', 'Size 40 - Đen', '40', 'Đen', 20, TRUE),
-(@product_10, 'DS-010-41-BLK', 'Size 41 - Đen', '41', 'Đen', 25, TRUE),
-(@product_10, 'DS-010-42-BLK', 'Size 42 - Đen', '42', 'Đen', 20, TRUE),
-(@product_10, 'DS-010-41-WHT', 'Size 41 - Trắng', '41', 'Trắng', 20, TRUE),
-(@product_10, 'DS-010-42-NAV', 'Size 42 - Navy', '42', 'Navy', 15, TRUE);
-
-INSERT INTO product_images (product_id, image_url, is_primary, sort_order) VALUES
-(@product_10, 'https://images.unsplash.com/photo-1603487742131-4160ec999306?w=800', TRUE, 1),
-(@product_10, 'https://images.unsplash.com/photo-1560343090-f0409e92791a?w=800', FALSE, 2);
-
--- 11. QUẦN TÂY NAM (SALE 18%)
-INSERT INTO products (name, slug, sku, description, short_description, price, sale_price, stock_quantity, category_id, brand, is_active, is_featured, is_new)
-VALUES (
-    'Quần Tây Nam Công Sở',
-    'quan-tay-nam-cong-so',
-    'QT-011',
-    'Quần tây nam công sở, chất liệu vải tuyết mưa cao cấp không nhăn. Form dáng suông vừa vặn, thoải mái cả ngày dài.',
-    'Quần tây công sở, vải cao cấp',
-    480000,
-    393600,
-    110,
-    2,
-    'Owen',
-    TRUE,
-    TRUE,
-    FALSE
-);
-
-SET @product_11 = LAST_INSERT_ID();
-INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_11, 2);
-
-INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
-(@product_11, 'QT-011-29-BLK', 'Size 29 - Đen', '29', 'Đen', 20, TRUE),
-(@product_11, 'QT-011-30-BLK', 'Size 30 - Đen', '30', 'Đen', 25, TRUE),
-(@product_11, 'QT-011-31-BLK', 'Size 31 - Đen', '31', 'Đen', 20, TRUE),
-(@product_11, 'QT-011-30-NAV', 'Size 30 - Navy', '30', 'Navy', 20, TRUE),
-(@product_11, 'QT-011-31-GRY', 'Size 31 - Xám', '31', 'Xám', 25, TRUE);
-
-INSERT INTO product_images (product_id, image_url, is_primary, sort_order) VALUES
-(@product_11, 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=800', TRUE, 1),
-(@product_11, 'https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=800', FALSE, 2);
-
--- 12. VÍ DA NAM
-INSERT INTO products (name, slug, sku, description, short_description, price, sale_price, stock_quantity, category_id, brand, is_active, is_featured, is_new)
-VALUES (
-    'Ví Da Nam Cao Cấp',
-    'vi-da-nam-cao-cap',
-    'VD-012',
-    'Ví da nam chất liệu da bò thật cao cấp, nhiều ngăn card tiện lợi. Thiết kế thanh lịch, sang trọng.',
-    'Ví da bò thật, nhiều ngăn',
-    420000,
-    NULL,
-    75,
-    3,
-    'Mont Blanc',
-    TRUE,
-    FALSE,
-    TRUE
-);
-
-SET @product_12 = LAST_INSERT_ID();
-INSERT INTO product_category_assignment (product_id, category_id) VALUES (@product_12, 3);
-
-INSERT INTO product_variants (product_id, sku, name, size, color, stock_quantity, is_active) VALUES
-(@product_12, 'VD-012-OS-BLK', 'One Size - Đen', 'One Size', 'Đen', 30, TRUE),
-(@product_12, 'VD-012-OS-BRN', 'One Size - Nâu', 'One Size', 'Nâu', 25, TRUE),
-(@product_12, 'VD-012-OS-TAN', 'One Size - Tan', 'One Size', 'Tan', 20, TRUE);
-
-INSERT INTO product_images (product_id, image_url, is_primary, sort_order) VALUES
-(@product_12, 'https://images.unsplash.com/photo-1627123424574-724758594e93?w=800', TRUE, 1),
-(@product_12, 'https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?w=800', FALSE, 2);
 
 
 -- =========================================
@@ -744,10 +346,10 @@ CREATE TABLE purchase_orders (
     expected_delivery_date DATE,
     actual_delivery_date DATE,
     status ENUM('DRAFT', 'INSPECTING', 'CONFIRMED', 'RECEIVED', 'CANCELLED') NOT NULL DEFAULT 'DRAFT',
-    subtotal DECIMAL(10,2) NOT NULL,
-    tax_amount DECIMAL(10,2) DEFAULT 0,
-    shipping_fee DECIMAL(10,2) DEFAULT 0,
-    total_amount DECIMAL(10,2) NOT NULL,
+    subtotal DECIMAL(20,2) NOT NULL,
+    tax_amount DECIMAL(20,2) DEFAULT 0,
+    shipping_fee DECIMAL(20,2) DEFAULT 0,
+    total_amount DECIMAL(20,2) NOT NULL,
     notes TEXT,
     created_by BIGINT,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -771,8 +373,10 @@ CREATE TABLE purchase_order_items (
     product_name VARCHAR(255) NOT NULL,
     sku VARCHAR(100) NOT NULL,
     quantity INT NOT NULL,
-    cost_price DECIMAL(10,2) NOT NULL,
-    total_price DECIMAL(10,2) NOT NULL,
+    cost_price DECIMAL(20,2) NOT NULL,
+    total_price DECIMAL(20,2) NOT NULL,
+    actual_quantity INT,
+    inspection_note TEXT,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (purchase_order_id) REFERENCES purchase_orders(id) ON DELETE CASCADE,
     FOREIGN KEY (product_id) REFERENCES products(id),
@@ -782,12 +386,61 @@ CREATE TABLE purchase_order_items (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =========================================
--- SAMPLE DATA - SUPPLIERS
+-- 16. STOCK NOTIFICATIONS
 -- =========================================
-INSERT INTO suppliers (name, code, contact_person, email, phone, address, tax_code, is_active) VALUES
-('Công ty TNHH ABC Fashion', 'SUP-001', 'Nguyễn Văn A', 'contact@abcfashion.com', '0901234567', '123 Đường Lê Lợi, Quận 1, TP.HCM', '0123456789', TRUE),
-('Nhà cung cấp XYZ Textiles', 'SUP-002', 'Trần Thị B', 'info@xyztextiles.vn', '0907654321', '456 Đường Nguyễn Huệ, Quận 3, TP.HCM', '9876543210', TRUE),
-('Công ty CP Thời Trang Việt', 'SUP-003', 'Lê Văn C', 'sales@vietnamfashion.vn', '0912345678', '789 Đường Hai Bà Trưng, Quận 1, TP.HCM', '5555666677', TRUE);
+CREATE TABLE stock_notifications (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    email VARCHAR(255) NOT NULL,
+    product_id BIGINT NOT NULL,
+    variant_id BIGINT,
+    status ENUM('PENDING', 'NOTIFIED') NOT NULL DEFAULT 'PENDING',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (product_id) REFERENCES products(id),
+    FOREIGN KEY (variant_id) REFERENCES product_variants(id),
+    INDEX idx_sn_email (email),
+    INDEX idx_sn_product (product_id),
+    INDEX idx_sn_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =========================================
+-- 17. INVENTORY AUDITS (KIỂM KÊ)
+-- =========================================
+CREATE TABLE inventory_audits (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    product_id BIGINT NOT NULL,
+    variant_id BIGINT,
+    system_quantity INT NOT NULL,
+    actual_quantity INT NOT NULL,
+    discrepancy INT NOT NULL,
+    reason TEXT,
+    status ENUM('DRAFT', 'PENDING', 'APPROVED', 'REJECTED') NOT NULL DEFAULT 'PENDING',
+    staff_id BIGINT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (product_id) REFERENCES products(id),
+    FOREIGN KEY (variant_id) REFERENCES product_variants(id),
+    FOREIGN KEY (staff_id) REFERENCES users(id),
+    INDEX idx_ia_product (product_id),
+    INDEX idx_ia_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =========================================
+-- 18. INVENTORY MOVEMENTS (LỊCH SỬ KHO)
+-- =========================================
+CREATE TABLE inventory_movements (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    product_id BIGINT NOT NULL,
+    variant_id BIGINT,
+    movement_type ENUM('IMPORT', 'EXPORT') NOT NULL,
+    quantity INT NOT NULL,
+    reason TEXT,
+    staff_id BIGINT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (product_id) REFERENCES products(id),
+    FOREIGN KEY (variant_id) REFERENCES product_variants(id),
+    FOREIGN KEY (staff_id) REFERENCES users(id),
+    INDEX idx_im_product (product_id),
+    INDEX idx_im_type (movement_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =========================================
 -- DATABASE SETUP COMPLETE

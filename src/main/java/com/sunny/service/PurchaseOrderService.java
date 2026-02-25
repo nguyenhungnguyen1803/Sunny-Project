@@ -150,6 +150,7 @@ public class PurchaseOrderService {
         }
 
         // Update stock and cost price for each item
+        java.util.Set<Product> productsWithVariantsUpdated = new java.util.HashSet<>();
         for (PurchaseOrderItem item : po.getItems()) {
             Integer quantityToImport = item.getActualQuantity() != null ? item.getActualQuantity() : item.getQuantity();
             
@@ -159,6 +160,9 @@ public class PurchaseOrderService {
                 variant.setStockQuantity(variant.getStockQuantity() + quantityToImport);
                 variant.setCostPrice(item.getCostPrice());
                 productVariantRepository.save(variant);
+
+                // Mark product for stock recomputation based on its variants
+                productsWithVariantsUpdated.add(variant.getProduct());
 
                 // Notify if stock was replenished
                 notificationService.processStockUpdate(variant.getProduct().getId(), variant.getId());
@@ -172,6 +176,13 @@ public class PurchaseOrderService {
                 // Notify if stock was replenished
                 notificationService.processStockUpdate(product.getId(), null);
             }
+        }
+
+        // Recalculate total stock quantity for products that use variants
+        for (Product product : productsWithVariantsUpdated) {
+            Integer totalStock = productVariantRepository.sumStockByProductId(product.getId());
+            product.setStockQuantity(totalStock != null ? totalStock : 0);
+            productRepository.save(product);
         }
 
         // Update PO status
