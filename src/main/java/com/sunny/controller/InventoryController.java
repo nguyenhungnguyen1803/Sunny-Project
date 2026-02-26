@@ -70,10 +70,8 @@ public class InventoryController {
     public ResponseEntity<byte[]> exportAuditTemplate(@RequestBody List<Long> variantIds) throws IOException {
         byte[] content = inventoryService.exportAuditExcel(variantIds);
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=KiemKe_" + System.currentTimeMillis() + ".xlsx")
-                .contentType(
-                        MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=KiemKe_" + System.currentTimeMillis() + ".xlsx")
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                 .body(content);
     }
 
@@ -104,47 +102,38 @@ public class InventoryController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Long staffId,
             @RequestParam(defaultValue = "false") boolean onlyDiscrepancy) {
-        return ResponseEntity.ok(inventoryService.getAudits(page, size, search, startDate, endDate, status, staffId,
-                onlyDiscrepancy));
+        return ResponseEntity.ok(inventoryService.getAudits(page, size, search, startDate, endDate, status, staffId, onlyDiscrepancy));
     }
 
     @PostMapping("/audit/{id}/approve")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> approveAudit(Authentication authentication, @PathVariable Long id) {
-        return ResponseEntity.ok(inventoryService.approveAudit(id, authentication.getName()));
+    public ResponseEntity<?> approveAudit(@PathVariable Long id) {
+        return ResponseEntity.ok(inventoryService.approveAudit(id));
     }
 
     @PostMapping("/audit/{id}/reject")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> rejectAudit(Authentication authentication, @PathVariable Long id,
-            @RequestBody(required = false) Map<String, String> request) {
-        String reason = request != null ? request.get("reason") : null;
-        return ResponseEntity.ok(inventoryService.rejectAudit(id, authentication.getName(), reason));
+    public ResponseEntity<?> rejectAudit(@PathVariable Long id, @RequestBody Map<String, String> request) {
+        String reason = request.get("reason");
+        return ResponseEntity.ok(inventoryService.rejectAudit(id, reason));
     }
 
     @PostMapping("/audit/bulk-approve")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> bulkApprove(Authentication authentication, @RequestBody List<Long> ids) {
-        return ResponseEntity.ok(inventoryService.bulkApproveAudits(ids, authentication.getName()));
+    public ResponseEntity<?> bulkApprove(@RequestBody List<Long> ids) {
+        return ResponseEntity.ok(inventoryService.bulkApprove(ids));
     }
 
     @PostMapping("/audit/bulk-reject")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> bulkReject(Authentication authentication, @RequestBody Map<String, Object> request) {
-        @SuppressWarnings("unchecked")
+    public ResponseEntity<?> bulkReject(@RequestBody Map<String, Object> request) {
         List<Long> ids = (List<Long>) request.get("ids");
         String reason = (String) request.get("reason");
-        return ResponseEntity.ok(inventoryService.bulkRejectAudits(ids, authentication.getName(), reason));
+        return ResponseEntity.ok(inventoryService.bulkReject(ids, reason));
     }
 
     @GetMapping("/audit/stats")
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> getAuditStats() {
         return ResponseEntity.ok(inventoryService.getAuditStats());
     }
 
     @GetMapping("/audit/staff-list")
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> getStaffList() {
         return ResponseEntity.ok(inventoryService.getStaffList());
     }

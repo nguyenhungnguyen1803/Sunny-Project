@@ -119,11 +119,27 @@ const routes = [
                 name: 'AdminPurchaseOrders',
                 component: () => import('../pages/admin/AdminPurchaseOrderPage.vue'),
             },
+
             {
                 path: 'inventory-audit',
                 name: 'AdminInventoryAudit',
                 component: () => import('../pages/admin/AdminInventoryAuditPage.vue'),
-            }
+            },
+            {
+                path: 'revenue',
+                name: 'AdminRevenue',
+                component: () => import('../pages/admin/AdminRevenuePage.vue'),
+            },
+            {
+                path: 'reviews',
+                name: 'AdminReviews',
+                component: () => import('../pages/admin/AdminReviewPage.vue'),
+            },
+            {
+                path: 'system-config',
+                name: 'AdminSystemConfig',
+                component: () => import('../pages/admin/AdminSystemConfigPage.vue'),
+            },
         ]
     },
     {
@@ -192,6 +208,11 @@ const routes = [
                 component: () => import('../pages/admin/ProfilePage.vue'),
             }
         ]
+    },
+    {
+        path: '/maintenance',
+        name: 'Maintenance',
+        component: () => import('../pages/MaintenancePage.vue'),
     },
     {
         path: '/:pathMatch(.*)*',

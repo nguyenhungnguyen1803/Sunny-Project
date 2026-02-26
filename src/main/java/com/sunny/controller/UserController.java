@@ -509,6 +509,7 @@ public class UserController {
         dto.setShippingName(order.getShippingName());
         dto.setShippingPhone(order.getShippingPhone());
         dto.setCreatedAt(order.getCreatedAt());
+        dto.setUpdatedAt(order.getUpdatedAt());
         dto.setItemCount(order.getItems() != null ? order.getItems().size() : 0);
         return dto;
     }
@@ -541,6 +542,21 @@ public class UserController {
     private OrderItemDTO convertToOrderItemDTO(OrderItem item) {
         OrderItemDTO dto = new OrderItemDTO();
         dto.setId(item.getId());
+        if (item.getProduct() != null) {
+            dto.setProductId(item.getProduct().getId());
+            
+            // Lấy ảnh của sản phẩm
+            if (item.getProduct().getImages() != null && !item.getProduct().getImages().isEmpty()) {
+                // Thử lấy ảnh chính (primary)
+                item.getProduct().getImages().stream()
+                        .filter(img -> Boolean.TRUE.equals(img.getIsPrimary()))
+                        .findFirst()
+                        .ifPresentOrElse(
+                            img -> dto.setImageUrl(img.getImageUrl()),
+                            () -> dto.setImageUrl(item.getProduct().getImages().iterator().next().getImageUrl()) // Fallback lấy ảnh đầu tiên
+                        );
+            }
+        }
         dto.setProductName(item.getProductName());
         dto.setProductSku(item.getProductSku());
         dto.setSize(item.getSize());

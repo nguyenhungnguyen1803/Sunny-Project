@@ -25,9 +25,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class OrderServiceImpl implements OrderService {
 
-    private static final BigDecimal FREE_SHIPPING_THRESHOLD = new BigDecimal("500000");
-    private static final BigDecimal SHIPPING_FEE = new BigDecimal("30000");
-
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
     private final CartItemRepository cartItemRepository;
@@ -41,219 +38,237 @@ public class OrderServiceImpl implements OrderService {
     private final com.sunny.service.VoucherService voucherService;
     private final com.sunny.service.NotificationService notificationService;
     private final com.sunny.service.EmailService emailService;
+    private final com.sunny.service.SystemConfigService systemConfigService;
 
     @Override
     @Transactional
     public OrderDetailDTO createOrder(Long userId, CreateOrderRequest request) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng!"));
+        try {
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng!"));
 
-        // 1) Xây dòng đơn hàng (productName, sku, size, color, quantity, price,
-        // totalPrice)
-        List<OrderLine> lines = new ArrayList<>();
-        List<Long> cartItemIdsToRemove = new ArrayList<>();
+            // 1) Xây dòng đơn hàng (productName, sku, size, color, quantity, price,
+            // totalPrice)
+            List<OrderLine> lines = new ArrayList<>();
+            List<Long> cartItemIdsToRemove = new ArrayList<>();
 
-        if (request.getCartItemIds() != null && !request.getCartItemIds().isEmpty()) {
-            List<CartItem> cartItems = cartItemRepository.findByUserId(userId).stream()
-                    .filter(ci -> request.getCartItemIds().contains(ci.getId()))
-                    .collect(Collectors.toList());
-            if (cartItems.isEmpty()) {
-                throw new RuntimeException("Không có sản phẩm nào trong giỏ để đặt hàng!");
-            }
-            for (CartItem ci : cartItems) {
-                BigDecimal unitPrice = getUnitPrice(ci.getProduct(), ci.getProductVariant());
-                int qty = ci.getQuantity();
-                String name = ci.getProduct().getName();
-                String sku = ci.getProductVariant() != null ? ci.getProductVariant().getSku()
-                        : ci.getProduct().getSku();
-                String size = ci.getProductVariant() != null ? ci.getProductVariant().getSize() : null;
-                String color = ci.getProductVariant() != null ? ci.getProductVariant().getColor() : null;
-                lines.add(
-                        new OrderLine(ci.getProduct(), ci.getProductVariant(), name, sku, size, color, qty, unitPrice));
-                cartItemIdsToRemove.add(ci.getId());
-            }
-        } else if (request.getBuyNowItems() != null && !request.getBuyNowItems().isEmpty()) {
-            for (CreateOrderRequest.BuyNowItem b : request.getBuyNowItems()) {
-                Product product = productRepository.findById(b.getProductId())
-                        .orElseThrow(() -> new RuntimeException("Không tìm thấy sản phẩm: " + b.getProductId()));
-                ProductVariant variant = null;
-                if (b.getProductVariantId() != null) {
-                    variant = productVariantRepository.findById(b.getProductVariantId())
-                            .orElseThrow(() -> new RuntimeException("Không tìm thấy phân loại sản phẩm!"));
-                    if (!variant.getProduct().getId().equals(product.getId())) {
-                        throw new RuntimeException("Phân loại không thuộc sản phẩm!");
-                    }
+            if (request.getCartItemIds() != null && !request.getCartItemIds().isEmpty()) {
+                List<CartItem> cartItems = cartItemRepository.findByUserId(userId).stream()
+                        .filter(ci -> request.getCartItemIds().contains(ci.getId()))
+                        .collect(Collectors.toList());
+                if (cartItems.isEmpty()) {
+                    throw new RuntimeException("Không có sản phẩm nào trong giỏ để đặt hàng!");
                 }
-                BigDecimal unitPrice = getUnitPrice(product, variant);
-                int qty = b.getQuantity() != null && b.getQuantity() > 0 ? b.getQuantity() : 1;
-                String name = product.getName();
-                String sku = variant != null ? variant.getSku() : product.getSku();
-                String size = variant != null ? variant.getSize() : null;
-                String color = variant != null ? variant.getColor() : null;
-                lines.add(new OrderLine(product, variant, name, sku, size, color, qty, unitPrice));
-            }
-        } else {
-            throw new RuntimeException("Vui lòng chọn sản phẩm từ giỏ hàng hoặc Mua ngay!");
-        }
-
-        if (lines.isEmpty()) {
-            throw new RuntimeException("Không có sản phẩm nào để đặt hàng!");
-        }
-
-        // 2) Địa chỉ giao hàng
-        String shippingAddressText;
-        String shippingName;
-        String shippingPhone;
-        if (request.getAddressId() != null) {
-            Address addr = addressRepository.findById(request.getAddressId())
-                    .orElseThrow(() -> new RuntimeException("Không tìm thấy địa chỉ!"));
-            if (!addr.getUser().getId().equals(userId)) {
-                throw new RuntimeException("Địa chỉ không thuộc tài khoản của bạn!");
-            }
-            shippingName = addr.getRecipientName();
-            shippingPhone = addr.getPhone();
-            shippingAddressText = formatAddress(addr);
-        } else {
-            shippingName = request.getShippingName();
-            shippingPhone = request.getShippingPhone();
-            shippingAddressText = request.getShippingAddressText();
-            if (shippingName == null || shippingName.trim().isEmpty()
-                    || shippingPhone == null || shippingPhone.trim().isEmpty()
-                    || shippingAddressText == null || shippingAddressText.trim().isEmpty()) {
-                throw new RuntimeException("Vui lòng nhập đầy đủ tên, SĐT và địa chỉ giao hàng!");
-            }
-        }
-
-        // 3) Tiền: subtotal, shipping, discount (stub 0), total
-        BigDecimal subtotal = BigDecimal.ZERO;
-        for (OrderLine line : lines) {
-            subtotal = subtotal.add(line.unitPrice.multiply(BigDecimal.valueOf(line.quantity)));
-        }
-        subtotal = subtotal.setScale(2, RoundingMode.HALF_UP);
-
-        BigDecimal shippingFee = subtotal.compareTo(FREE_SHIPPING_THRESHOLD) >= 0
-                ? BigDecimal.ZERO
-                : SHIPPING_FEE;
-
-        BigDecimal discountAmount = BigDecimal.ZERO;
-        Voucher appliedVoucher = null;
-        if (request.getVoucherCode() != null && !request.getVoucherCode().isBlank()) {
-            // Lock the voucher row for update to prevent race conditions
-            appliedVoucher = voucherRepository.findByCodeWithLock(request.getVoucherCode())
-                    .orElseThrow(() -> new RuntimeException("Mã voucher không hợp lệ!"));
-
-            // Validate strict logic with the locked entity
-            voucherService.validateVoucherLogic(appliedVoucher, subtotal, userId);
-
-            // Calculate discount
-            if (appliedVoucher.getDiscountType() == Voucher.DiscountType.PERCENTAGE) {
-                discountAmount = subtotal.multiply(appliedVoucher.getDiscountValue().divide(new BigDecimal("100")));
-                if (appliedVoucher.getMaxDiscountAmount() != null && discountAmount.compareTo(appliedVoucher.getMaxDiscountAmount()) > 0) {
-                    discountAmount = appliedVoucher.getMaxDiscountAmount();
+                for (CartItem ci : cartItems) {
+                    BigDecimal unitPrice = getUnitPrice(ci.getProduct(), ci.getProductVariant());
+                    int qty = ci.getQuantity();
+                    String name = ci.getProduct().getName();
+                    String sku = ci.getProductVariant() != null ? ci.getProductVariant().getSku()
+                            : ci.getProduct().getSku();
+                    String size = ci.getProductVariant() != null ? ci.getProductVariant().getSize() : null;
+                    String color = ci.getProductVariant() != null ? ci.getProductVariant().getColor() : null;
+                    lines.add(
+                            new OrderLine(ci.getProduct(), ci.getProductVariant(), name, sku, size, color, qty,
+                                    unitPrice));
+                    cartItemIdsToRemove.add(ci.getId());
+                }
+            } else if (request.getBuyNowItems() != null && !request.getBuyNowItems().isEmpty()) {
+                for (CreateOrderRequest.BuyNowItem b : request.getBuyNowItems()) {
+                    Product product = productRepository.findById(b.getProductId())
+                            .orElseThrow(() -> new RuntimeException("Không tìm thấy sản phẩm: " + b.getProductId()));
+                    ProductVariant variant = null;
+                    if (b.getProductVariantId() != null) {
+                        variant = productVariantRepository.findById(b.getProductVariantId())
+                                .orElseThrow(() -> new RuntimeException("Không tìm thấy phân loại sản phẩm!"));
+                        if (!variant.getProduct().getId().equals(product.getId())) {
+                            throw new RuntimeException("Phân loại không thuộc sản phẩm!");
+                        }
+                    }
+                    BigDecimal unitPrice = getUnitPrice(product, variant);
+                    int qty = b.getQuantity() != null && b.getQuantity() > 0 ? b.getQuantity() : 1;
+                    String name = product.getName();
+                    String sku = variant != null ? variant.getSku() : product.getSku();
+                    String size = variant != null ? variant.getSize() : null;
+                    String color = variant != null ? variant.getColor() : null;
+                    lines.add(new OrderLine(product, variant, name, sku, size, color, qty, unitPrice));
                 }
             } else {
-                discountAmount = appliedVoucher.getDiscountValue();
+                throw new RuntimeException("Vui lòng chọn sản phẩm từ giỏ hàng hoặc Mua ngay!");
             }
-            if (discountAmount.compareTo(subtotal) > 0) {
-                discountAmount = subtotal;
+
+            if (lines.isEmpty()) {
+                throw new RuntimeException("Không có sản phẩm nào để đặt hàng!");
             }
-            discountAmount = discountAmount.setScale(2, RoundingMode.HALF_UP);
-        }
 
-        BigDecimal totalAmount = subtotal.add(shippingFee).subtract(discountAmount).setScale(2, RoundingMode.HALF_UP);
-
-        // 4) Payment method
-        Order.PaymentMethod paymentMethod = Order.PaymentMethod.COD;
-        if (request.getPaymentMethod() != null) {
-            String pm = request.getPaymentMethod().toUpperCase().replace(" ", "_");
-            if ("INTERNET_BANKING".equals(pm) || "VNPAY".equals(pm) || "BANK_TRANSFER".equals(pm)) {
-                paymentMethod = Order.PaymentMethod.INTERNET_BANKING;
+            // 2) Địa chỉ giao hàng
+            String shippingAddressText;
+            String shippingName;
+            String shippingPhone;
+            if (request.getAddressId() != null) {
+                Address addr = addressRepository.findById(request.getAddressId())
+                        .orElseThrow(() -> new RuntimeException("Không tìm thấy địa chỉ!"));
+                if (!addr.getUser().getId().equals(userId)) {
+                    throw new RuntimeException("Địa chỉ không thuộc tài khoản của bạn!");
+                }
+                shippingName = addr.getRecipientName();
+                shippingPhone = addr.getPhone();
+                shippingAddressText = formatAddress(addr);
+            } else {
+                shippingName = request.getShippingName();
+                shippingPhone = request.getShippingPhone();
+                shippingAddressText = request.getShippingAddressText();
+                if (shippingName == null || shippingName.trim().isEmpty()
+                        || shippingPhone == null || shippingPhone.trim().isEmpty()
+                        || shippingAddressText == null || shippingAddressText.trim().isEmpty()) {
+                    throw new RuntimeException("Vui lòng nhập đầy đủ tên, SĐT và địa chỉ giao hàng!");
+                }
             }
-        }
 
-        // 5) Tạo Order
-        String orderNumber = "SUN-" + System.currentTimeMillis() + "-"
-                + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
-        Order order = new Order();
-        order.setOrderNumber(orderNumber);
-        order.setUser(user);
-        order.setSubtotal(subtotal);
-        order.setShippingFee(shippingFee);
-        order.setDiscountAmount(discountAmount);
-        order.setTotalAmount(totalAmount);
-        order.setStatus(Order.Status.PENDING);
-        order.setPaymentStatus(Order.PaymentStatus.PENDING);
-        order.setPaymentMethod(paymentMethod);
-        order.setShippingAddressText(shippingAddressText);
-        order.setShippingName(shippingName);
-        order.setShippingPhone(shippingPhone);
-        order.setNote(request.getNote());
-        order.setVoucher(appliedVoucher);
-        order = orderRepository.save(order);
+            // 3) Tiền: subtotal, shipping, discount (stub 0), total
+            BigDecimal subtotal = BigDecimal.ZERO;
+            for (OrderLine line : lines) {
+                subtotal = subtotal.add(line.unitPrice.multiply(BigDecimal.valueOf(line.quantity)));
+            }
+            subtotal = subtotal.setScale(2, RoundingMode.HALF_UP);
 
-        // Update voucher usage
-        if (appliedVoucher != null) {
-            voucherService.incrementUsageCount(appliedVoucher.getCode());
-            
-            // Record user usage
-            VoucherUsage usage = new VoucherUsage();
-            usage.setVoucher(appliedVoucher);
-            usage.setUser(user);
-            usage.setOrder(order);
-            voucherUsageRepository.save(usage);
-        }
+            // Dynamically load shipping configs
+            String freeShippingEnabledStr = systemConfigService.getConfigValue("shipping", "freeShippingEnabled",
+                    "true");
+            boolean freeShippingEnabled = "true".equalsIgnoreCase(freeShippingEnabledStr);
 
-        // 6) Tạo OrderItem
-        for (OrderLine line : lines) {
-            OrderItem oi = new OrderItem();
-            oi.setOrder(order);
-            oi.setProduct(line.product);
-            oi.setProductVariant(line.variant);
-            oi.setProductName(line.productName);
-            oi.setProductSku(line.sku);
-            oi.setSize(line.size);
-            oi.setColor(line.color);
-            oi.setQuantity(line.quantity);
-            oi.setPrice(line.unitPrice);
-            oi.setTotalPrice(
-                    line.unitPrice.multiply(BigDecimal.valueOf(line.quantity)).setScale(2, RoundingMode.HALF_UP));
-            orderItemRepository.save(oi);
-        }
+            BigDecimal defaultFee = new BigDecimal(
+                    systemConfigService.getConfigValue("shipping", "defaultFee", "30000"));
+            BigDecimal freeThreshold = new BigDecimal(
+                    systemConfigService.getConfigValue("shipping", "freeThreshold", "500000"));
 
-        // 7) Payment record cho INTERNET_BANKING (PENDING)
-        if (paymentMethod == Order.PaymentMethod.INTERNET_BANKING) {
-            Payment payment = new Payment();
-            payment.setOrder(order);
-            payment.setPaymentMethod("INTERNET_BANKING");
-            payment.setAmount(totalAmount);
-            payment.setStatus(Payment.Status.PENDING);
-            paymentRepository.save(payment);
-        }
+            BigDecimal shippingFee = defaultFee;
+            if (freeShippingEnabled && subtotal.compareTo(freeThreshold) >= 0) {
+                shippingFee = BigDecimal.ZERO;
+            }
 
-        // 8) Xóa cart items đã chuyển thành đơn
-        if (!cartItemIdsToRemove.isEmpty()) {
-            cartItemRepository.deleteByUserIdAndIdIn(userId, cartItemIdsToRemove);
-        }
+            BigDecimal discountAmount = BigDecimal.ZERO;
+            Voucher appliedVoucher = null;
+            if (request.getVoucherCode() != null && !request.getVoucherCode().isBlank()) {
+                // Lock the voucher row for update to prevent race conditions
+                appliedVoucher = voucherRepository.findByCodeWithLock(request.getVoucherCode())
+                        .orElseThrow(() -> new RuntimeException("Mã voucher không hợp lệ!"));
 
-        // 9) Gửi email xác nhận đơn hàng
-        try {
-            String customerName = user.getFirstName() != null ? user.getFirstName() : user.getUsername();
-            String formattedAmount = String.format("%,.0f", totalAmount);
-            emailService.sendOrderConfirmation(
-                user.getEmail(),
-                customerName,
-                orderNumber,
-                formattedAmount,
-                shippingAddressText
-            );
+                // Validate strict logic with the locked entity
+                voucherService.validateVoucherLogic(appliedVoucher, subtotal, userId);
+
+                // Calculate discount
+                if (appliedVoucher.getDiscountType() == Voucher.DiscountType.PERCENTAGE) {
+                    discountAmount = subtotal.multiply(appliedVoucher.getDiscountValue().divide(new BigDecimal("100")));
+                    if (appliedVoucher.getMaxDiscountAmount() != null
+                            && discountAmount.compareTo(appliedVoucher.getMaxDiscountAmount()) > 0) {
+                        discountAmount = appliedVoucher.getMaxDiscountAmount();
+                    }
+                } else {
+                    discountAmount = appliedVoucher.getDiscountValue();
+                }
+                if (discountAmount.compareTo(subtotal) > 0) {
+                    discountAmount = subtotal;
+                }
+                discountAmount = discountAmount.setScale(2, RoundingMode.HALF_UP);
+            }
+
+            BigDecimal totalAmount = subtotal.add(shippingFee).subtract(discountAmount).setScale(2,
+                    RoundingMode.HALF_UP);
+
+            // 4) Payment method
+            Order.PaymentMethod paymentMethod = Order.PaymentMethod.COD;
+            if (request.getPaymentMethod() != null) {
+                String pm = request.getPaymentMethod().toUpperCase().replace(" ", "_");
+                if ("INTERNET_BANKING".equals(pm) || "VNPAY".equals(pm) || "BANK_TRANSFER".equals(pm)) {
+                    paymentMethod = Order.PaymentMethod.INTERNET_BANKING;
+                }
+            }
+
+            // 5) Tạo Order
+            String orderNumber = "SUN-" + System.currentTimeMillis() + "-"
+                    + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+            Order order = new Order();
+            order.setOrderNumber(orderNumber);
+            order.setUser(user);
+            order.setSubtotal(subtotal);
+            order.setShippingFee(shippingFee);
+            order.setDiscountAmount(discountAmount);
+            order.setTotalAmount(totalAmount);
+            order.setStatus(Order.Status.PENDING);
+            order.setPaymentStatus(Order.PaymentStatus.PENDING);
+            order.setPaymentMethod(paymentMethod);
+            order.setShippingAddressText(shippingAddressText);
+            order.setShippingName(shippingName);
+            order.setShippingPhone(shippingPhone);
+            order.setNote(request.getNote());
+            order.setVoucher(appliedVoucher);
+
+            order = orderRepository.save(order);
+
+            // Update voucher usage
+            if (appliedVoucher != null) {
+                voucherService.incrementUsageCount(appliedVoucher.getCode());
+
+                // Record user usage
+                VoucherUsage usage = new VoucherUsage();
+                usage.setVoucher(appliedVoucher);
+                usage.setUser(user);
+                usage.setOrder(order);
+                voucherUsageRepository.save(usage);
+            }
+
+            // 6) Tạo OrderItem
+            for (OrderLine line : lines) {
+                OrderItem oi = new OrderItem();
+                oi.setOrder(order);
+                oi.setProduct(line.product);
+                oi.setProductVariant(line.variant);
+                oi.setProductName(line.productName);
+                oi.setProductSku(line.sku);
+                oi.setSize(line.size);
+                oi.setColor(line.color);
+                oi.setQuantity(line.quantity);
+                oi.setPrice(line.unitPrice);
+                oi.setTotalPrice(
+                        line.unitPrice.multiply(BigDecimal.valueOf(line.quantity)).setScale(2, RoundingMode.HALF_UP));
+                orderItemRepository.save(oi);
+            }
+
+            // 7) Payment record cho INTERNET_BANKING (PENDING)
+            if (paymentMethod == Order.PaymentMethod.INTERNET_BANKING) {
+                Payment payment = new Payment();
+                payment.setOrder(order);
+                payment.setPaymentMethod("INTERNET_BANKING");
+                payment.setAmount(totalAmount);
+                payment.setStatus(Payment.Status.PENDING);
+                paymentRepository.save(payment);
+            }
+
+            // 8) Xóa cart items đã chuyển thành đơn
+            if (!cartItemIdsToRemove.isEmpty()) {
+                cartItemRepository.deleteByUserIdAndIdIn(userId, cartItemIdsToRemove);
+            }
+
+            // 9) Gửi email xác nhận đơn hàng
+            try {
+                String customerName = user.getFirstName() != null ? user.getFirstName() : user.getUsername();
+                String formattedAmount = String.format("%,.0f", totalAmount);
+                emailService.sendOrderConfirmation(
+                        user.getEmail(),
+                        customerName,
+                        orderNumber,
+                        formattedAmount,
+                        shippingAddressText);
+            } catch (Exception e) {
+                // Log error but don't fail the order creation
+            }
+
+            // 10) Load lại order có items để trả DTO
+            Order saved = orderRepository.findByIdWithItems(order.getId()).orElse(order);
+            return toOrderDetailDTO(saved);
         } catch (Exception e) {
-            // Log error but don't fail the order creation
-            System.err.println("Failed to send order confirmation email: " + e.getMessage());
+            throw e;
         }
-
-        // 10) Load lại order có items để trả DTO
-        Order saved = orderRepository.findByIdWithItems(order.getId()).orElse(order);
-        return toOrderDetailDTO(saved);
     }
 
     @Override
@@ -277,11 +292,10 @@ public class OrderServiceImpl implements OrderService {
         // Restore voucher usage
         if (order.getVoucher() != null) {
             voucherService.decrementUsageCount(order.getVoucher().getCode());
-            
+
             // Delete usage record
             VoucherUsage usage = voucherUsageRepository.findByUserIdAndVoucherIdAndOrderId(
-                userId, order.getVoucher().getId(), order.getId()
-            );
+                    userId, order.getVoucher().getId(), order.getId());
             if (usage != null) {
                 voucherUsageRepository.delete(usage);
             }
@@ -289,15 +303,14 @@ public class OrderServiceImpl implements OrderService {
 
         // Send cancellation email
         try {
-            String customerName = order.getUser().getFirstName() != null 
-                ? order.getUser().getFirstName() 
-                : order.getUser().getUsername();
+            String customerName = order.getUser().getFirstName() != null
+                    ? order.getUser().getFirstName()
+                    : order.getUser().getUsername();
             emailService.sendOrderCancellation(
-                order.getUser().getEmail(),
-                customerName,
-                order.getOrderNumber(),
-                request.getCancelReason()
-            );
+                    order.getUser().getEmail(),
+                    customerName,
+                    order.getOrderNumber(),
+                    request.getCancelReason());
         } catch (Exception e) {
             System.err.println("Failed to send order cancellation email: " + e.getMessage());
         }
@@ -327,22 +340,20 @@ public class OrderServiceImpl implements OrderService {
                 "Cập nhật đơn hàng",
                 "Đơn hàng #" + order.getOrderNumber() + " đã chuyển sang trạng thái: " + statusLabel,
                 "ORDER_STATUS_UPDATED",
-                "/account/orders"
-        );
+                "/account/orders");
 
         // Send status update email
         try {
-            String customerName = order.getUser().getFirstName() != null 
-                ? order.getUser().getFirstName() 
-                : order.getUser().getUsername();
+            String customerName = order.getUser().getFirstName() != null
+                    ? order.getUser().getFirstName()
+                    : order.getUser().getUsername();
             String statusMessage = getStatusMessage(newStatus);
             emailService.sendOrderStatusUpdate(
-                order.getUser().getEmail(),
-                customerName,
-                order.getOrderNumber(),
-                statusLabel,
-                statusMessage
-            );
+                    order.getUser().getEmail(),
+                    customerName,
+                    order.getOrderNumber(),
+                    statusLabel,
+                    statusMessage);
         } catch (Exception e) {
             System.err.println("Failed to send order status update email: " + e.getMessage());
         }
@@ -350,31 +361,38 @@ public class OrderServiceImpl implements OrderService {
 
     private String getStatusLabel(Order.Status status) {
         switch (status) {
-            case PENDING: return "Chờ xác nhận";
-            case PROCESSING: return "Chờ lấy hàng";
-            case SHIPPING: return "Đang giao hàng";
-            case DELIVERED: return "Đã hoàn thành";
-            case RETURNED: return "Đã hoàn trả";
-            case CANCELLED: return "Đã hủy";
-            default: return status.name();
+            case PENDING:
+                return "Chờ xác nhận";
+            case PROCESSING:
+                return "Chờ lấy hàng";
+            case SHIPPING:
+                return "Đang giao hàng";
+            case DELIVERED:
+                return "Đã hoàn thành";
+            case RETURNED:
+                return "Đã hoàn trả";
+            case CANCELLED:
+                return "Đã hủy";
+            default:
+                return status.name();
         }
     }
 
     private String getStatusMessage(Order.Status status) {
         switch (status) {
-            case PENDING: 
+            case PENDING:
                 return "Đơn hàng của bạn đang chờ xác nhận từ người bán.";
-            case PROCESSING: 
+            case PROCESSING:
                 return "Đơn hàng của bạn đã được xác nhận và đang được chuẩn bị.";
-            case SHIPPING: 
+            case SHIPPING:
                 return "Đơn hàng của bạn đang trên đường giao đến bạn.";
-            case DELIVERED: 
+            case DELIVERED:
                 return "Đơn hàng của bạn đã được giao thành công. Cảm ơn bạn đã mua hàng!";
-            case RETURNED: 
+            case RETURNED:
                 return "Đơn hàng của bạn đã được hoàn trả.";
-            case CANCELLED: 
+            case CANCELLED:
                 return "Đơn hàng của bạn đã bị hủy.";
-            default: 
+            default:
                 return "Trạng thái đơn hàng đã được cập nhật.";
         }
     }
@@ -451,6 +469,7 @@ public class OrderServiceImpl implements OrderService {
     private OrderItemDTO toOrderItemDTO(OrderItem item) {
         OrderItemDTO dto = new OrderItemDTO();
         dto.setId(item.getId());
+        dto.setProductId(item.getProduct() != null ? item.getProduct().getId() : null);
         dto.setProductName(item.getProductName());
         dto.setProductSku(item.getProductSku());
         dto.setSize(item.getSize());
@@ -458,6 +477,18 @@ public class OrderServiceImpl implements OrderService {
         dto.setQuantity(item.getQuantity());
         dto.setPrice(item.getPrice());
         dto.setTotalPrice(item.getTotalPrice());
+
+        if (item.getProduct() != null && item.getProduct().getImages() != null) {
+            item.getProduct().getImages().stream()
+                    .filter(ProductImage::getIsPrimary)
+                    .findFirst()
+                    .ifPresent(img -> dto.setImageUrl(img.getImageUrl()));
+
+            // Fallback to first image if no primary
+            if (dto.getImageUrl() == null && !item.getProduct().getImages().isEmpty()) {
+                dto.setImageUrl(item.getProduct().getImages().stream().findFirst().get().getImageUrl());
+            }
+        }
         return dto;
     }
 

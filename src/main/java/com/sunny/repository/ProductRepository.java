@@ -61,4 +61,6 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     List<Product> findByLowStock(@Param("threshold") Integer threshold);
 
     boolean existsByCategoryId(Long categoryId);
+
+    long countByCreatedAtBetween(java.time.LocalDateTime start, java.time.LocalDateTime end);
 }

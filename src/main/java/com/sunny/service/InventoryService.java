@@ -30,6 +30,7 @@ public class InventoryService {
     private final InventoryMovementRepository movementRepository;
     private final InventoryAuditRepository auditRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     public Map<String, Object> getInventory() {
         List<ProductVariant> variants = variantRepository.findAll();
@@ -342,21 +343,22 @@ public class InventoryService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> getAudits(int page, int size, String search, java.time.LocalDate startDateValue,
-            java.time.LocalDate endDateValue, String status, Long staffId, boolean onlyDiscrepancy) {
+            java.time.LocalDate endDateValue, String statusStr, Long staffId, boolean onlyDiscrepancy) {
         java.time.LocalDateTime startDateTime = startDateValue != null ? startDateValue.atStartOfDay() : null;
         java.time.LocalDateTime endDateTime = endDateValue != null ? endDateValue.atTime(23, 59, 59) : null;
 
-        InventoryAudit.AuditStatus auditStatus = null;
-        if (status != null && !status.equalsIgnoreCase("ALL")) {
+        InventoryAudit.AuditStatus status = null;
+        if (statusStr != null && !statusStr.equals("ALL")) {
             try {
-                auditStatus = InventoryAudit.AuditStatus.valueOf(status.toUpperCase());
+                status = InventoryAudit.AuditStatus.valueOf(statusStr);
             } catch (IllegalArgumentException e) {
                 // Ignore invalid status
             }
         }
 
-        Page<InventoryAudit> auditsPage = auditRepository.findAllWithFilters(search, startDateTime, endDateTime,
-                auditStatus, staffId, onlyDiscrepancy, PageRequest.of(page, size));
+        Page<InventoryAudit> auditsPage = auditRepository.findAllWithFilters(
+                search, startDateTime, endDateTime, status, staffId, onlyDiscrepancy, PageRequest.of(page, size));
+
         List<Map<String, Object>> auditData = auditsPage.getContent().stream()
                 .map(this::mapAuditToDto)
                 .collect(Collectors.toList());
@@ -364,67 +366,58 @@ public class InventoryService {
         Map<String, Object> response = new HashMap<>();
         response.put("success", true);
         response.put("audits", auditData);
-        response.put("totalPages", auditsPage.getTotalPages());
         response.put("totalElements", auditsPage.getTotalElements());
+        response.put("totalPages", auditsPage.getTotalPages());
         return response;
     }
 
     @Transactional
-    public Map<String, Object> approveAudit(Long auditId, String adminUsername) {
-        InventoryAudit audit = auditRepository.findById(auditId)
+    public Map<String, Object> approveAudit(Long id) {
+        InventoryAudit audit = auditRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Phiếu kiểm kê không tồn tại"));
 
         if (audit.getStatus() != InventoryAudit.AuditStatus.PENDING) {
-            throw new RuntimeException("Chỉ có thể duyệt phiếu ở trạng thái CHỜ DUYỆT");
+            throw new RuntimeException("Phiếu không ở trạng thái chờ duyệt");
         }
 
-        User admin = userRepository.findByUsername(adminUsername)
-                .orElseThrow(() -> new RuntimeException("Admin không tồn tại"));
-
+        // Apply changes to stock
         ProductVariant variant = audit.getVariant();
-        if (variant == null) {
-            throw new RuntimeException("Không tìm thấy biến thể sản phẩm liên kết");
-        }
-
-        // 1. Cập nhật tồn kho
         variant.setStockQuantity(audit.getActualQuantity());
         variantRepository.save(variant);
 
-        // 2. Tạo lịch sử thay đổi kho (InventoryMovement)
+        // Record movement
         InventoryMovement movement = InventoryMovement.builder()
                 .product(variant.getProduct())
                 .variant(variant)
-                .movementType(InventoryMovement.MovementType.AUDIT_ADJUSTMENT)
-                .quantity(audit.getDiscrepancy())
-                .reason("Duyệt kiểm kê: " + (audit.getReason() != null ? audit.getReason() : "Không có lý do"))
+                .movementType(audit.getDiscrepancy() >= 0 ? InventoryMovement.MovementType.IMPORT
+                        : InventoryMovement.MovementType.EXPORT)
+                .quantity(Math.abs(audit.getDiscrepancy()))
+                .reason("Kiểm kê khớp: " + audit.getReason())
                 .staff(audit.getStaff())
                 .build();
         movementRepository.save(movement);
 
-        // 3. Cập nhật trạng thái phiếu
         audit.setStatus(InventoryAudit.AuditStatus.APPROVED);
         auditRepository.save(audit);
 
         Map<String, Object> response = new HashMap<>();
         response.put("success", true);
-        response.put("message", "Đã duyệt phiếu kiểm kê cho SKU: " + variant.getSku());
+        response.put("message", "Đã phê duyệt phiếu kiểm kê");
         return response;
     }
 
     @Transactional
-    public Map<String, Object> rejectAudit(Long auditId, String adminUsername, String rejectReason) {
-        InventoryAudit audit = auditRepository.findById(auditId)
+    public Map<String, Object> rejectAudit(Long id, String reason) {
+        InventoryAudit audit = auditRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Phiếu kiểm kê không tồn tại"));
 
         if (audit.getStatus() != InventoryAudit.AuditStatus.PENDING) {
-            throw new RuntimeException("Chỉ có thể từ chối phiếu ở trạng thái CHỜ DUYỆT");
+            throw new RuntimeException("Phiếu không ở trạng thái chờ duyệt");
         }
 
         audit.setStatus(InventoryAudit.AuditStatus.REJECTED);
-        if (rejectReason != null && !rejectReason.isEmpty()) {
-            String updatedReason = audit.getReason() != null ? audit.getReason() + " | Từ chối: " + rejectReason
-                    : "Từ chối: " + rejectReason;
-            audit.setReason(updatedReason);
+        if (reason != null && !reason.isEmpty()) {
+            audit.setReason((audit.getReason() != null ? audit.getReason() + " | " : "") + "Lý do từ chối: " + reason);
         }
         auditRepository.save(audit);
 
@@ -435,51 +428,58 @@ public class InventoryService {
     }
 
     @Transactional
-    public Map<String, Object> bulkApproveAudits(List<Long> auditIds, String adminUsername) {
-        int count = 0;
-        for (Long id : auditIds) {
-            try {
-                approveAudit(id, adminUsername);
-                count++;
-            } catch (Exception e) {
-                log.error("Error approving audit {}: {}", id, e.getMessage());
-            }
+    public Map<String, Object> bulkApprove(List<Long> ids) {
+        for (Long id : ids) {
+            approveAudit(id);
         }
         Map<String, Object> response = new HashMap<>();
         response.put("success", true);
-        response.put("message", "Đã duyệt thành công " + count + " phiếu");
+        response.put("message", "Đã phê duyệt " + ids.size() + " phiếu kiểm kê");
         return response;
     }
 
     @Transactional
-    public Map<String, Object> bulkRejectAudits(List<Long> auditIds, String adminUsername, String reason) {
-        int count = 0;
-        for (Long id : auditIds) {
-            try {
-                rejectAudit(id, adminUsername, reason);
-                count++;
-            } catch (Exception e) {
-                log.error("Error rejecting audit {}: {}", id, e.getMessage());
-            }
+    public Map<String, Object> bulkReject(List<Long> ids, String reason) {
+        for (Long id : ids) {
+            rejectAudit(id, reason);
         }
         Map<String, Object> response = new HashMap<>();
         response.put("success", true);
-        response.put("message", "Đã từ chối " + count + " phiếu");
+        response.put("message", "Đã từ chối " + ids.size() + " phiếu kiểm kê");
         return response;
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> getAuditStats() {
+        java.time.LocalDateTime startOfDay = java.time.LocalDate.now().atStartOfDay();
+        java.time.LocalDateTime endOfDay = java.time.LocalDate.now().atTime(23, 59, 59);
+
+        List<InventoryAudit> allAudits = auditRepository.findAll();
+
+        long pendingCount = allAudits.stream()
+                .filter(a -> a.getStatus() == InventoryAudit.AuditStatus.PENDING)
+                .count();
+
+        List<InventoryAudit> todayAudits = allAudits.stream()
+                .filter(a -> a.getCreatedAt() != null && a.getCreatedAt().isAfter(startOfDay)
+                        && a.getCreatedAt().isBefore(endOfDay))
+                .collect(Collectors.toList());
+
+        int totalLossToday = todayAudits.stream()
+                .filter(a -> a.getDiscrepancy() < 0)
+                .mapToInt(a -> Math.abs(a.getDiscrepancy()))
+                .sum();
+
+        int totalSurplusToday = todayAudits.stream()
+                .filter(a -> a.getDiscrepancy() > 0)
+                .mapToInt(a -> a.getDiscrepancy())
+                .sum();
+
         Map<String, Object> stats = new HashMap<>();
-        stats.put("pendingCount", auditRepository.countPendingAudits());
-
-        Integer loss = auditRepository.sumNegativeDiscrepancyToday();
-        stats.put("totalLossToday", loss != null ? Math.abs(loss) : 0);
-
-        Integer surplus = auditRepository.sumPositiveDiscrepancyToday();
-        stats.put("totalSurplusToday", surplus != null ? surplus : 0);
-
-        stats.put("totalAuditsToday", auditRepository.countAuditsToday());
+        stats.put("pendingCount", pendingCount);
+        stats.put("totalLossToday", totalLossToday);
+        stats.put("totalSurplusToday", totalSurplusToday);
+        stats.put("totalAuditsToday", todayAudits.size());
 
         Map<String, Object> response = new HashMap<>();
         response.put("success", true);
@@ -489,14 +489,18 @@ public class InventoryService {
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> getStaffList() {
-        return userRepository.findAll().stream()
-                .filter(u -> u.getRole() == User.Role.STAFF || u.getRole() == User.Role.ADMIN)
-                .map(u -> {
-                    Map<String, Object> m = new HashMap<>();
-                    m.put("id", u.getId());
-                    m.put("fullName", u.getFirstName() + " " + u.getLastName());
-                    m.put("username", u.getUsername());
-                    return m;
+        // Return unique staff who have performed audits
+        return auditRepository.findAll().stream()
+                .map(InventoryAudit::getStaff)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .map(s -> {
+                    Map<String, Object> map = new HashMap<>();
+                    map.put("id", s.getId());
+                    map.put("fullName", (s.getFirstName() != null ? s.getFirstName() + " " : "")
+                            + (s.getLastName() != null ? s.getLastName() : ""));
+                    map.put("username", s.getUsername());
+                    return map;
                 })
                 .collect(Collectors.toList());
     }
@@ -513,6 +517,14 @@ public class InventoryService {
                 auditRepository.save(audit);
                 count++;
             }
+        }
+
+        if (count > 0) {
+            notificationService.createNotificationForAdmins(
+                    "Báo cáo kiểm kê chờ duyệt",
+                    "Có " + count + " dòng kiểm kê mới đã được nhân viên gửi lên. Vui lòng kiểm tra và phê duyệt.",
+                    "INVENTORY_AUDIT_PENDING",
+                    "/admin/inventory/audit");
         }
 
         response.put("success", true);

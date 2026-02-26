@@ -98,5 +98,33 @@ export const orderService = {
         } catch (error) {
             throw error.response?.data || { message: 'Không thể cập nhật trạng thái đơn hàng!' };
         }
+    },
+
+    // ========== Return Request ==========
+    async createReturnRequest(payload) {
+        try {
+            const response = await usersApiClient.post('/return-requests', payload);
+            return response.data;
+        } catch (error) {
+            throw error.response?.data || { message: 'Không thể gửi yêu cầu trả hàng!' };
+        }
+    },
+
+    async getReturnRequestByOrder(orderId) {
+        try {
+            const response = await usersApiClient.get(`/return-requests/order/${orderId}`);
+            return response.data;
+        } catch (error) {
+            throw error.response?.data || { message: 'Không thể tải thông tin yêu cầu trả hàng!' };
+        }
+    },
+
+    async getMyReturnRequests() {
+        try {
+            const response = await usersApiClient.get('/return-requests');
+            return response.data;
+        } catch (error) {
+            throw error.response?.data || { message: 'Không thể tải danh sách yêu cầu trả hàng!' };
+        }
     }
 };

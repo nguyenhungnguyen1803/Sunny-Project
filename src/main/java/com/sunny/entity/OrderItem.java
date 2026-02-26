@@ -55,6 +55,9 @@ public class OrderItem {
     @Column(name = "total_price", nullable = false, precision = 10, scale = 2)
     private BigDecimal totalPrice;
 
+    @Column(name = "cost_price", precision = 10, scale = 2)
+    private BigDecimal costPrice; // Giá vốn tại thời điểm đặt hàng
+
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

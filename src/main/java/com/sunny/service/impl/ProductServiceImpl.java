@@ -136,7 +136,9 @@ public class ProductServiceImpl implements ProductService {
                                 product.getCategories().stream().map(com.sunny.entity.Category::getId)
                                                 .collect(Collectors.toList()),
                                 product.getCategories().stream().map(com.sunny.entity.Category::getName)
-                                                .collect(Collectors.toList()));
+                                                .collect(Collectors.toList()),
+                                product.getIsFeatured(),
+                                product.getIsNew());
         }
 
         private ProductDetailDTO mapToDetailDTO(Product product) {

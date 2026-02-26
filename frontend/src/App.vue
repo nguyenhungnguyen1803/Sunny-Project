@@ -1,14 +1,59 @@
 <script setup>
-import { onMounted, computed } from 'vue';
-import { useRoute } from 'vue-router'
+import { onMounted, computed, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router'
 import Header from './app/components/Header.vue'
 import Footer from './app/components/Footer.vue'
 import { authService } from './services/authService';
 import useStore from './app/store/index';
 
-const { setUser } = useStore();
+const { setUser, systemConfig, user } = useStore();
 const route = useRoute();
-const hideHeaderFooter = computed(() => route.path.startsWith('/admin') || route.path.startsWith('/staff'));
+const router = useRouter();
+
+const hideHeaderFooter = computed(() => 
+  route.path.startsWith('/admin') || 
+  route.path.startsWith('/staff') || 
+  route.path === '/maintenance'
+);
+
+// Maintenance Mode Guard
+watch(() => systemConfig.value.maintenance.enabled, (enabled) => {
+  if (enabled && user.value?.role !== 'ADMIN' && !route.path.startsWith('/admin') && route.path !== '/maintenance') {
+    router.push('/maintenance');
+  }
+}, { immediate: true });
+
+// Also watch route changes to enforce maintenance mode
+watch(() => route.path, (path) => {
+  if (systemConfig.value.maintenance.enabled && user.value?.role !== 'ADMIN' && !path.startsWith('/admin') && path !== '/maintenance') {
+    router.push('/maintenance');
+  }
+});
+
+// SEO Metadata Updates
+watch(() => systemConfig.value.seo, (seo) => {
+  if (seo) {
+    document.title = seo.metaTitle || 'Sunny Store';
+    
+    // Meta Description
+    let descMeta = document.querySelector('meta[name="description"]');
+    if (!descMeta) {
+      descMeta = document.createElement('meta');
+      descMeta.name = 'description';
+      document.head.appendChild(descMeta);
+    }
+    descMeta.content = seo.metaDescription || '';
+
+    // Keywords
+    let keywordsMeta = document.querySelector('meta[name="keywords"]');
+    if (!keywordsMeta) {
+      keywordsMeta = document.createElement('meta');
+      keywordsMeta.name = 'keywords';
+      document.head.appendChild(keywordsMeta);
+    }
+    keywordsMeta.content = Array.isArray(seo.keywords) ? seo.keywords.join(', ') : (seo.keywords || '');
+  }
+}, { immediate: true, deep: true });
 
 onMounted(async () => {
   try {

@@ -4,11 +4,7 @@ import com.sunny.dto.CategoryDTO;
 import com.sunny.dto.CreateStaffRequest;
 import com.sunny.dto.UserDTO;
 import com.sunny.dto.productdto.*;
-import com.sunny.entity.Category;
-import com.sunny.entity.Product;
-import com.sunny.entity.ProductImage;
-import com.sunny.entity.ProductVariant;
-import com.sunny.entity.User;
+import com.sunny.entity.*;
 import com.sunny.repository.CategoryRepository;
 import com.sunny.repository.OrderRepository;
 import com.sunny.repository.OrderItemRepository;
@@ -24,6 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.text.Normalizer;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,16 +42,34 @@ public class AdminController {
     private final OrderItemRepository orderItemRepository;
     private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
     private final com.sunny.service.NotificationService notificationService;
+    private final com.sunny.service.RevenueService revenueService;
 
     @GetMapping("/dashboard/stats")
     public ResponseEntity<Map<String, Object>> getDashboardStats() {
         Map<String, Object> stats = new HashMap<>();
 
         long totalProducts = productRepository.count();
-        long totalOrders = orderRepository.count();
         long totalUsers = userRepository.count();
 
-        // Count users by role
+        // Time ranges
+        LocalDateTime todayStart = LocalDateTime.now().with(LocalTime.MIN);
+        LocalDateTime todayEnd = LocalDateTime.now().with(LocalTime.MAX);
+        LocalDateTime yesterdayStart = todayStart.minusDays(1);
+        LocalDateTime yesterdayEnd = todayEnd.minusDays(1);
+
+        // --- TODAY STATS ---
+        com.sunny.dto.RevenueStatsDTO revenueToday = revenueService.getRevenueSummary(todayStart, todayEnd, Order.Status.DELIVERED, null, null);
+        long ordersToday = orderRepository.countByCreatedAtBetween(todayStart, todayEnd);
+        long productsToday = productRepository.countByCreatedAtBetween(todayStart, todayEnd);
+        long usersToday = userRepository.countByCreatedAtBetween(todayStart, todayEnd);
+
+        // --- YESTERDAY STATS ---
+        com.sunny.dto.RevenueStatsDTO revenueYesterday = revenueService.getRevenueSummary(yesterdayStart, yesterdayEnd, Order.Status.DELIVERED, null, null);
+        long ordersYesterday = orderRepository.countByCreatedAtBetween(yesterdayStart, yesterdayEnd);
+        long productsYesterday = productRepository.countByCreatedAtBetween(yesterdayStart, yesterdayEnd);
+        long usersYesterday = userRepository.countByCreatedAtBetween(yesterdayStart, yesterdayEnd);
+
+        // Count users by role (Total)
         long totalCustomers = userRepository.findAll().stream()
                 .filter(user -> user.getRole() == User.Role.CUSTOMER)
                 .count();
@@ -61,34 +77,58 @@ public class AdminController {
                 .filter(user -> user.getRole() == User.Role.STAFF)
                 .count();
 
-        // Simple revenue calculation
-        Double revenue = orderRepository.findAll().stream()
-                .map(order -> order.getTotalAmount().doubleValue())
-                .reduce(0.0, Double::sum);
-
+        // --- CALCULATE GROWTH % ---
         stats.put("totalProducts", totalProducts);
-        stats.put("totalOrders", totalOrders);
+        stats.put("totalOrders", ordersToday);
         stats.put("totalUsers", totalUsers);
         stats.put("totalCustomers", totalCustomers);
         stats.put("totalStaff", totalStaff);
-        stats.put("totalRevenue", revenue);
+        stats.put("totalRevenue", revenueToday.totalRevenue().doubleValue());
+
+        stats.put("revenueChangePercent", calculateGrowth(revenueToday.totalRevenue().doubleValue(), revenueYesterday.totalRevenue().doubleValue()));
+        stats.put("orderChangePercent", calculateGrowth((double) ordersToday, (double) ordersYesterday));
+        stats.put("productChangePercent", calculateGrowth((double) productsToday, (double) productsYesterday));
+        stats.put("userChangePercent", calculateGrowth((double) usersToday, (double) usersYesterday));
 
         return ResponseEntity.ok(stats);
     }
 
+    private double calculateGrowth(double today, double yesterday) {
+        if (yesterday == 0) {
+            return today > 0 ? 100.0 : 0.0;
+        }
+        return ((today - yesterday) / yesterday) * 100.0;
+    }
+
     @GetMapping("/dashboard/revenue-chart")
-    public ResponseEntity<Map<String, Object>> getRevenueChartData() {
-        Map<String, Object> data = new HashMap<>();
+    public ResponseEntity<com.sunny.dto.RevenueChartDataDTO> getRevenueChartData(
+            @RequestParam(defaultValue = "WEEK") String period) {
+        
+        LocalDateTime endDate = LocalDateTime.now();
+        LocalDateTime startDate;
+        String groupBy = "DAY";
 
-        String[] months = { "Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6", "Tháng 7", "Tháng 8",
-                "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12" };
-        Double[] revenueData = { 12000000.0, 19000000.0, 15000000.0, 25000000.0, 22000000.0, 30000000.0, 35000000.0,
-                28000000.0, 42000000.0, 38000000.0, 50000000.0, 65000000.0 };
+        switch (period.toUpperCase()) {
+            case "WEEK":
+                startDate = endDate.minusDays(6).toLocalDate().atStartOfDay();
+                groupBy = "DAY";
+                break;
+            case "MONTH":
+                startDate = endDate.minusDays(29).toLocalDate().atStartOfDay();
+                groupBy = "DAY";
+                break;
+            case "YEAR":
+                startDate = endDate.minusMonths(11).withDayOfMonth(1).toLocalDate().atStartOfDay();
+                groupBy = "MONTH";
+                break;
+            default:
+                startDate = endDate.minusDays(6).toLocalDate().atStartOfDay();
+        }
 
-        data.put("labels", months);
-        data.put("data", revenueData);
+        com.sunny.dto.RevenueChartDataDTO chartData = revenueService.getRevenueChartData(
+                startDate, endDate, Order.Status.DELIVERED, groupBy);
 
-        return ResponseEntity.ok(data);
+        return ResponseEntity.ok(chartData);
     }
 
     // ========== USER MANAGEMENT ==========
@@ -262,18 +302,25 @@ public class AdminController {
 
         // Handle categories
         if (request.categoryIds() != null && !request.categoryIds().isEmpty()) {
-            List<Category> categories = categoryRepository.findAllById(request.categoryIds());
-            if (categories.isEmpty()) {
+            java.util.Set<Category> allCategories = new java.util.HashSet<>();
+            for (Long catId : request.categoryIds()) {
+                categoryRepository.findById(catId).ifPresent(cat -> {
+                    allCategories.add(cat);
+                    allCategories.addAll(getAllParents(cat));
+                });
+            }
+            if (allCategories.isEmpty()) {
                 throw new RuntimeException("Danh mục không tồn tại");
             }
-            product.setCategories(new java.util.HashSet<>(categories));
-            // Keep the first one for the old column compatibility
-            product.setCategory(categories.get(0));
+            product.setCategories(allCategories);
+            // Keep the first one from the request for the old column compatibility
+            product.setCategory(categoryRepository.findById(request.categoryIds().get(0)).orElse(null));
         } else if (request.categoryId() != null) {
             Category category = categoryRepository.findById(request.categoryId())
                     .orElseThrow(() -> new RuntimeException("Danh mục không tồn tại"));
             product.setCategory(category);
             product.getCategories().add(category);
+            product.getCategories().addAll(getAllParents(category));
         } else {
             throw new RuntimeException("Sản phẩm phải thuộc ít nhất một danh mục");
         }
@@ -353,11 +400,17 @@ public class AdminController {
         if (request.stockQuantity() != null)
             product.setStockQuantity(request.stockQuantity());
         if (request.categoryIds() != null && !request.categoryIds().isEmpty()) {
-            List<Category> categories = categoryRepository.findAllById(request.categoryIds());
+            java.util.Set<Category> allCategories = new java.util.HashSet<>();
+            for (Long catId : request.categoryIds()) {
+                categoryRepository.findById(catId).ifPresent(cat -> {
+                    allCategories.add(cat);
+                    allCategories.addAll(getAllParents(cat));
+                });
+            }
             product.getCategories().clear();
-            product.getCategories().addAll(categories);
-            if (!categories.isEmpty()) {
-                product.setCategory(categories.get(0));
+            product.getCategories().addAll(allCategories);
+            if (!request.categoryIds().isEmpty()) {
+                product.setCategory(categoryRepository.findById(request.categoryIds().get(0)).orElse(null));
             }
         } else if (request.categoryId() != null) {
             Category category = categoryRepository.findById(request.categoryId())
@@ -365,6 +418,7 @@ public class AdminController {
             product.setCategory(category);
             product.getCategories().clear();
             product.getCategories().add(category);
+            product.getCategories().addAll(getAllParents(category));
         }
         if (request.description() != null)
             product.setDescription(request.description());
@@ -585,6 +639,16 @@ public class AdminController {
         }
     }
 
+    private java.util.Set<Category> getAllParents(Category category) {
+        java.util.Set<Category> parents = new java.util.HashSet<>();
+        Category current = category.getParent();
+        while (current != null) {
+            parents.add(current);
+            current = current.getParent();
+        }
+        return parents;
+    }
+
     // ========== CATEGORY MANAGEMENT ==========
 
     @GetMapping("/categories")
@@ -623,6 +687,7 @@ public class AdminController {
             category.setDescription((String) request.get("description"));
             category.setImageUrl((String) request.get("imageUrl"));
             category.setIsActive(request.get("isActive") != null ? (Boolean) request.get("isActive") : true);
+            category.setShowOnHomepage(request.get("showOnHomepage") != null ? (Boolean) request.get("showOnHomepage") : false);
 
             // Handle parent category
             if (request.get("parentId") != null) {
@@ -670,6 +735,9 @@ public class AdminController {
             }
             if (request.get("isActive") != null) {
                 category.setIsActive((Boolean) request.get("isActive"));
+            }
+            if (request.get("showOnHomepage") != null) {
+                category.setShowOnHomepage((Boolean) request.get("showOnHomepage"));
             }
 
             // Handle parent category update
@@ -747,6 +815,7 @@ public class AdminController {
                 category.getImageUrl(),
                 category.getParent() != null ? category.getParent().getId() : null,
                 category.getIsActive(),
+                category.getShowOnHomepage(),
                 category.getCreatedAt(),
                 category.getUpdatedAt());
     }

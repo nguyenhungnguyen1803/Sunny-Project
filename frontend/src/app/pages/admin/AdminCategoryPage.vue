@@ -209,6 +209,15 @@
                 <span class="smaller fw-600">{{ categoryForm.isActive ? 'Đang hoạt động' : 'Tạm ẩn' }}</span>
               </div>
             </el-form-item>
+
+            <el-form-item v-if="!isChildCategory" label="Hiển thị trên trang chủ" class="lux-form-item">
+              <div class="d-flex align-items-center gap-3">
+                <el-switch v-model="categoryForm.showOnHomepage" active-color="#ffc107" />
+                <span class="smaller fw-600">
+                  {{ categoryForm.showOnHomepage ? 'Đang hiển thị ở phần Dòng Sản Phẩm' : 'Không hiển thị trên trang chủ' }}
+                </span>
+              </div>
+            </el-form-item>
           </div>
         </el-form>
       </div>
@@ -247,7 +256,8 @@ const categoryForm = ref({
   description: '',
   imageUrl: '',
   parentId: null,
-  isActive: true
+  isActive: true,
+  showOnHomepage: false
 });
 
 const formRules = {
@@ -335,7 +345,8 @@ const resetForm = () => {
     description: '',
     imageUrl: '',
     parentId: null,
-    isActive: true
+    isActive: true,
+    showOnHomepage: false
   };
 };
 

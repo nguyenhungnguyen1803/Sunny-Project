@@ -10,6 +10,7 @@ public record CategoryDTO(
     String imageUrl,
     Long parentId,
     Boolean isActive,
+    Boolean showOnHomepage,
     LocalDateTime createdAt,
     LocalDateTime updatedAt
 ) {}

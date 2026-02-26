@@ -1,18 +1,17 @@
 package com.sunny.service.impl;
 
-import com.sunny.dto.ReviewDTO;
-import com.sunny.dto.ReviewDetailDTO;
+import com.sunny.dto.ReviewRequest;
+import com.sunny.dto.ReviewResponse;
+import com.sunny.dto.ReviewStatusResponse;
 import com.sunny.entity.*;
-import com.sunny.repository.OrderRepository;
-import com.sunny.repository.ProductRepository;
-import com.sunny.repository.ReviewRepository;
-import com.sunny.repository.UserRepository;
+import com.sunny.repository.*;
 import com.sunny.service.ReviewService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -20,91 +19,189 @@ import java.util.stream.Collectors;
 public class ReviewServiceImpl implements ReviewService {
 
     private final ReviewRepository reviewRepository;
-    private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
+    private final OrderRepository orderRepository;
+    private final com.sunny.service.NotificationService notificationService;
 
     @Override
     @Transactional
-    public ReviewDetailDTO createReview(String username, ReviewDTO reviewDTO) {
-        User user = userRepository.findByEmail(username)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+    public ReviewResponse submitReview(Long userId, ReviewRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("Người dùng không tồn tại"));
 
-        Product product = productRepository.findById(reviewDTO.getProductId())
-                .orElseThrow(() -> new RuntimeException("Product not found"));
+        Product product = productRepository.findById(request.getProductId())
+                .orElseThrow(() -> new RuntimeException("Sản phẩm không tồn tại"));
 
-        if (!canReviewProduct(username, reviewDTO.getProductId())) {
-            throw new RuntimeException("You can only review products that you have purchased and received.");
+        // Kiểm tra orderId hợp lệ
+        if (request.getOrderId() == null) {
+            throw new RuntimeException("Thiếu thông tin đơn hàng để đánh giá.");
+        }
+
+        Order order = orderRepository.findById(request.getOrderId())
+                .orElseThrow(() -> new RuntimeException("Đơn hàng không tồn tại"));
+
+        // Kiểm tra đơn hàng có thuộc user không và trạng thái DELIVERED
+        if (!order.getUser().getId().equals(userId)) {
+            throw new RuntimeException("Đơn hàng không thuộc về bạn.");
+        }
+        if (order.getStatus() != Order.Status.DELIVERED) {
+            throw new RuntimeException("Chỉ có thể đánh giá sản phẩm sau khi đơn hàng đã giao.");
+        }
+
+        // Kiểm tra sản phẩm có trong đơn không
+        boolean productInOrder = order.getItems().stream()
+                .anyMatch(item -> item.getProduct() != null
+                        && item.getProduct().getId().equals(request.getProductId()));
+        if (!productInOrder) {
+            throw new RuntimeException("Sản phẩm không có trong đơn hàng này.");
+        }
+
+        // Kiểm tra đã review sản phẩm này trong đơn này chưa
+        if (reviewRepository.existsByUserIdAndProductIdAndOrderId(userId, request.getProductId(),
+                request.getOrderId())) {
+            throw new RuntimeException("Bạn đã đánh giá sản phẩm này cho đơn hàng này rồi.");
         }
 
         Review review = new Review();
         review.setUser(user);
         review.setProduct(product);
-        review.setRating(reviewDTO.getRating());
-        review.setComment(reviewDTO.getComment());
+        review.setOrder(order);
+        review.setRating(request.getRating());
+        review.setComment(request.getComment());
 
-        if (reviewDTO.getImages() != null && !reviewDTO.getImages().isEmpty()) {
-            for (String imageUrl : reviewDTO.getImages()) {
+        // Lấy size/color từ OrderItem tương ứng
+        order.getItems().stream()
+                .filter(item -> item.getProduct() != null
+                        && item.getProduct().getId().equals(request.getProductId()))
+                .findFirst()
+                .ifPresent(item -> {
+                    review.setPurchasedSize(item.getSize());
+                    review.setPurchasedColor(item.getColor());
+                });
+
+        if (request.getImages() != null) {
+            for (String base64Image : request.getImages()) {
                 ReviewImage image = new ReviewImage();
-                image.setReview(review);
-                image.setImageUrl(imageUrl);
-                review.getImages().add(image);
+                image.setImageUrl(base64Image);
+                review.addImage(image);
             }
         }
 
-        review = reviewRepository.save(review);
-        return mapToDetailDTO(review);
+        Review saved = reviewRepository.save(review);
+
+        // Trigger notification
+        notificationService.createNotificationForAdmins(
+                "Đánh giá mới từ khách hàng",
+                "Khách hàng: " + user.getFirstName() + " " + user.getLastName() +
+                        " - Đánh giá " + saved.getRating() + " sao cho sản phẩm #" + product.getId(),
+                "REVIEW_NEW",
+                "/admin/reviews");
+
+        return mapToReviewResponse(saved);
     }
 
     @Override
-    public List<ReviewDetailDTO> getReviewsByProductId(Long productId) {
-        return reviewRepository.findByProductIdOrderByCreatedAtDesc(productId).stream()
-                .map(this::mapToDetailDTO)
+    @Transactional(readOnly = true)
+    public List<ReviewResponse> getProductReviews(Long productId) {
+        return reviewRepository.findByProductId(productId).stream()
+                .filter(Review::getIsActive)
+                .map(this::mapToReviewResponse)
                 .collect(Collectors.toList());
     }
 
     @Override
-    public boolean canReviewProduct(String username, Long productId) {
-        User user = userRepository.findByEmail(username).orElse(null);
-        if (user == null)
-            return false;
-
-        // Find all DELIVERED orders for this user that contain this product
-        // We check both OrderItem.product and OrderItem.productVariant.product
-        List<Order> deliveredOrders = orderRepository.findByUserId(user.getId()).stream()
-                .filter(o -> o.getStatus() == Order.Status.DELIVERED)
-                .collect(Collectors.toList());
-
-        for (Order order : deliveredOrders) {
+    public boolean canUserReviewProduct(Long userId, Long productId) {
+        // Legacy check: user có đơn DELIVERED chứa sản phẩm này không
+        List<Order> orders = orderRepository.findByUserIdAndStatus(userId, Order.Status.DELIVERED);
+        for (Order order : orders) {
             for (OrderItem item : order.getItems()) {
                 if (item.getProduct() != null && item.getProduct().getId().equals(productId)) {
-                    return true;
-                }
-                if (item.getProductVariant() != null &&
-                        item.getProductVariant().getProduct() != null &&
-                        item.getProductVariant().getProduct().getId().equals(productId)) {
-                    return true;
+                    // Có đơn hàng, kiểm tra đã review chưa
+                    if (!reviewRepository.existsByUserIdAndProductIdAndOrderId(userId, productId, order.getId())) {
+                        return true; // Còn đơn chưa review
+                    }
                 }
             }
         }
-
         return false;
     }
 
-    private ReviewDetailDTO mapToDetailDTO(Review review) {
-        String fullName = (review.getUser().getFirstName() != null ? review.getUser().getFirstName() : "") + " " +
-                (review.getUser().getLastName() != null ? review.getUser().getLastName() : "");
+    @Override
+    @Transactional(readOnly = true)
+    public ReviewStatusResponse getReviewStatus(Long userId, Long productId, Long orderId) {
+        // Kiểm tra đã review sản phẩm này trong đơn này chưa
+        Optional<Review> existingReview = reviewRepository.findByUserIdAndProductIdAndOrderId(userId, productId,
+                orderId);
 
-        return ReviewDetailDTO.builder()
+        if (existingReview.isPresent()) {
+            return ReviewStatusResponse.builder()
+                    .canReview(false)
+                    .existingReview(mapToReviewResponse(existingReview.get()))
+                    .build();
+        }
+
+        // Kiểm tra đơn hàng này của user có DELIVERED và có sản phẩm không
+        Order order = orderRepository.findById(orderId).orElse(null);
+        if (order == null || !order.getUser().getId().equals(userId)
+                || order.getStatus() != Order.Status.DELIVERED) {
+            return ReviewStatusResponse.builder().canReview(false).build();
+        }
+
+        boolean productInOrder = order.getItems().stream()
+                .anyMatch(item -> item.getProduct() != null
+                        && item.getProduct().getId().equals(productId));
+
+        return ReviewStatusResponse.builder()
+                .canReview(productInOrder)
+                .existingReview(null)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReviewResponse> getAllReviews() {
+        return reviewRepository.findAll().stream()
+                .map(this::mapToReviewResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public ReviewResponse replyReview(Long reviewId, String reply) {
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new RuntimeException("Đánh giá không tồn tại"));
+        review.setAdminReply(reply);
+        Review saved = reviewRepository.save(review);
+        return mapToReviewResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public ReviewResponse toggleReviewStatus(Long reviewId) {
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new RuntimeException("Đánh giá không tồn tại"));
+        review.setIsActive(!review.getIsActive());
+        Review saved = reviewRepository.save(review);
+        return mapToReviewResponse(saved);
+    }
+
+    private ReviewResponse mapToReviewResponse(Review review) {
+        return ReviewResponse.builder()
                 .id(review.getId())
-                .userName(fullName.trim().isEmpty() ? "Khách hàng" : fullName.trim())
+                .productId(review.getProduct().getId())
+                .orderId(review.getOrder() != null ? review.getOrder().getId() : null)
+                .orderNumber(review.getOrder() != null ? review.getOrder().getOrderNumber() : null)
+                .purchasedSize(review.getPurchasedSize())
+                .purchasedColor(review.getPurchasedColor())
+                .userName(review.getUser().getFirstName() + " " + review.getUser().getLastName())
                 .userAvatar(review.getUser().getAvatarUrl())
                 .rating(review.getRating())
                 .comment(review.getComment())
+                .images(review.getImages().stream().map(ReviewImage::getImageUrl).collect(Collectors.toList()))
                 .createdAt(review.getCreatedAt())
-                .images(review.getImages().stream()
-                        .map(ReviewImage::getImageUrl)
-                        .collect(Collectors.toList()))
+                .adminReply(review.getAdminReply())
+                .isActive(review.getIsActive())
                 .build();
     }
 }

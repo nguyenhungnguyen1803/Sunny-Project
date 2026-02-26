@@ -23,11 +23,9 @@ public class ReviewImage {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "review_id", nullable = false)
-    @lombok.EqualsAndHashCode.Exclude
-    @lombok.ToString.Exclude
     private Review review;
 
-    @Column(name = "image_url", nullable = false, columnDefinition = "LONGTEXT")
+    @Column(name = "image_url", columnDefinition = "LONGTEXT", nullable = false)
     private String imageUrl;
 
     @CreatedDate

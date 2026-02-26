@@ -1,11 +1,13 @@
 package com.sunny.controller;
 
-import com.sunny.dto.ReviewDTO;
-import com.sunny.dto.ReviewDetailDTO;
+import com.sunny.dto.ReviewRequest;
+import com.sunny.dto.ReviewResponse;
+import com.sunny.dto.ReviewStatusResponse;
+import com.sunny.entity.User;
+import com.sunny.service.AuthService;
 import com.sunny.service.ReviewService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,27 +19,46 @@ import java.util.Map;
 public class ReviewController {
 
     private final ReviewService reviewService;
+    private final AuthService authService;
 
     @PostMapping
-    public ResponseEntity<ReviewDetailDTO> createReview(Authentication authentication,
-            @RequestBody ReviewDTO reviewDTO) {
-        if (authentication == null) {
-            return ResponseEntity.status(401).build();
+    public ResponseEntity<?> submitReview(@RequestBody ReviewRequest request) {
+        User user = authService.getCurrentUserEntity();
+        if (user == null) {
+            return ResponseEntity.status(401).body(Map.of("success", false, "message", "Chưa đăng nhập!"));
         }
-        return ResponseEntity.ok(reviewService.createReview(authentication.getName(), reviewDTO));
+        try {
+            ReviewResponse response = reviewService.submitReview(user.getId(), request);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
+        }
     }
 
     @GetMapping("/product/{productId}")
-    public ResponseEntity<List<ReviewDetailDTO>> getReviews(@PathVariable Long productId) {
-        return ResponseEntity.ok(reviewService.getReviewsByProductId(productId));
+    public ResponseEntity<List<ReviewResponse>> getProductReviews(@PathVariable Long productId) {
+        return ResponseEntity.ok(reviewService.getProductReviews(productId));
     }
 
     @GetMapping("/can-review/{productId}")
-    public ResponseEntity<Map<String, Boolean>> canReview(Authentication authentication, @PathVariable Long productId) {
-        if (authentication == null) {
+    public ResponseEntity<?> canReview(@PathVariable Long productId) {
+        User user = authService.getCurrentUserEntity();
+        if (user == null) {
             return ResponseEntity.ok(Map.of("canReview", false));
         }
-        boolean canReview = reviewService.canReviewProduct(authentication.getName(), productId);
+        boolean canReview = reviewService.canUserReviewProduct(user.getId(), productId);
         return ResponseEntity.ok(Map.of("canReview", canReview));
+    }
+
+    @GetMapping("/status")
+    public ResponseEntity<?> getReviewStatus(
+            @RequestParam Long orderId,
+            @RequestParam Long productId) {
+        User user = authService.getCurrentUserEntity();
+        if (user == null) {
+            return ResponseEntity.ok(ReviewStatusResponse.builder().canReview(false).build());
+        }
+        ReviewStatusResponse status = reviewService.getReviewStatus(user.getId(), productId, orderId);
+        return ResponseEntity.ok(status);
     }
 }

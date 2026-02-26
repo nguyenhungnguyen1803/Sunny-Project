@@ -33,7 +33,7 @@
               
               <!-- Mega Menu Content -->
               <div class="mega-menu-wrapper" v-show="isMegaMenuOpen">
-                <div class="container py-5">
+                <div class="container py-3">
                   <div class="row g-4">
                     <div 
                       v-for="category in categories" 
@@ -61,17 +61,6 @@
                           </router-link>
                         </li>
                       </ul>
-                    </div>
-                    <!-- Right side promo visual (Optional) -->
-                    <div class="col-lg-3 ms-auto d-none d-xl-block">
-                      <div class="mega-promo-card">
-                        <img src="../assets/image/sunny_logo.png" alt="Sunny Logo" class="promo-img">
-                        <div class="promo-content">
-                          <span class="badge-new">NEW</span>
-                          <h6>Sunny Collection 2026</h6>
-                          <router-link to="/products" class="btn-shop-now" @click="closeMegaMenuNow">Khám phá ngay</router-link>
-                        </div>
-                      </div>
                     </div>
                   </div>
                 </div>
@@ -174,7 +163,10 @@
                     <div class="fw-800 text-main small text-uppercase ls-widest">TÀI KHOẢN</div>
                     <div class="text-muted smaller mt-1">{{ user.email }}</div>
                   </li>
-                  <li><router-link to="/profile" class="dropdown-item-lux">Hồ sơ của tôi</router-link></li>
+                  <li><router-link to="/account/profile" class="dropdown-item-lux">Hồ sơ của tôi</router-link></li>
+                  <li><router-link to="/account/orders" class="dropdown-item-lux">Đơn hàng của tôi</router-link></li>
+                  <li><router-link to="/account/addresses" class="dropdown-item-lux">Địa chỉ của tôi</router-link></li>
+                  <li><router-link to="/account/change-password" class="dropdown-item-lux">Đổi mật khẩu</router-link></li>
                   <li><hr class="dropdown-divider"></li>
                   <li><button @click="handleLogout" class="dropdown-item-lux text-danger">Đăng xuất</button></li>
                 </ul>
@@ -606,14 +598,14 @@ const handleLogout = async () => {
 }
 
 .mega-menu-title {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 800;
   color: #1a1a1a;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  margin-bottom: 20px;
+  margin-bottom: 12px;
   position: relative;
-  padding-bottom: 10px;
+  padding-bottom: 6px;
 }
 
 .mega-menu-title::after {
@@ -621,7 +613,7 @@ const handleLogout = async () => {
   position: absolute;
   bottom: 0;
   left: 0;
-  width: 30px;
+  width: 25px;
   height: 2px;
   background: var(--sunny-primary, #28a745);
 }
@@ -633,11 +625,11 @@ const handleLogout = async () => {
 }
 
 .mega-menu-list li {
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .mega-menu-link {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   color: #666;
   text-decoration: none;
   transition: all 0.2s ease;

@@ -32,10 +32,10 @@
         </div>
 
         <div class="row g-4">
-          <div v-for="cat in homeCategories" :key="cat.name" class="col-md-4">
-            <div class="luxury-category-card" @click="$router.push(cat.link)">
+          <div v-for="cat in homeCategories" :key="cat.id" class="col-md-4">
+            <div class="luxury-category-card" @click="$router.push(`/products?category=${cat.id}`)">
               <div class="card-img-wrap">
-                <img :src="cat.image" :alt="cat.name">
+                <img :src="cat.imageUrl || fallbackCategoryImage" :alt="cat.name">
                 <div class="card-overlay-mix"></div>
               </div>
               <div class="card-content-abs">
@@ -118,22 +118,28 @@ import axios from '../../utils/axios';
 import ProductCard from '../components/ProductCard.vue';
 
 const allProducts = ref([]);
+const homeCategories = ref([]);
 const loading = ref(true);
 const error = ref(null);
 
-// Categories Data
-const homeCategories = [
-  { name: 'ÁO', link: '/products?category=1', image: 'https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?q=80&w=1000' },
-  { name: 'QUẦN', link: '/products?category=2', image: 'https://images.unsplash.com/photo-1624371414361-e6e8ea02c1e2?q=80&w=1000' },
-  { name: 'PHỤ KIỆN', link: '/products?category=3', image: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?q=80&w=1000' }
-];
+const fallbackCategoryImage = 'https://images.unsplash.com/photo-1445205170230-053b83016050?q=80&w=1200';
 
 // Split Products
+// Thiết kế mới: sản phẩm được đánh dấu isNew trong admin
 const newProducts = computed(() => {
-  return allProducts.value.filter(p => p.isNew || p.id % 3 === 0).slice(0, 16); // Fallback logic if isNew isn't set
+  return allProducts.value
+    .filter(p => p.isNew === true)
+    .slice(0, 16);
 });
+
+// Ưu đãi đặc biệt: ưu tiên sản phẩm được đánh dấu isFeatured,
+// nếu không, fallback thêm sản phẩm đang có giá sale
 const saleProducts = computed(() => {
-  return allProducts.value.filter(p => p.salePrice).slice(0, 16);
+  const featured = allProducts.value.filter(p => p.isFeatured === true);
+  const saleWithPrice = allProducts.value.filter(
+    p => p.salePrice && !featured.some(f => f.id === p.id)
+  );
+  return [...featured, ...saleWithPrice].slice(0, 16);
 });
 
 // Pagination States
@@ -164,9 +170,12 @@ onMounted(async () => {
   try {
     const response = await axios.get('/products');
     allProducts.value = response.data;
+
+    const categoryResponse = await axios.get('/categories');
+    homeCategories.value = (categoryResponse.data || []).filter(cat => cat.showOnHomepage);
   } catch (err) {
     console.error('Error fetching products:', err);
-    error.value = 'Không thể tải danh sách sản phẩm.';
+    error.value = 'Không thể tải dữ liệu trang chủ.';
   } finally {
     loading.value = false;
   }

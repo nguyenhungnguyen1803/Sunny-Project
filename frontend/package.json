@@ -13,6 +13,7 @@
     "@popperjs/core": "^2.11.8",
     "axios": "^1.13.2",
     "bootstrap": "^5.3.8",
+    "chart.js": "^4.5.1",
     "echarts": "^6.0.0",
     "element-plus": "^2.13.1",
     "lucide-vue-next": "^0.562.0",

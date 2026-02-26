@@ -20,5 +20,6 @@ public class OrderDTO {
     private String shippingName;
     private String shippingPhone;
     private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
     private Integer itemCount;
 }

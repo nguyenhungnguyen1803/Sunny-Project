@@ -30,17 +30,32 @@ public class AdminOrderController {
     private final com.sunny.service.OrderService orderService;
 
     @GetMapping
-    public ResponseEntity<List<AdminOrderDTO>> getAllOrders(@RequestParam(required = false) String status) {
+    public ResponseEntity<List<AdminOrderDTO>> getAllOrders(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME) java.time.LocalDateTime startDate,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME) java.time.LocalDateTime endDate) {
+        
         List<Order> orders;
-        if (status != null && !status.trim().isEmpty() && !"ALL".equalsIgnoreCase(status)) {
+        boolean hasDateFilter = startDate != null && endDate != null;
+        boolean hasStatusFilter = status != null && !status.trim().isEmpty() && !"ALL".equalsIgnoreCase(status);
+
+        if (hasStatusFilter) {
             try {
                 Order.Status orderStatus = Order.Status.valueOf(status.toUpperCase());
-                orders = orderRepository.findByStatusOrderByCreatedAtDesc(orderStatus);
+                if (hasDateFilter) {
+                    orders = orderRepository.findByStatusAndCreatedAtBetweenOrderByCreatedAtDesc(orderStatus, startDate, endDate);
+                } else {
+                    orders = orderRepository.findByStatusOrderByCreatedAtDesc(orderStatus);
+                }
             } catch (IllegalArgumentException e) {
                 return ResponseEntity.badRequest().build();
             }
         } else {
-            orders = orderRepository.findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt"));
+            if (hasDateFilter) {
+                orders = orderRepository.findByCreatedAtBetweenOrderByCreatedAtDesc(startDate, endDate);
+            } else {
+                orders = orderRepository.findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt"));
+            }
         }
         return ResponseEntity.ok(orders.stream().map(this::mapToDTO).collect(Collectors.toList()));
     }

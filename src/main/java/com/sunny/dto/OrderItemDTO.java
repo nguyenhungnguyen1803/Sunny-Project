@@ -11,8 +11,10 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 public class OrderItemDTO {
     private Long id;
+    private Long productId;
     private String productName;
     private String productSku;
+    private String imageUrl;
     private String size;
     private String color;
     private Integer quantity;
