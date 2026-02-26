@@ -443,5 +443,20 @@ CREATE TABLE inventory_movements (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =========================================
+-- 19. SYSTEM CONFIGURATION (KEY-VALUE STORE)
+-- =========================================
+CREATE TABLE system_configs (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    cfg_group VARCHAR(50) NOT NULL,
+    cfg_key VARCHAR(100) NOT NULL,
+    config_value LONGTEXT,
+    value_type VARCHAR(20) DEFAULT 'STRING',
+    description TEXT,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_cfg_group_key (cfg_group, cfg_key),
+    INDEX idx_sc_cfg_group (cfg_group)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =========================================
 -- DATABASE SETUP COMPLETE
 -- =========================================

@@ -172,7 +172,7 @@ onMounted(async () => {
     allProducts.value = response.data;
 
     const categoryResponse = await axios.get('/categories');
-    homeCategories.value = categoryResponse.data || [];
+    homeCategories.value = (categoryResponse.data || []).filter(cat => cat.showOnHomepage);
   } catch (err) {
     console.error('Error fetching products:', err);
     error.value = 'Không thể tải dữ liệu trang chủ.';

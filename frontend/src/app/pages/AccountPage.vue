@@ -103,30 +103,34 @@ const handleLogout = () => {
 </script>
 
 <style scoped>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
 .account-page-lux {
     display: flex;
-    min-height: 100vh;
-    background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0f0f0f 100%);
+    min-height: 80vh; /* Reduced from 100vh to fit better with header/footer */
+    background: #f8f9fa;
+    font-family: 'Plus Jakarta Sans', sans-serif;
 }
 
 /* Sidebar */
 .sidebar-lux {
-    width: 300px;
-    background: linear-gradient(180deg, #0f0f0f 0%, #1a1a1a 100%);
-    border-right: 1px solid rgba(212, 175, 55, 0.1);
+    width: 280px;
+    background: #ffffff;
+    border-right: 1px solid rgba(0, 0, 0, 0.05);
     display: flex;
     flex-direction: column;
     padding: 2rem 0;
     position: sticky;
-    top: 0;
-    height: 100vh;
+    top: 80px; /* Adjust based on header height */
+    height: calc(100vh - 80px); /* Fits exactly below header */
     flex-shrink: 0;
+    z-index: 100;
 }
 
 .sidebar-header {
     padding: 1rem 1.5rem 2rem;
     text-align: center;
-    border-bottom: 1px solid rgba(212, 175, 55, 0.1);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
     margin-bottom: 1rem;
 }
 
@@ -138,12 +142,11 @@ const handleLogout = () => {
 
 .user-avatar,
 .user-avatar-placeholder {
-    width: 90px;
-    height: 90px;
+    width: 80px;
+    height: 80px;
     border-radius: 50%;
-    border: 3px solid transparent;
-    background: linear-gradient(#1a1a1a, #1a1a1a) padding-box,
-                linear-gradient(135deg, #d4af37 0%, #c9a227 50%, #b8860b 100%) border-box;
+    border: 3px solid #fff;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
     position: relative;
     z-index: 2;
 }
@@ -157,10 +160,10 @@ const handleLogout = () => {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 2rem;
+    font-size: 1.75rem;
     font-weight: 700;
-    color: #d4af37;
-    background: linear-gradient(135deg, rgba(212, 175, 55, 0.1) 0%, rgba(212, 175, 55, 0.05) 100%);
+    color: #1a1a1a;
+    background: #f0f0f0;
 }
 
 .avatar-glow {
@@ -168,37 +171,31 @@ const handleLogout = () => {
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    width: 100px;
-    height: 100px;
-    background: radial-gradient(circle, rgba(212, 175, 55, 0.3) 0%, transparent 70%);
+    width: 90px;
+    height: 90px;
+    background: radial-gradient(circle, rgba(40, 167, 69, 0.2) 0%, transparent 70%);
     border-radius: 50%;
     z-index: 1;
-    animation: pulse 3s ease-in-out infinite;
-}
-
-@keyframes pulse {
-    0%, 100% { opacity: 0.5; transform: translate(-50%, -50%) scale(1); }
-    50% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
 }
 
 .user-info {
-    color: #fff;
+    color: #1a1a1a;
 }
 
 .user-name {
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: #fff;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #1a1a1a;
     margin: 0 0 0.25rem;
-    letter-spacing: 0.02em;
+    letter-spacing: -0.01em;
 }
 
 .user-role {
-    font-size: 0.75rem;
-    color: #d4af37;
+    font-size: 0.7rem;
+    color: var(--sunny-primary, #28a745);
     text-transform: uppercase;
-    letter-spacing: 0.15em;
-    font-weight: 600;
+    letter-spacing: 0.1em;
+    font-weight: 800;
 }
 
 /* Navigation */
@@ -211,38 +208,38 @@ const handleLogout = () => {
     display: flex;
     align-items: center;
     gap: 1rem;
-    padding: 1rem 1.5rem;
-    color: rgba(255, 255, 255, 0.6);
+    padding: 0.875rem 1.5rem;
+    color: #666;
     text-decoration: none;
-    font-weight: 500;
-    font-size: 0.95rem;
-    transition: all 0.3s ease;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: all 0.2s ease;
     position: relative;
-    border-left: 3px solid transparent;
+    margin: 0.25rem 1rem;
+    border-radius: 12px;
 }
 
 .nav-item:hover {
-    color: #fff;
-    background: rgba(212, 175, 55, 0.05);
-    border-left-color: rgba(212, 175, 55, 0.3);
+    color: #1a1a1a;
+    background: #f8f9fa;
 }
 
 .nav-item.active {
-    color: #d4af37;
-    background: linear-gradient(90deg, rgba(212, 175, 55, 0.15) 0%, transparent 100%);
-    border-left-color: #d4af37;
+    color: #fff;
+    background: #1a1a1a;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .nav-item i {
-    font-size: 1.25rem;
-    width: 24px;
+    font-size: 1.1rem;
+    width: 20px;
     text-align: center;
 }
 
-/* Footer */
+/* Footer (Logout) */
 .sidebar-footer {
-    padding: 1rem 1.5rem;
-    border-top: 1px solid rgba(212, 175, 55, 0.1);
+    padding: 1.5rem;
+    border-top: 1px solid rgba(0, 0, 0, 0.05);
 }
 
 .logout-btn {
@@ -251,36 +248,38 @@ const handleLogout = () => {
     justify-content: center;
     gap: 0.75rem;
     width: 100%;
-    padding: 0.875rem 1rem;
-    background: transparent;
-    border: 1px solid rgba(255, 100, 100, 0.3);
+    padding: 0.75rem 1rem;
+    background: #fff5f5;
+    border: 1px solid #fee2e2;
     border-radius: 12px;
-    color: rgba(255, 100, 100, 0.8);
-    font-weight: 600;
-    font-size: 0.9rem;
+    color: #dc3545;
+    font-weight: 700;
+    font-size: 0.85rem;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: all 0.2s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
 }
 
 .logout-btn:hover {
-    background: rgba(255, 100, 100, 0.1);
-    border-color: rgba(255, 100, 100, 0.5);
-    color: #ff6b6b;
+    background: #dc3545;
+    color: #fff;
+    border-color: #dc3545;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(220, 53, 69, 0.2);
 }
 
 /* Main Content */
 .main-content-lux {
     flex: 1;
-    padding: 2rem;
-    min-height: 100vh;
-    overflow-y: auto;
+    padding: 3rem;
+    background: #f8f9fa;
 }
 
 /* Responsive */
 @media (max-width: 992px) {
     .sidebar-lux {
         width: 80px;
-        padding: 1rem 0;
     }
 
     .sidebar-header {
@@ -289,40 +288,23 @@ const handleLogout = () => {
 
     .user-avatar,
     .user-avatar-placeholder {
-        width: 50px;
-        height: 50px;
-        font-size: 1.25rem;
+        width: 45px;
+        height: 45px;
+        font-size: 1rem;
     }
 
-    .avatar-glow {
-        width: 60px;
-        height: 60px;
-    }
-
-    .user-info {
+    .user-info, .nav-item span, .logout-btn span {
         display: none;
     }
 
     .nav-item {
-        padding: 1rem;
+        margin: 0.25rem 0.5rem;
+        padding: 0.75rem;
         justify-content: center;
     }
 
-    .nav-item span {
-        display: none;
-    }
-
     .nav-item i {
-        font-size: 1.5rem;
-    }
-
-    .logout-btn span {
-        display: none;
-    }
-
-    .main-content-lux {
-        /* Sticky sidebar eliminates need for margin */
-        padding: 1.5rem;
+        font-size: 1.25rem;
     }
 }
 
@@ -335,13 +317,14 @@ const handleLogout = () => {
         width: 100%;
         height: auto;
         position: relative;
+        top: 0;
         flex-direction: row;
         padding: 0;
         border-right: none;
-        border-bottom: 1px solid rgba(212, 175, 55, 0.1);
+        border-bottom: 1px solid rgba(0,0,0,0.05);
     }
 
-    .sidebar-header {
+    .sidebar-header, .sidebar-footer {
         display: none;
     }
 
@@ -349,39 +332,31 @@ const handleLogout = () => {
         display: flex;
         padding: 0;
         overflow-x: auto;
-        flex: 1;
     }
 
     .nav-item {
+        margin: 0;
         padding: 1rem;
-        border-left: none;
-        border-bottom: 3px solid transparent;
+        border-radius: 0;
         flex-direction: column;
         gap: 0.25rem;
         font-size: 0.7rem;
+        flex: 1;
     }
 
     .nav-item span {
         display: block;
     }
 
-    .nav-item i {
-        font-size: 1.25rem;
-    }
-
     .nav-item.active {
-        border-bottom-color: #d4af37;
-        border-left: none;
         background: transparent;
+        color: var(--sunny-primary, #28a745);
+        border-bottom: 2px solid var(--sunny-primary, #28a745);
+        box-shadow: none;
     }
-
-    .sidebar-footer {
-        display: none;
-    }
-
+    
     .main-content-lux {
-        margin-left: 0;
-        padding: 1rem;
+        padding: 1.5rem;
     }
 }
 </style>

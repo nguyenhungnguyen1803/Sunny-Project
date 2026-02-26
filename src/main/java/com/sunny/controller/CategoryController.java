@@ -21,8 +21,8 @@ public class CategoryController {
     public ResponseEntity<List<Category>> getActiveCategories() {
         List<Category> categories = categoryRepository.findAll().stream()
                 .filter(c -> Boolean.TRUE.equals(c.getIsActive()))
-                .filter(c -> Boolean.TRUE.equals(c.getShowOnHomepage()))
-                .filter(c -> c.getParent() == null) // Only top-level categories for homepage "Dòng Sản Phẩm"
+                // Removed showOnHomepage filter to allow mega menu to show all categories
+                .filter(c -> c.getParent() == null)
                 .toList();
         return ResponseEntity.ok(categories);
     }

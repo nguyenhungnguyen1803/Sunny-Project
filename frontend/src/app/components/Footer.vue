@@ -8,7 +8,7 @@
             <img src="../assets/image/sunny_logo.png" alt="Sunny Logo" class="footer-logo">
           </div>
           <p class="footer-desc mb-4">
-            Kiến tạo phong cách thời trang hiện đại và tinh tế. Sunny tự hào là điểm đến tin cậy của những tín đồ thời trang yêu thích sự khác biệt và đẳng cấp.
+            {{ systemConfig.store.slogan || 'Kiến tạo phong cách thời trang hiện đại và tinh tế. Sunny tự hào là điểm đến tin cậy của những tín đồ thời trang yêu thích sự khác biệt và đẳng cấp.' }}
           </p>
           <div class="social-links-lux d-flex gap-3">
             <a href="#" class="social-btn-lux"><i class="bi bi-facebook"></i></a>
@@ -44,14 +44,14 @@
         <div class="col-lg-4 col-md-6">
           <h5 class="footer-title">LIÊN HỆ</h5>
           <div class="contact-info-lux mt-4 mb-4">
-            <p class="mb-2 d-flex align-items-center gap-2">
-              <i class="bi bi-geo-alt"></i> 123 Đường Fashion, Quận 1, TP.HCM
+            <p v-if="!systemConfig.store.onlineOnly && systemConfig.store.address" class="mb-2 d-flex align-items-center gap-2">
+              <i class="bi bi-geo-alt"></i> {{ systemConfig.store.address }}
             </p>
-            <p class="mb-2 d-flex align-items-center gap-2">
-              <i class="bi bi-telephone"></i> 1900 1234
+            <p v-if="systemConfig.store.phone" class="mb-2 d-flex align-items-center gap-2">
+              <i class="bi bi-telephone"></i> {{ systemConfig.store.phone }}
             </p>
-            <p class="mb-0 d-flex align-items-center gap-2">
-              <i class="bi bi-envelope"></i> contact@sunny.shop.vn
+            <p v-if="systemConfig.store.email" class="mb-0 d-flex align-items-center gap-2">
+              <i class="bi bi-envelope"></i> {{ systemConfig.store.email }}
             </p>
           </div>
           <div class="newsletter-footer mt-4">
@@ -67,7 +67,7 @@
       <!-- Divider & Bottom -->
       <div class="footer-bottom mt-5 pt-4 border-top border-secondary-subtle d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
         <div class="copyright text-muted smaller">
-          &copy; 2026 SUNNY COLLECTION. All Rights Reserved.
+          &copy; {{ new Date().getFullYear() }} {{ systemConfig.store.name.toUpperCase() }}. All Rights Reserved.
         </div>
         <div class="payment-methods d-flex gap-3 opacity-50">
           <i class="bi bi-credit-card fs-4"></i>
@@ -80,6 +80,8 @@
 </template>
 
 <script setup>
+import useStore from '../store/index';
+const { systemConfig } = useStore();
 </script>
 
 <style scoped>

@@ -284,62 +284,65 @@ const showNotification = (message, type = 'success') => {
 .change-password-lux {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 2rem;
     max-width: 600px;
 }
 
 /* Page Header */
 .page-header-lux {
-    background: linear-gradient(135deg, rgba(212, 175, 55, 0.1) 0%, rgba(212, 175, 55, 0.05) 100%);
-    border: 1px solid rgba(212, 175, 55, 0.2);
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.05);
     border-radius: 20px;
     padding: 1.5rem 2rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
 }
 
 .header-content {
     display: flex;
     align-items: center;
-    gap: 1rem;
+    gap: 1.5rem;
 }
 
 .header-icon {
-    width: 56px;
-    height: 56px;
-    background: linear-gradient(135deg, #d4af37 0%, #c9a227 100%);
+    width: 60px;
+    height: 60px;
+    background: #1a1a1a;
     border-radius: 16px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.5rem;
-    color: #0f0f0f;
+    font-size: 1.75rem;
+    color: #fff;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
 }
 
 .header-text h2 {
     font-size: 1.5rem;
-    font-weight: 700;
-    color: #fff;
+    font-weight: 800;
+    color: #1a1a1a;
     margin: 0 0 0.25rem;
 }
 
 .header-text p {
-    font-size: 0.875rem;
-    color: rgba(255, 255, 255, 0.6);
+    font-size: 0.9rem;
+    color: #666;
     margin: 0;
 }
 
 /* Google Notice */
 .google-notice-lux {
-    background: linear-gradient(180deg, rgba(30, 30, 30, 0.9) 0%, rgba(20, 20, 20, 0.95) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.05);
     border-radius: 24px;
     padding: 3rem 2rem;
     text-align: center;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
 }
 
 .notice-icon {
     width: 80px;
     height: 80px;
-    background: rgba(255, 255, 255, 0.05);
+    background: #f8f9fa;
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -349,31 +352,31 @@ const showNotification = (message, type = 'success') => {
 
 .notice-icon i {
     font-size: 2.5rem;
-    color: #d4af37;
+    color: #adb5bd;
 }
 
 .notice-content h4 {
     font-size: 1.25rem;
-    font-weight: 700;
-    color: #fff;
-    margin: 0 0 0.75rem;
+    font-weight: 800;
+    color: #1a1a1a;
+    margin-bottom: 0.75rem;
 }
 
 .notice-content p {
-    color: rgba(255, 255, 255, 0.6);
-    margin: 0 0 1.5rem;
+    color: #666;
+    margin-bottom: 2rem;
     max-width: 400px;
-    margin-left: auto;
-    margin-right: auto;
+    margin-inline: auto;
     line-height: 1.6;
 }
 
 /* Form Card */
 .form-card-lux {
-    background: linear-gradient(180deg, rgba(30, 30, 30, 0.9) 0%, rgba(20, 20, 20, 0.95) 100%);
-    border: 1px solid rgba(212, 175, 55, 0.15);
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.05);
     border-radius: 24px;
     overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
 }
 
 .form-header {
@@ -381,39 +384,39 @@ const showNotification = (message, type = 'success') => {
     align-items: center;
     gap: 1rem;
     padding: 1.5rem 2rem;
-    border-bottom: 1px solid rgba(212, 175, 55, 0.1);
-    background: rgba(212, 175, 55, 0.03);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    background: #fafafa;
 }
 
 .form-icon {
-    width: 48px;
-    height: 48px;
-    background: linear-gradient(135deg, rgba(212, 175, 55, 0.2) 0%, rgba(212, 175, 55, 0.1) 100%);
-    border-radius: 14px;
+    width: 44px;
+    height: 44px;
+    background: #1a1a1a;
+    border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 1.25rem;
-    color: #d4af37;
+    color: #fff;
 }
 
 .form-title h4 {
-    font-size: 1.125rem;
-    font-weight: 700;
-    color: #fff;
-    margin: 0 0 0.25rem;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #1a1a1a;
+    margin: 0;
     text-transform: uppercase;
     letter-spacing: 0.05em;
 }
 
 .form-title p {
-    font-size: 0.8rem;
-    color: rgba(255, 255, 255, 0.5);
+    font-size: 0.85rem;
+    color: #666;
     margin: 0;
 }
 
 .form-body {
-    padding: 2rem;
+    padding: 2.5rem;
 }
 
 .form-stack {
@@ -430,15 +433,13 @@ const showNotification = (message, type = 'success') => {
 
 .form-label {
     font-size: 0.8rem;
-    font-weight: 700;
-    color: rgba(255, 255, 255, 0.8);
+    font-weight: 800;
+    color: #1a1a1a;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.05em;
 }
 
-.form-label .required {
-    color: #d4af37;
-}
+.required { color: var(--sunny-primary, #28a745); }
 
 .input-wrapper {
     position: relative;
@@ -449,35 +450,29 @@ const showNotification = (message, type = 'success') => {
     left: 1rem;
     top: 50%;
     transform: translateY(-50%);
-    font-size: 1.1rem;
-    color: rgba(212, 175, 55, 0.6);
-    z-index: 1;
+    color: #adb5bd;
 }
 
 .form-input {
     width: 100%;
-    padding: 0.875rem 3rem 0.875rem 2.75rem;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 0.875rem 3.5rem 0.875rem 2.75rem;
+    background: #fdfdfd;
+    border: 1.5px solid #eee;
     border-radius: 12px;
-    color: #fff;
-    font-size: 0.95rem;
-    transition: all 0.3s ease;
-}
-
-.form-input::placeholder {
-    color: rgba(255, 255, 255, 0.3);
+    color: #1a1a1a;
+    font-weight: 600;
+    transition: all 0.2s;
 }
 
 .form-input:focus {
+    border-color: #1a1a1a;
+    background: #fff;
     outline: none;
-    border-color: rgba(212, 175, 55, 0.5);
-    background: rgba(212, 175, 55, 0.05);
-    box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.1);
+    box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.05);
 }
 
 .form-input.is-error {
-    border-color: rgba(244, 67, 54, 0.5);
+    border-color: #dc3545;
 }
 
 .toggle-password {
@@ -487,126 +482,111 @@ const showNotification = (message, type = 'success') => {
     transform: translateY(-50%);
     background: none;
     border: none;
-    color: rgba(255, 255, 255, 0.4);
+    color: #adb5bd;
     cursor: pointer;
-    padding: 0.25rem;
-    transition: color 0.3s ease;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
-.toggle-password:hover {
-    color: #d4af37;
-}
+.toggle-password:hover { color: #1a1a1a; }
 
 .error-text {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.4rem;
     font-size: 0.8rem;
-    color: #f44336;
-    margin-top: 0.25rem;
+    color: #dc3545;
+    font-weight: 600;
 }
 
 /* Password Strength */
 .password-strength {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 1rem;
     margin-top: 0.5rem;
 }
 
 .strength-bar {
     flex: 1;
-    height: 4px;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 2px;
+    height: 6px;
+    background: #eee;
+    border-radius: 100px;
     overflow: hidden;
 }
 
 .strength-fill {
     height: 100%;
-    border-radius: 2px;
-    transition: all 0.3s ease;
+    border-radius: 100px;
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.strength-fill.weak {
-    background: #f44336;
-}
-
-.strength-fill.medium {
-    background: #ff9800;
-}
-
-.strength-fill.strong {
-    background: #8bc34a;
-}
-
-.strength-fill.very-strong {
-    background: #4caf50;
-}
+.strength-fill.weak { background: #ff4d4f; }
+.strength-fill.medium { background: #faad14; }
+.strength-fill.strong { background: #52c41a; }
+.strength-fill.very-strong { background: #237804; }
 
 .strength-text {
-    font-size: 0.75rem;
-    font-weight: 600;
+    font-size: 0.7rem;
+    font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.05em;
+    min-width: 60px;
+    text-align: right;
 }
 
-.strength-text.weak {
-    color: #f44336;
-}
-
-.strength-text.medium {
-    color: #ff9800;
-}
-
-.strength-text.strong {
-    color: #8bc34a;
-}
-
-.strength-text.very-strong {
-    color: #4caf50;
-}
+.strength-text.weak { color: #ff4d4f; }
+.strength-text.medium { color: #faad14; }
+.strength-text.strong { color: #52c41a; }
+.strength-text.very-strong { color: #237804; }
 
 /* Security Tips */
 .security-tips {
-    margin-top: 2rem;
-    padding: 1.25rem;
-    background: rgba(212, 175, 55, 0.05);
-    border: 1px solid rgba(212, 175, 55, 0.15);
-    border-radius: 12px;
+    margin: 2rem 0;
+    padding: 1.5rem;
+    background: #f8f9fa;
+    border-radius: 16px;
+    border-left: 4px solid #1a1a1a;
 }
 
 .security-tips h5 {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.75rem;
     font-size: 0.85rem;
-    font-weight: 700;
-    color: #d4af37;
-    margin: 0 0 0.75rem;
+    font-weight: 800;
+    color: #1a1a1a;
+    margin-bottom: 1rem;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
 }
 
 .security-tips ul {
     margin: 0;
     padding-left: 1.25rem;
+    list-style-type: none;
 }
 
 .security-tips li {
-    color: rgba(255, 255, 255, 0.6);
+    position: relative;
+    color: #666;
     font-size: 0.85rem;
+    font-weight: 500;
     margin-bottom: 0.5rem;
 }
 
-.security-tips li:last-child {
-    margin-bottom: 0;
+.security-tips li::before {
+    content: '•';
+    position: absolute;
+    left: -1.25rem;
+    color: #adb5bd;
 }
 
 .form-actions {
-    margin-top: 2rem;
+    margin-top: 2.5rem;
     padding-top: 1.5rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    border-top: 1px solid rgba(0, 0, 0, 0.05);
 }
 
 /* Buttons */
@@ -617,99 +597,44 @@ const showNotification = (message, type = 'success') => {
     gap: 0.5rem;
     padding: 0.75rem 1.5rem;
     border-radius: 12px;
-    font-weight: 600;
+    font-weight: 700;
     font-size: 0.9rem;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: all 0.2s;
     border: none;
     text-decoration: none;
 }
 
-.btn-lux:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
 .btn-outline {
-    background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    color: rgba(255, 255, 255, 0.8);
+    background: #fff;
+    border: 1.5px solid #ddd;
+    color: #1a1a1a;
 }
 
-.btn-outline:hover:not(:disabled) {
-    border-color: rgba(212, 175, 55, 0.5);
-    color: #d4af37;
+.btn-outline:hover {
+    border-color: #1a1a1a;
+    background: #f8f9fa;
 }
 
 .btn-gold {
-    background: linear-gradient(135deg, #d4af37 0%, #c9a227 100%);
-    color: #0f0f0f;
-    box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+    background: #1a1a1a;
+    color: #fff;
 }
 
 .btn-gold:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4);
+    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.15);
 }
 
 .btn-lg {
-    padding: 1rem 2rem;
-    font-size: 1rem;
     width: 100%;
+    padding: 1.1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
 }
 
-/* Toast Notifications */
-:global(.toast-notification-lux) {
-    position: fixed;
-    top: 2rem;
-    right: 2rem;
-    background: #1a1a1a;
-    border: 1px solid rgba(212, 175, 55, 0.3);
-    padding: 1rem 1.5rem;
-    border-radius: 12px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    font-weight: 600;
-    z-index: 9999;
-    opacity: 0;
-    transform: translateX(100%);
-    transition: all 0.3s ease;
-    color: #fff;
-}
-
-:global(.toast-notification-lux.show) {
-    opacity: 1;
-    transform: translateX(0);
-}
-
-:global(.toast-notification-lux.toast-success) {
-    border-left: 4px solid #4caf50;
-}
-
-:global(.toast-notification-lux.toast-success i) {
-    color: #4caf50;
-    font-size: 1.25rem;
-}
-
-:global(.toast-notification-lux.toast-error) {
-    border-left: 4px solid #f44336;
-}
-
-:global(.toast-notification-lux.toast-error i) {
-    color: #f44336;
-    font-size: 1.25rem;
-}
-
-/* Responsive */
 @media (max-width: 768px) {
-    .form-body {
-        padding: 1.5rem;
-    }
-
-    .security-tips {
-        padding: 1rem;
-    }
+    .form-body { padding: 1.5rem; }
+    .page-header-lux { padding: 1.25rem 1.5rem; }
 }
 </style>

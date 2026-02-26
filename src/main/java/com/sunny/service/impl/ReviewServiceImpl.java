@@ -22,6 +22,7 @@ public class ReviewServiceImpl implements ReviewService {
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
     private final OrderRepository orderRepository;
+    private final com.sunny.service.NotificationService notificationService;
 
     @Override
     @Transactional
@@ -57,7 +58,8 @@ public class ReviewServiceImpl implements ReviewService {
         }
 
         // Kiểm tra đã review sản phẩm này trong đơn này chưa
-        if (reviewRepository.existsByUserIdAndProductIdAndOrderId(userId, request.getProductId(), request.getOrderId())) {
+        if (reviewRepository.existsByUserIdAndProductIdAndOrderId(userId, request.getProductId(),
+                request.getOrderId())) {
             throw new RuntimeException("Bạn đã đánh giá sản phẩm này cho đơn hàng này rồi.");
         }
 
@@ -87,6 +89,15 @@ public class ReviewServiceImpl implements ReviewService {
         }
 
         Review saved = reviewRepository.save(review);
+
+        // Trigger notification
+        notificationService.createNotificationForAdmins(
+                "Đánh giá mới từ khách hàng",
+                "Khách hàng: " + user.getFirstName() + " " + user.getLastName() +
+                        " - Đánh giá " + saved.getRating() + " sao cho sản phẩm #" + product.getId(),
+                "REVIEW_NEW",
+                "/admin/reviews");
+
         return mapToReviewResponse(saved);
     }
 
@@ -120,7 +131,8 @@ public class ReviewServiceImpl implements ReviewService {
     @Transactional(readOnly = true)
     public ReviewStatusResponse getReviewStatus(Long userId, Long productId, Long orderId) {
         // Kiểm tra đã review sản phẩm này trong đơn này chưa
-        Optional<Review> existingReview = reviewRepository.findByUserIdAndProductIdAndOrderId(userId, productId, orderId);
+        Optional<Review> existingReview = reviewRepository.findByUserIdAndProductIdAndOrderId(userId, productId,
+                orderId);
 
         if (existingReview.isPresent()) {
             return ReviewStatusResponse.builder()

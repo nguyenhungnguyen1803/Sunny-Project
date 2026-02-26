@@ -25,9 +25,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class OrderServiceImpl implements OrderService {
 
-    private static final BigDecimal FREE_SHIPPING_THRESHOLD = new BigDecimal("500000");
-    private static final BigDecimal SHIPPING_FEE = new BigDecimal("30000");
-
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
     private final CartItemRepository cartItemRepository;
@@ -41,6 +38,7 @@ public class OrderServiceImpl implements OrderService {
     private final com.sunny.service.VoucherService voucherService;
     private final com.sunny.service.NotificationService notificationService;
     private final com.sunny.service.EmailService emailService;
+    private final com.sunny.service.SystemConfigService systemConfigService;
 
     @Override
     @Transactional
@@ -70,7 +68,8 @@ public class OrderServiceImpl implements OrderService {
                     String size = ci.getProductVariant() != null ? ci.getProductVariant().getSize() : null;
                     String color = ci.getProductVariant() != null ? ci.getProductVariant().getColor() : null;
                     lines.add(
-                            new OrderLine(ci.getProduct(), ci.getProductVariant(), name, sku, size, color, qty, unitPrice));
+                            new OrderLine(ci.getProduct(), ci.getProductVariant(), name, sku, size, color, qty,
+                                    unitPrice));
                     cartItemIdsToRemove.add(ci.getId());
                 }
             } else if (request.getBuyNowItems() != null && !request.getBuyNowItems().isEmpty()) {
@@ -132,9 +131,20 @@ public class OrderServiceImpl implements OrderService {
             }
             subtotal = subtotal.setScale(2, RoundingMode.HALF_UP);
 
-            BigDecimal shippingFee = subtotal.compareTo(FREE_SHIPPING_THRESHOLD) >= 0
-                    ? BigDecimal.ZERO
-                    : SHIPPING_FEE;
+            // Dynamically load shipping configs
+            String freeShippingEnabledStr = systemConfigService.getConfigValue("shipping", "freeShippingEnabled",
+                    "true");
+            boolean freeShippingEnabled = "true".equalsIgnoreCase(freeShippingEnabledStr);
+
+            BigDecimal defaultFee = new BigDecimal(
+                    systemConfigService.getConfigValue("shipping", "defaultFee", "30000"));
+            BigDecimal freeThreshold = new BigDecimal(
+                    systemConfigService.getConfigValue("shipping", "freeThreshold", "500000"));
+
+            BigDecimal shippingFee = defaultFee;
+            if (freeShippingEnabled && subtotal.compareTo(freeThreshold) >= 0) {
+                shippingFee = BigDecimal.ZERO;
+            }
 
             BigDecimal discountAmount = BigDecimal.ZERO;
             Voucher appliedVoucher = null;
@@ -149,7 +159,8 @@ public class OrderServiceImpl implements OrderService {
                 // Calculate discount
                 if (appliedVoucher.getDiscountType() == Voucher.DiscountType.PERCENTAGE) {
                     discountAmount = subtotal.multiply(appliedVoucher.getDiscountValue().divide(new BigDecimal("100")));
-                    if (appliedVoucher.getMaxDiscountAmount() != null && discountAmount.compareTo(appliedVoucher.getMaxDiscountAmount()) > 0) {
+                    if (appliedVoucher.getMaxDiscountAmount() != null
+                            && discountAmount.compareTo(appliedVoucher.getMaxDiscountAmount()) > 0) {
                         discountAmount = appliedVoucher.getMaxDiscountAmount();
                     }
                 } else {
@@ -161,7 +172,8 @@ public class OrderServiceImpl implements OrderService {
                 discountAmount = discountAmount.setScale(2, RoundingMode.HALF_UP);
             }
 
-            BigDecimal totalAmount = subtotal.add(shippingFee).subtract(discountAmount).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal totalAmount = subtotal.add(shippingFee).subtract(discountAmount).setScale(2,
+                    RoundingMode.HALF_UP);
 
             // 4) Payment method
             Order.PaymentMethod paymentMethod = Order.PaymentMethod.COD;
@@ -190,13 +202,13 @@ public class OrderServiceImpl implements OrderService {
             order.setShippingPhone(shippingPhone);
             order.setNote(request.getNote());
             order.setVoucher(appliedVoucher);
-            
+
             order = orderRepository.save(order);
 
             // Update voucher usage
             if (appliedVoucher != null) {
                 voucherService.incrementUsageCount(appliedVoucher.getCode());
-                
+
                 // Record user usage
                 VoucherUsage usage = new VoucherUsage();
                 usage.setVoucher(appliedVoucher);
@@ -242,12 +254,11 @@ public class OrderServiceImpl implements OrderService {
                 String customerName = user.getFirstName() != null ? user.getFirstName() : user.getUsername();
                 String formattedAmount = String.format("%,.0f", totalAmount);
                 emailService.sendOrderConfirmation(
-                    user.getEmail(),
-                    customerName,
-                    orderNumber,
-                    formattedAmount,
-                    shippingAddressText
-                );
+                        user.getEmail(),
+                        customerName,
+                        orderNumber,
+                        formattedAmount,
+                        shippingAddressText);
             } catch (Exception e) {
                 // Log error but don't fail the order creation
             }
@@ -281,11 +292,10 @@ public class OrderServiceImpl implements OrderService {
         // Restore voucher usage
         if (order.getVoucher() != null) {
             voucherService.decrementUsageCount(order.getVoucher().getCode());
-            
+
             // Delete usage record
             VoucherUsage usage = voucherUsageRepository.findByUserIdAndVoucherIdAndOrderId(
-                userId, order.getVoucher().getId(), order.getId()
-            );
+                    userId, order.getVoucher().getId(), order.getId());
             if (usage != null) {
                 voucherUsageRepository.delete(usage);
             }
@@ -293,15 +303,14 @@ public class OrderServiceImpl implements OrderService {
 
         // Send cancellation email
         try {
-            String customerName = order.getUser().getFirstName() != null 
-                ? order.getUser().getFirstName() 
-                : order.getUser().getUsername();
+            String customerName = order.getUser().getFirstName() != null
+                    ? order.getUser().getFirstName()
+                    : order.getUser().getUsername();
             emailService.sendOrderCancellation(
-                order.getUser().getEmail(),
-                customerName,
-                order.getOrderNumber(),
-                request.getCancelReason()
-            );
+                    order.getUser().getEmail(),
+                    customerName,
+                    order.getOrderNumber(),
+                    request.getCancelReason());
         } catch (Exception e) {
             System.err.println("Failed to send order cancellation email: " + e.getMessage());
         }
@@ -331,22 +340,20 @@ public class OrderServiceImpl implements OrderService {
                 "Cập nhật đơn hàng",
                 "Đơn hàng #" + order.getOrderNumber() + " đã chuyển sang trạng thái: " + statusLabel,
                 "ORDER_STATUS_UPDATED",
-                "/account/orders"
-        );
+                "/account/orders");
 
         // Send status update email
         try {
-            String customerName = order.getUser().getFirstName() != null 
-                ? order.getUser().getFirstName() 
-                : order.getUser().getUsername();
+            String customerName = order.getUser().getFirstName() != null
+                    ? order.getUser().getFirstName()
+                    : order.getUser().getUsername();
             String statusMessage = getStatusMessage(newStatus);
             emailService.sendOrderStatusUpdate(
-                order.getUser().getEmail(),
-                customerName,
-                order.getOrderNumber(),
-                statusLabel,
-                statusMessage
-            );
+                    order.getUser().getEmail(),
+                    customerName,
+                    order.getOrderNumber(),
+                    statusLabel,
+                    statusMessage);
         } catch (Exception e) {
             System.err.println("Failed to send order status update email: " + e.getMessage());
         }
@@ -354,31 +361,38 @@ public class OrderServiceImpl implements OrderService {
 
     private String getStatusLabel(Order.Status status) {
         switch (status) {
-            case PENDING: return "Chờ xác nhận";
-            case PROCESSING: return "Chờ lấy hàng";
-            case SHIPPING: return "Đang giao hàng";
-            case DELIVERED: return "Đã hoàn thành";
-            case RETURNED: return "Đã hoàn trả";
-            case CANCELLED: return "Đã hủy";
-            default: return status.name();
+            case PENDING:
+                return "Chờ xác nhận";
+            case PROCESSING:
+                return "Chờ lấy hàng";
+            case SHIPPING:
+                return "Đang giao hàng";
+            case DELIVERED:
+                return "Đã hoàn thành";
+            case RETURNED:
+                return "Đã hoàn trả";
+            case CANCELLED:
+                return "Đã hủy";
+            default:
+                return status.name();
         }
     }
 
     private String getStatusMessage(Order.Status status) {
         switch (status) {
-            case PENDING: 
+            case PENDING:
                 return "Đơn hàng của bạn đang chờ xác nhận từ người bán.";
-            case PROCESSING: 
+            case PROCESSING:
                 return "Đơn hàng của bạn đã được xác nhận và đang được chuẩn bị.";
-            case SHIPPING: 
+            case SHIPPING:
                 return "Đơn hàng của bạn đang trên đường giao đến bạn.";
-            case DELIVERED: 
+            case DELIVERED:
                 return "Đơn hàng của bạn đã được giao thành công. Cảm ơn bạn đã mua hàng!";
-            case RETURNED: 
+            case RETURNED:
                 return "Đơn hàng của bạn đã được hoàn trả.";
-            case CANCELLED: 
+            case CANCELLED:
                 return "Đơn hàng của bạn đã bị hủy.";
-            default: 
+            default:
                 return "Trạng thái đơn hàng đã được cập nhật.";
         }
     }
@@ -469,7 +483,7 @@ public class OrderServiceImpl implements OrderService {
                     .filter(ProductImage::getIsPrimary)
                     .findFirst()
                     .ifPresent(img -> dto.setImageUrl(img.getImageUrl()));
-            
+
             // Fallback to first image if no primary
             if (dto.getImageUrl() == null && !item.getProduct().getImages().isEmpty()) {
                 dto.setImageUrl(item.getProduct().getImages().stream().findFirst().get().getImageUrl());

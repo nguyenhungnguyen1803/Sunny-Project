@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 public class SupplierService {
 
     private final SupplierRepository supplierRepository;
+    private final NotificationService notificationService;
 
     /**
      * Get all suppliers
@@ -78,6 +79,14 @@ public class SupplierService {
         supplier.setNotes(dto.getNotes());
 
         Supplier saved = supplierRepository.save(supplier);
+
+        // Trigger notification
+        notificationService.createNotificationForAdmins(
+                "Nhà cung cấp mới: " + saved.getName(),
+                "Mã NCC: " + saved.getCode() + " - Người liên hệ: " + saved.getContactPerson(),
+                "SUPPLIER_NEW",
+                "/admin/suppliers");
+
         return toDTO(saved);
     }
 
@@ -112,7 +121,8 @@ public class SupplierService {
 
     /**
      * Delete supplier
-     * - If supplier has purchase orders: Throw exception (cannot delete due to constraints)
+     * - If supplier has purchase orders: Throw exception (cannot delete due to
+     * constraints)
      * - If no purchase orders: Hard delete from database
      */
     @Transactional

@@ -28,7 +28,8 @@ public class PurchaseOrderService {
     private final SupplierRepository supplierRepository;
     private final ProductRepository productRepository;
     private final ProductVariantRepository productVariantRepository;
-    private final StockNotificationService notificationService;
+    private final StockNotificationService stockNotificationService;
+    private final com.sunny.service.NotificationService notificationService;
 
     /**
      * Get all purchase orders
@@ -63,9 +64,10 @@ public class PurchaseOrderService {
      */
     public List<PurchaseOrderDTO> getPurchaseOrdersWithFilters(
             String poNumber, Long supplierId, LocalDate startDate, LocalDate endDate, String status) {
-        
-        PurchaseOrder.Status poStatus = (status != null && !status.isEmpty()) ? PurchaseOrder.Status.valueOf(status) : null;
-        
+
+        PurchaseOrder.Status poStatus = (status != null && !status.isEmpty()) ? PurchaseOrder.Status.valueOf(status)
+                : null;
+
         return purchaseOrderRepository.findWithFilters(poNumber, supplierId, startDate, endDate, poStatus).stream()
                 .map(this::toDTO)
                 .collect(Collectors.toList());
@@ -133,6 +135,14 @@ public class PurchaseOrderService {
             purchaseOrderItemRepository.save(item);
         }
 
+        // Trigger notification for admins/staff
+        notificationService.createNotificationForAdmins(
+                "Phiếu nhập hàng mới: " + savedPO.getPoNumber(),
+                "Nhà cung cấp: " + supplier.getName() + " - Tổng tiền: "
+                        + String.format("%,.0f", savedPO.getTotalAmount()),
+                "PURCHASE_ORDER_NEW",
+                "/admin/inventory/purchase-orders/" + savedPO.getId());
+
         // Reload with items
         return getPurchaseOrderById(savedPO.getId());
     }
@@ -153,7 +163,7 @@ public class PurchaseOrderService {
         java.util.Set<Product> productsWithVariantsUpdated = new java.util.HashSet<>();
         for (PurchaseOrderItem item : po.getItems()) {
             Integer quantityToImport = item.getActualQuantity() != null ? item.getActualQuantity() : item.getQuantity();
-            
+
             if (item.getProductVariant() != null) {
                 // Update variant stock and cost price
                 ProductVariant variant = item.getProductVariant();
@@ -165,7 +175,7 @@ public class PurchaseOrderService {
                 productsWithVariantsUpdated.add(variant.getProduct());
 
                 // Notify if stock was replenished
-                notificationService.processStockUpdate(variant.getProduct().getId(), variant.getId());
+                stockNotificationService.processStockUpdate(variant.getProduct().getId(), variant.getId());
             } else {
                 // Update product stock and cost price
                 Product product = item.getProduct();
@@ -174,7 +184,7 @@ public class PurchaseOrderService {
                 productRepository.save(product);
 
                 // Notify if stock was replenished
-                notificationService.processStockUpdate(product.getId(), null);
+                stockNotificationService.processStockUpdate(product.getId(), null);
             }
         }
 
@@ -189,6 +199,13 @@ public class PurchaseOrderService {
         po.setStatus(PurchaseOrder.Status.CONFIRMED);
         po.setActualDeliveryDate(LocalDate.now());
         purchaseOrderRepository.save(po);
+
+        // Trigger notification
+        notificationService.createNotificationForAdmins(
+                "Phiếu nhập hàng đã hoàn tất: " + po.getPoNumber(),
+                "Dữ liệu tồn kho đã được cập nhật thành công.",
+                "PURCHASE_ORDER_CONFIRMED",
+                "/admin/inventory/purchase-orders/" + po.getId());
 
         return toDTO(po);
     }
@@ -209,8 +226,9 @@ public class PurchaseOrderService {
             PurchaseOrderItem item = po.getItems().stream()
                     .filter(i -> i.getId().equals(inspection.getItemId()))
                     .findFirst()
-                    .orElseThrow(() -> new RuntimeException("Item not found in this purchase order: " + inspection.getItemId()));
-            
+                    .orElseThrow(() -> new RuntimeException(
+                            "Item not found in this purchase order: " + inspection.getItemId()));
+
             item.setActualQuantity(inspection.getActualQuantity());
             item.setInspectionNote(inspection.getInspectionNote());
             purchaseOrderItemRepository.save(item);
@@ -234,6 +252,13 @@ public class PurchaseOrderService {
         po.setStatus(PurchaseOrder.Status.INSPECTING);
         purchaseOrderRepository.save(po);
 
+        // Trigger notification
+        notificationService.createNotificationForAdmins(
+                "Phiếu nhập đang kiểm hàng: " + po.getPoNumber(),
+                "Vui lòng nhập kết quả kiểm kê thực tế.",
+                "PURCHASE_ORDER_INSPECTING",
+                "/admin/inventory/purchase-orders/" + po.getId());
+
         return toDTO(po);
     }
 
@@ -251,6 +276,13 @@ public class PurchaseOrderService {
 
         po.setStatus(PurchaseOrder.Status.CANCELLED);
         purchaseOrderRepository.save(po);
+
+        // Trigger notification
+        notificationService.createNotificationForAdmins(
+                "Phiếu nhập đã bị hủy: " + po.getPoNumber(),
+                "Phiếu nhập hàng từ " + po.getSupplier().getName() + " đã bị hủy.",
+                "PURCHASE_ORDER_CANCELLED",
+                "/admin/inventory/purchase-orders/" + po.getId());
 
         return toDTO(po);
     }

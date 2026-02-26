@@ -3,10 +3,127 @@ import router from '../router/index';
 import Swal from 'sweetalert2';
 import { authService } from '../../services/authService';
 import cartService from '../../services/cartService';
+import publicService from '../../services/publicService';
 
 // State as refs to ensure better reactivity and simpler replacement
 const _cart = ref([]);
 const _user = ref(JSON.parse(localStorage.getItem('user') || 'null'));
+const _systemConfig = ref(null);
+
+// Default config values (fallback)
+const defaultConfig = {
+    store: {
+        name: 'Sunny Store',
+        slogan: 'Chất lượng tạo nên sự khác biệt',
+        email: 'contact@sunny.vn',
+        phone: '0900 000 000',
+        address: '',
+        website: 'https://sunny.vn',
+        currency: 'VND',
+        openTime: '08:00',
+        closeTime: '22:00',
+        workingDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        onlineOnly: true
+    },
+    shipping: {
+        defaultFee: 30000,
+        freeThreshold: 500000,
+        estimatedDays: 3,
+        maxWeight: 30,
+        freeShippingEnabled: true,
+        codEnabled: true,
+        afterHoursDelivery: false,
+        returnDays: 7,
+        returnPolicy: ''
+    },
+    seo: {
+        metaTitle: 'Sunny Store - Mua sắm thông minh',
+        metaDescription: 'Sunny Store cung cấp các sản phẩm chất lượng cao với giá cả hợp lý.',
+        keywords: ['sunny store', 'mua sắm', 'thời trang'],
+        googleAnalyticsId: '',
+        facebookPixelId: '',
+        robotsIndexing: true,
+        autoSitemap: true
+    },
+    notifications: {
+        fromEmail: 'noreply@sunny.vn',
+        fromName: 'Sunny Store',
+        adminEmail: 'admin@sunny.vn',
+        orderConfirmEmail: true,
+        orderStatusEmail: true,
+        newReviewNotif: true,
+        newOrderNotif: true,
+        lowStockAlert: true,
+        lowStockThreshold: 5
+    },
+    maintenance: {
+        enabled: false,
+        message: 'Hệ thống đang được bảo trì. Vui lòng quay lại sau.',
+        endTime: null
+    }
+};
+
+// Helper to parse typed config
+const parseTypedConfig = (data) => {
+    if (!data) return null;
+    const result = { ...data };
+
+    // Define rules for parsing specific groups/keys
+    const typeRules = {
+        'shipping': {
+            'defaultFee': 'number',
+            'freeThreshold': 'number',
+            'estimatedDays': 'number',
+            'maxWeight': 'number',
+            'freeShippingEnabled': 'boolean',
+            'codEnabled': 'boolean',
+            'afterHoursDelivery': 'boolean',
+            'returnDays': 'number'
+        },
+        'seo': {
+            'keywords': 'array',
+            'robotsIndexing': 'boolean',
+            'autoSitemap': 'boolean'
+        },
+        'notifications': {
+            'orderConfirmEmail': 'boolean',
+            'orderStatusEmail': 'boolean',
+            'newReviewNotif': 'boolean',
+            'newOrderNotif': 'boolean',
+            'lowStockAlert': 'boolean',
+            'lowStockThreshold': 'number'
+        },
+        'maintenance': {
+            'enabled': 'boolean'
+        },
+        'store': {
+            'workingDays': 'array',
+            'onlineOnly': 'boolean'
+        }
+    };
+
+    for (const [group, rules] of Object.entries(typeRules)) {
+        if (result[group]) {
+            for (const [key, type] of Object.entries(rules)) {
+                const val = result[group][key];
+                if (val !== undefined) {
+                    if (type === 'boolean') {
+                        result[group][key] = val === 'true';
+                    } else if (type === 'number') {
+                        result[group][key] = val !== '' ? Number(val) : 0;
+                    } else if (type === 'array') {
+                        try {
+                            result[group][key] = val ? JSON.parse(val) : [];
+                        } catch (e) {
+                            result[group][key] = [];
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return result;
+};
 
 // Get wishlist key for current user
 const getWishlistKey = () => {
@@ -41,8 +158,33 @@ const saveWishlistToStorage = (wishlist) => {
 const cart = computed(() => _cart.value);
 const wishlist = computed(() => _wishlist.value);
 const user = computed(() => _user.value);
+const systemConfig = computed(() => {
+    if (!_systemConfig.value) return defaultConfig;
+
+    // Deep merge defaultConfig with loaded _systemConfig.value
+    // to ensure all groups/keys have at least default values
+    const merged = JSON.parse(JSON.stringify(defaultConfig));
+    for (const group in _systemConfig.value) {
+        if (!merged[group]) {
+            merged[group] = _systemConfig.value[group];
+        } else {
+            Object.assign(merged[group], _systemConfig.value[group]);
+        }
+    }
+    return merged;
+});
 const cartCount = computed(() => _cart.value.reduce((sum, item) => sum + item.quantity, 0));
 const wishlistCount = computed(() => _wishlist.value.length);
+
+const loadSystemConfig = async () => {
+    try {
+        const data = await publicService.getPublicSystemConfig();
+        _systemConfig.value = parseTypedConfig(data);
+    } catch (error) {
+        console.error('Failed to load system config:', error);
+        _systemConfig.value = defaultConfig;
+    }
+};
 
 const loadCart = async () => {
     if (!_user.value) {
@@ -218,6 +360,7 @@ const logout = async () => {
 };
 
 // Initial load
+loadSystemConfig();
 if (_user.value) {
     loadCart();
 }
@@ -227,6 +370,7 @@ const useStore = () => {
         cart,
         wishlist,
         user,
+        systemConfig,
         cartCount,
         wishlistCount,
         addToCart,
@@ -238,9 +382,9 @@ const useStore = () => {
         addToWishlist,
         removeFromWishlist,
         setUser,
-        logout
+        logout,
+        loadSystemConfig
     };
 };
 
 export default useStore;
-

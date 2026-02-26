@@ -303,9 +303,7 @@
                 <el-form-item label="Phương thức thanh toán">
                   <el-select v-model="currentOrder.paymentMethod" class="w-100">
                     <el-option label="COD - Thanh toán khi nhận hàng" value="COD" />
-                    <el-option label="Chuyển khoản Ngân hàng" value="BANK_TRANSFER" />
-                    <el-option label="Ví VNPAY" value="VNPAY" />
-                    <el-option label="Paypal" value="PAYPAL" />
+                    <el-option label="Chuyển khoản / Internet Banking" value="INTERNET_BANKING" />
                   </el-select>
                 </el-form-item>
               </div>

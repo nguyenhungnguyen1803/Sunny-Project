@@ -513,7 +513,7 @@ import useStore from '../store/index';
 const route = useRoute();
 const router = useRouter();
 const toast = useToast();
-const { cart, loadCart } = useStore();
+const { cart, loadCart, systemConfig } = useStore();
 
 // State
 const loading = ref(true);
@@ -566,7 +566,9 @@ const subtotal = computed(() => {
 });
 
 const shippingFee = computed(() => {
-  return subtotal.value >= 500000 ? 0 : 30000;
+  const { freeShippingEnabled, freeThreshold, defaultFee } = systemConfig.value.shipping;
+  if (!freeShippingEnabled) return defaultFee;
+  return subtotal.value >= freeThreshold ? 0 : defaultFee;
 });
 
 const totalAmount = computed(() => {

@@ -334,8 +334,8 @@ const submitReturn = async () => {
 .rr-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.88);
-    backdrop-filter: blur(10px);
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(8px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -344,18 +344,15 @@ const submitReturn = async () => {
 }
 
 .rr-modal {
-    background: linear-gradient(180deg, #1a1a2e 0%, #16213e 50%, #0f1117 100%);
-    border: 1px solid rgba(212, 175, 55, 0.25);
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.05);
     border-radius: 28px;
     width: 100%;
     max-width: 680px;
     max-height: 90vh;
     display: flex;
     flex-direction: column;
-    box-shadow:
-        0 30px 80px rgba(0, 0, 0, 0.6),
-        0 0 0 1px rgba(255, 255, 255, 0.03),
-        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.15);
     overflow: hidden;
 }
 
@@ -365,42 +362,43 @@ const submitReturn = async () => {
 .rr-header {
     display: flex;
     align-items: center;
-    gap: 1rem;
-    padding: 1.5rem 2rem;
-    background: linear-gradient(135deg, rgba(212, 175, 55, 0.08) 0%, rgba(212, 175, 55, 0.03) 100%);
-    border-bottom: 1px solid rgba(212, 175, 55, 0.12);
+    gap: 1.5rem;
+    padding: 1.75rem 2rem;
+    background: #fafafa;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
     position: relative;
 }
 
 .rr-header-icon {
     width: 48px;
     height: 48px;
-    background: linear-gradient(135deg, #d4af37, #c9a227);
+    background: #1a1a1a;
     border-radius: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 1.3rem;
-    color: #0f0f0f;
+    color: #fff;
     flex-shrink: 0;
-    box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
 }
 
 .rr-header-text h3 {
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: #fff;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #1a1a1a;
     margin: 0 0 0.2rem;
 }
 
 .rr-header-text p {
-    font-size: 0.82rem;
-    color: rgba(255, 255, 255, 0.55);
+    font-size: 0.85rem;
+    color: #666;
     margin: 0;
 }
 
 .rr-header-text strong {
-    color: #d4af37;
+    color: #1a1a1a;
+    font-weight: 800;
 }
 
 .rr-close-btn {
@@ -410,22 +408,21 @@ const submitReturn = async () => {
     transform: translateY(-50%);
     width: 38px;
     height: 38px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #fff;
+    border: 1px solid #eee;
     border-radius: 10px;
-    color: rgba(255, 255, 255, 0.55);
+    color: #adb5bd;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.25s;
-    font-size: 0.95rem;
+    transition: all 0.2s;
 }
 
 .rr-close-btn:hover {
-    background: rgba(244, 67, 54, 0.12);
-    border-color: rgba(244, 67, 54, 0.3);
-    color: #ff6b6b;
+    background: #fff5f5;
+    border-color: #fee2e2;
+    color: #dc3545;
 }
 
 /* =========================================
@@ -434,28 +431,28 @@ const submitReturn = async () => {
 .rr-body {
     flex: 1;
     overflow-y: auto;
-    padding: 1.5rem 2rem;
+    padding: 2rem;
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 2rem;
     scrollbar-width: thin;
-    scrollbar-color: rgba(212, 175, 55, 0.2) transparent;
+    scrollbar-color: rgba(0, 0, 0, 0.1) transparent;
 }
 
 .rr-body::-webkit-scrollbar { width: 4px; }
-.rr-body::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.25); border-radius: 10px; }
+.rr-body::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.15); border-radius: 10px; }
 
 /* =========================================
    TIMER BANNER
    ========================================= */
 .rr-timer-banner {
-    background: linear-gradient(135deg, rgba(76, 175, 80, 0.12) 0%, rgba(76, 175, 80, 0.06) 100%);
-    border: 1px solid rgba(76, 175, 80, 0.25);
+    background: #f0fff4;
+    border: 1px solid #c6f6d5;
     border-radius: 16px;
-    padding: 1rem 1.25rem;
+    padding: 1.25rem;
     display: flex;
     align-items: center;
-    gap: 1rem;
+    gap: 1.25rem;
     position: relative;
     overflow: hidden;
 }
@@ -475,15 +472,16 @@ const submitReturn = async () => {
 }
 
 .timer-icon {
-    width: 44px;
-    height: 44px;
-    background: rgba(76, 175, 80, 0.15);
+    width: 48px;
+    height: 48px;
+    background: #fff;
     border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.2rem;
-    color: #4caf50;
+    font-size: 1.5rem;
+    color: #38a169;
+    box-shadow: 0 4px 10px rgba(56, 161, 105, 0.1);
     flex-shrink: 0;
 }
 
@@ -494,34 +492,42 @@ const submitReturn = async () => {
 }
 
 .timer-label {
+    display: block;
     font-size: 0.8rem;
-    color: rgba(255, 255, 255, 0.6);
+    font-weight: 700;
+    color: #2f855a;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
 }
 
 .timer-value {
-    font-size: 1.3rem;
-    font-weight: 700;
-    color: #4caf50;
+    font-size: 1.4rem;
+    font-weight: 900;
+    color: #1a1a1a;
     letter-spacing: -0.5px;
 }
 
 .timer-note {
     font-size: 0.75rem;
-    color: rgba(76, 175, 80, 0.7);
+    font-weight: 700;
+    color: #38a169;
+    background: #fff;
+    padding: 0.4rem 0.75rem;
+    border-radius: 100px;
     align-self: flex-end;
 }
 
 .rr-expired-banner {
-    background: rgba(244, 67, 54, 0.08);
-    border: 1px solid rgba(244, 67, 54, 0.25);
-    border-radius: 14px;
-    padding: 1rem 1.25rem;
+    background: #fff5f5;
+    border: 1px solid #fed7d7;
+    border-radius: 16px;
+    padding: 1.25rem;
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    color: #ff6b6b;
+    gap: 1rem;
+    color: #c53030;
+    font-weight: 700;
     font-size: 0.9rem;
-    font-weight: 500;
 }
 
 .rr-expired-banner i { font-size: 1.3rem; flex-shrink: 0; }
@@ -530,69 +536,70 @@ const submitReturn = async () => {
    POLICY CARD
    ========================================= */
 .rr-policy-card {
-    background: rgba(255, 255, 255, 0.02);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 14px;
-    padding: 1rem 1.25rem;
+    background: #f8f9fa;
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    border-radius: 20px;
+    padding: 1.5rem;
 }
 
 .policy-title {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.75rem;
     font-size: 0.85rem;
-    font-weight: 700;
-    color: #d4af37;
+    font-weight: 800;
+    color: #1a1a1a;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
-    margin-bottom: 0.75rem;
+    letter-spacing: 0.1em;
+    margin-bottom: 1.25rem;
 }
 
 .policy-list {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
 }
 
 .policy-list li {
     display: flex;
     align-items: flex-start;
-    gap: 0.5rem;
-    font-size: 0.85rem;
-    color: rgba(255, 255, 255, 0.7);
+    gap: 0.75rem;
+    font-size: 0.9rem;
+    color: #4a5568;
+    font-weight: 500;
 }
 
-.policy-list li i.bi-check2 { color: #4caf50; flex-shrink: 0; margin-top: 2px; }
-.policy-list li i.bi-info-circle { color: #2196f3; flex-shrink: 0; margin-top: 2px; }
+.policy-list li i.bi-check2 { font-size: 1.1rem; color: #38a169; flex-shrink: 0; margin-top: 2px; }
+.policy-list li i.bi-info-circle { font-size: 1.1rem; color: #2196f3; flex-shrink: 0; margin-top: 2px; }
 
 /* =========================================
    SECTION
    ========================================= */
-.rr-section { display: flex; flex-direction: column; gap: 0.75rem; }
+.rr-section { display: flex; flex-direction: column; gap: 1rem; }
 
 .rr-section-title {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    font-size: 0.9rem;
-    font-weight: 700;
-    color: #fff;
+    gap: 0.75rem;
+    font-size: 1rem;
+    font-weight: 800;
+    color: #1a1a1a;
 }
 
-.rr-section-title i { color: #d4af37; }
-.required { color: #f44336; margin-left: 2px; }
-.optional { font-size: 0.78rem; color: rgba(255, 255, 255, 0.4); font-weight: 400; }
+.rr-section-title i { color: #adb5bd; }
+.required { color: #e53e3e; margin-left: 2px; }
+.optional { font-size: 0.8rem; font-weight: 500; color: #adb5bd; }
 
 /* =========================================
    REASON GRID
    ========================================= */
 .reason-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.6rem;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
 }
 
 .reason-card {
@@ -604,69 +611,68 @@ const submitReturn = async () => {
 
 .reason-card-inner {
     display: flex;
-    align-items: flex-start;
-    gap: 0.65rem;
-    padding: 0.85rem 1rem;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 12px;
-    transition: all 0.25s;
-    font-size: 0.85rem;
-    color: rgba(255, 255, 255, 0.75);
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    background: #fff;
+    border: 1.5px solid #eee;
+    border-radius: 16px;
+    transition: all 0.2s;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #4a5568;
     line-height: 1.4;
 }
 
 .reason-card:hover .reason-card-inner {
-    background: rgba(212, 175, 55, 0.06);
-    border-color: rgba(212, 175, 55, 0.2);
-    color: #fff;
+    border-color: #1a1a1a;
+    background: #fdfdfd;
+    color: #1a1a1a;
 }
 
 .reason-card.active .reason-card-inner {
-    background: rgba(212, 175, 55, 0.1);
-    border-color: rgba(212, 175, 55, 0.5);
-    color: #fff;
+    border-color: #1a1a1a;
+    background: #fafafa;
+    color: #1a1a1a;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
 .reason-radio-dot {
-    width: 18px;
-    height: 18px;
-    border: 2px solid rgba(255, 255, 255, 0.2);
+    width: 20px;
+    height: 20px;
+    border: 2px solid #eee;
     border-radius: 50%;
     flex-shrink: 0;
-    margin-top: 1px;
-    transition: all 0.25s;
+    margin-top: 0px;
+    transition: all 0.2s;
     position: relative;
 }
 
 .reason-card.active .reason-radio-dot {
-    border-color: #d4af37;
-    background: rgba(212, 175, 55, 0.15);
+    border-color: #1a1a1a;
+    background: transparent;
 }
 
 .reason-card.active .reason-radio-dot::after {
     content: '';
     position: absolute;
-    width: 8px;
-    height: 8px;
-    background: #d4af37;
+    inset: 4px;
+    background: #1a1a1a;
     border-radius: 50%;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
 }
 
 /* =========================================
    CUSTOM REASON
    ========================================= */
 .custom-reason-box {
-    background: rgba(255, 255, 255, 0.02);
-    border: 1px solid rgba(212, 175, 55, 0.15);
-    border-radius: 14px;
+    background: #f8f9fa;
+    border: 1px solid #eee;
+    border-radius: 16px;
     padding: 1rem;
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
 }
 
 .custom-reason-label {
@@ -675,33 +681,38 @@ const submitReturn = async () => {
     gap: 0.5rem;
     font-size: 0.82rem;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.7);
+    color: #4a5568;
 }
 
-.custom-reason-label i { color: #d4af37; }
+.custom-reason-label i { color: #adb5bd; }
 
 .rr-textarea {
     width: 100%;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 10px;
-    color: #fff;
-    padding: 0.75rem 1rem;
-    font-size: 0.88rem;
+    background: #fdfdfd;
+    border: 1.5px solid #eee;
+    border-radius: 16px;
+    color: #1a1a1a;
+    padding: 1.25rem;
+    font-size: 0.95rem;
     font-family: inherit;
+    font-weight: 500;
     outline: none;
     resize: vertical;
-    min-height: 90px;
-    transition: border-color 0.25s;
+    min-height: 120px;
+    transition: all 0.2s;
     box-sizing: border-box;
 }
 
-.rr-textarea:focus { border-color: rgba(212, 175, 55, 0.4); }
-.rr-textarea::placeholder { color: rgba(255, 255, 255, 0.25); }
+.rr-textarea:focus {
+    border-color: #1a1a1a;
+    box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.05);
+}
+.rr-textarea::placeholder { color: #adb5bd; }
 
 .char-count {
     font-size: 0.75rem;
-    color: rgba(255, 255, 255, 0.35);
+    font-weight: 700;
+    color: #adb5bd;
     text-align: right;
 }
 
@@ -709,25 +720,25 @@ const submitReturn = async () => {
    DROPZONE
    ========================================= */
 .rr-dropzone {
-    border: 2px dashed rgba(255, 255, 255, 0.12);
-    border-radius: 16px;
-    padding: 2rem;
+    border: 2px dashed #eee;
+    border-radius: 20px;
+    padding: 3rem;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all 0.3s;
-    background: rgba(255, 255, 255, 0.02);
+    transition: all 0.2s;
+    background: #fafafa;
 }
 
 .rr-dropzone:hover:not(.disabled) {
-    border-color: rgba(212, 175, 55, 0.35);
-    background: rgba(212, 175, 55, 0.04);
+    border-color: #adb5bd;
+    background: #f8f9fa;
 }
 
 .rr-dropzone.dragging {
-    border-color: #d4af37;
-    background: rgba(212, 175, 55, 0.08);
+    border-color: #1a1a1a;
+    background: rgba(0, 0, 0, 0.02);
     transform: scale(1.01);
 }
 
@@ -747,27 +758,27 @@ const submitReturn = async () => {
 .dropzone-icon {
     width: 52px;
     height: 52px;
-    background: rgba(212, 175, 55, 0.08);
+    background: #f0f0f0;
     border-radius: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.5rem;
-    color: rgba(212, 175, 55, 0.6);
-    margin-bottom: 0.25rem;
+    font-size: 2.5rem;
+    color: #adb5bd;
+    margin-bottom: 1rem;
 }
 
 .dropzone-text {
-    font-size: 0.9rem;
-    color: rgba(255, 255, 255, 0.65);
-    margin: 0;
+    font-size: 0.95rem;
+    color: #4a5568;
+    margin: 0 0 0.5rem;
 }
 
-.dropzone-link { color: #d4af37; text-decoration: underline; }
+.dropzone-link { color: #1a1a1a; font-weight: 800; text-decoration: underline; }
 
 .dropzone-hint {
-    font-size: 0.78rem;
-    color: rgba(255, 255, 255, 0.3);
+    font-size: 0.8rem;
+    color: #adb5bd;
     margin: 0;
 }
 
@@ -777,16 +788,16 @@ const submitReturn = async () => {
 .image-preview-grid {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
+    gap: 1rem;
 }
 
 .image-thumb {
-    width: 90px;
-    height: 90px;
-    border-radius: 12px;
+    width: 100px;
+    height: 100px;
+    border-radius: 16px;
     overflow: hidden;
     position: relative;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1.5px solid #eee;
     cursor: pointer;
 }
 
@@ -817,13 +828,13 @@ const submitReturn = async () => {
 
 .remove-img-btn {
     position: absolute;
-    top: 4px;
-    right: 4px;
-    width: 22px;
-    height: 22px;
-    background: rgba(244, 67, 54, 0.85);
+    top: 0.5rem;
+    right: 0.5rem;
+    width: 24px;
+    height: 24px;
+    background: rgba(0, 0, 0, 0.6);
     border: none;
-    border-radius: 6px;
+    border-radius: 50%;
     color: #fff;
     cursor: pointer;
     display: flex;
@@ -832,26 +843,28 @@ const submitReturn = async () => {
     font-size: 0.8rem;
     z-index: 2;
     transition: all 0.2s;
+    backdrop-filter: blur(4px);
 }
 
-.remove-img-btn:hover { background: #f44336; transform: scale(1.1); }
+.remove-img-btn:hover { background: #dc3545; transform: scale(1.1); }
 
 .image-thumb.add-more {
-    background: rgba(255, 255, 255, 0.03);
-    border: 2px dashed rgba(255, 255, 255, 0.12);
+    background: #f8f9fa;
+    border: 1.5px dashed #adb5bd;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 0.25rem;
-    color: rgba(255, 255, 255, 0.35);
+    color: #adb5bd;
     font-size: 0.75rem;
+    font-weight: 700;
     transition: all 0.25s;
 }
 
 .image-thumb.add-more:hover {
-    border-color: rgba(212, 175, 55, 0.35);
-    color: #d4af37;
+    border-color: #1a1a1a;
+    color: #1a1a1a;
 }
 
 .image-thumb.add-more i { font-size: 1.3rem; }
@@ -860,8 +873,8 @@ const submitReturn = async () => {
    NOTICE
    ========================================= */
 .rr-notice {
-    background: rgba(33, 150, 243, 0.06);
-    border: 1px solid rgba(33, 150, 243, 0.15);
+    background: #e0f2f7;
+    border: 1px solid #b3e0f2;
     border-radius: 12px;
     padding: 1rem;
     display: flex;
@@ -878,7 +891,7 @@ const submitReturn = async () => {
 
 .rr-notice p {
     font-size: 0.82rem;
-    color: rgba(255, 255, 255, 0.6);
+    color: #4a5568;
     margin: 0;
     line-height: 1.6;
 }
@@ -887,62 +900,62 @@ const submitReturn = async () => {
    FOOTER
    ========================================= */
 .rr-footer {
-    padding: 1.25rem 2rem 1.5rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    padding: 1.5rem 2rem;
+    border-top: 1px solid #f0f0f0;
     display: flex;
     justify-content: flex-end;
     gap: 1rem;
-    background: rgba(0, 0, 0, 0.2);
+    background: #fff;
 }
 
 .rr-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.75rem 1.5rem;
-    border-radius: 12px;
-    font-size: 0.9rem;
-    font-weight: 600;
+    gap: 0.75rem;
+    padding: 0.875rem 1.75rem;
+    border-radius: 14px;
+    font-size: 0.95rem;
+    font-weight: 700;
     cursor: pointer;
     border: none;
-    transition: all 0.3s;
+    transition: all 0.2s;
     font-family: inherit;
 }
 
 .rr-btn:disabled {
-    opacity: 0.45;
+    opacity: 0.5;
     cursor: not-allowed;
     transform: none !important;
 }
 
 .rr-btn-cancel {
-    background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    color: rgba(255, 255, 255, 0.7);
+    background: #f8f9fa;
+    border: 1px solid #f0f0f0;
+    color: #4a5568;
 }
 
 .rr-btn-cancel:hover:not(:disabled) {
-    border-color: rgba(255, 255, 255, 0.3);
-    color: #fff;
-    background: rgba(255, 255, 255, 0.04);
+    background: #edf2f7;
+    border-color: #e2e8f0;
+    color: #2d3748;
 }
 
 .rr-btn-submit {
-    background: linear-gradient(135deg, #d4af37 0%, #c9a227 100%);
-    color: #0f0f0f;
-    box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+    background: #1a1a1a;
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
 }
 
 .rr-btn-submit:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(212, 175, 55, 0.45);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
 }
 
 .btn-spinner {
     width: 16px;
     height: 16px;
-    border: 2px solid rgba(0, 0, 0, 0.3);
-    border-top-color: #0f0f0f;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #fff;
     border-radius: 50%;
     animation: spin 0.7s linear infinite;
 }

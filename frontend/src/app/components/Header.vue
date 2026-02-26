@@ -163,7 +163,10 @@
                     <div class="fw-800 text-main small text-uppercase ls-widest">TÀI KHOẢN</div>
                     <div class="text-muted smaller mt-1">{{ user.email }}</div>
                   </li>
-                  <li><router-link to="/profile" class="dropdown-item-lux">Hồ sơ của tôi</router-link></li>
+                  <li><router-link to="/account/profile" class="dropdown-item-lux">Hồ sơ của tôi</router-link></li>
+                  <li><router-link to="/account/orders" class="dropdown-item-lux">Đơn hàng của tôi</router-link></li>
+                  <li><router-link to="/account/addresses" class="dropdown-item-lux">Địa chỉ của tôi</router-link></li>
+                  <li><router-link to="/account/change-password" class="dropdown-item-lux">Đổi mật khẩu</router-link></li>
                   <li><hr class="dropdown-divider"></li>
                   <li><button @click="handleLogout" class="dropdown-item-lux text-danger">Đăng xuất</button></li>
                 </ul>
