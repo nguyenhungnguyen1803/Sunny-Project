@@ -34,6 +34,7 @@ public class PurchaseOrderService {
     /**
      * Get all purchase orders
      */
+    @Transactional(readOnly = true)
     public List<PurchaseOrderDTO> getAllPurchaseOrders() {
         return purchaseOrderRepository.findAll().stream()
                 .map(this::toDTO)
@@ -43,6 +44,7 @@ public class PurchaseOrderService {
     /**
      * Get purchase order by ID with items
      */
+    @Transactional(readOnly = true)
     public PurchaseOrderDTO getPurchaseOrderById(Long id) {
         PurchaseOrder po = purchaseOrderRepository.findByIdWithItems(id)
                 .orElseThrow(() -> new RuntimeException("Purchase order not found with id: " + id));
@@ -52,6 +54,7 @@ public class PurchaseOrderService {
     /**
      * Get purchase orders by status
      */
+    @Transactional(readOnly = true)
     public List<PurchaseOrderDTO> getPurchaseOrdersByStatus(String status) {
         PurchaseOrder.Status poStatus = PurchaseOrder.Status.valueOf(status);
         return purchaseOrderRepository.findByStatus(poStatus).stream()
@@ -62,6 +65,7 @@ public class PurchaseOrderService {
     /**
      * Search purchase orders with filters
      */
+    @Transactional(readOnly = true)
     public List<PurchaseOrderDTO> getPurchaseOrdersWithFilters(
             String poNumber, Long supplierId, LocalDate startDate, LocalDate endDate, String status) {
 
@@ -320,17 +324,27 @@ public class PurchaseOrderService {
         PurchaseOrderDTO dto = new PurchaseOrderDTO();
         dto.setId(po.getId());
         dto.setPoNumber(po.getPoNumber());
-        dto.setSupplierId(po.getSupplier().getId());
-        dto.setSupplierName(po.getSupplier().getName());
+
+        if (po.getSupplier() != null) {
+            dto.setSupplierId(po.getSupplier().getId());
+            dto.setSupplierName(po.getSupplier().getName());
+        }
+
         dto.setOrderDate(po.getOrderDate());
         dto.setExpectedDeliveryDate(po.getExpectedDeliveryDate());
         dto.setActualDeliveryDate(po.getActualDeliveryDate());
-        dto.setStatus(po.getStatus().name());
+        dto.setStatus(po.getStatus() != null ? po.getStatus().name() : null);
         dto.setSubtotal(po.getSubtotal());
         dto.setTaxAmount(po.getTaxAmount());
         dto.setShippingFee(po.getShippingFee());
         dto.setTotalAmount(po.getTotalAmount());
         dto.setNotes(po.getNotes());
+
+        if (po.getCreatedBy() != null) {
+            dto.setCreatedById(po.getCreatedBy().getId());
+            dto.setCreatedByName(po.getCreatedBy().getUsername()); // Use username as name if full name not available
+        }
+
         dto.setCreatedAt(po.getCreatedAt());
         dto.setUpdatedAt(po.getUpdatedAt());
 

@@ -38,27 +38,44 @@ public class SystemConfigService {
                         c -> c.getConfigValue() != null ? c.getConfigValue() : ""));
     }
 
+
     /**
-     * Save/update a batch of configs for a given group.
-     * Creates new entry if not exists, updates if exists.
+     * Detect value_type from the string representation.
+     * Returns: BOOLEAN | NUMBER | JSON | STRING
      */
+
+    private String detectValueType(String value) {
+        if (value == null || value.isEmpty()) return "STRING";
+        String trimmed = value.trim();
+        if ("true".equalsIgnoreCase(trimmed) || "false".equalsIgnoreCase(trimmed)) return "BOOLEAN";
+        if (trimmed.startsWith("[") || trimmed.startsWith("{")) return "JSON";
+        try {
+            new java.math.BigDecimal(trimmed);
+            return "NUMBER";
+        } catch (NumberFormatException ignored) {}
+        return "STRING";
+    }
+
     @Transactional
     public void saveGroupConfigs(String group, Map<String, String> keyValues) {
         for (Map.Entry<String, String> entry : keyValues.entrySet()) {
             String key = entry.getKey();
             String value = entry.getValue() != null ? entry.getValue() : "";
+            String valueType = detectValueType(value);
 
             Optional<SystemConfig> existing = systemConfigRepository
                     .findByConfigGroupAndConfigKey(group, key);
 
             if (existing.isPresent()) {
                 existing.get().setConfigValue(value);
+                existing.get().setValueType(valueType);
                 systemConfigRepository.save(existing.get());
             } else {
                 SystemConfig config = new SystemConfig();
                 config.setConfigGroup(group);
                 config.setConfigKey(key);
                 config.setConfigValue(value);
+                config.setValueType(valueType);
                 systemConfigRepository.save(config);
             }
         }

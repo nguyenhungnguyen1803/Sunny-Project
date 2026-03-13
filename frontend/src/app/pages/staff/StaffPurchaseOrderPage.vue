@@ -360,9 +360,15 @@ const fetchPurchaseOrders = async () => {
             status: filterStatus.value || null,
             poNumber: filterPoNumber.value || null
         };
+        console.log('Fetching purchase orders with params:', params);
         const res = await purchaseOrderService.staffGetAll(params);
         purchaseOrders.value = res.data;
     } catch (error) {
+        console.error('Error fetching purchase orders:', error);
+        if (error.response) {
+            console.error('Response data:', error.response.data);
+            console.error('Response status:', error.response.status);
+        }
         ElMessage.error('Không thể tải danh sách phiếu nhập');
     } finally {
         loading.value = false;
@@ -372,9 +378,15 @@ const fetchPurchaseOrders = async () => {
 const fetchLowStock = async () => {
     loadingLowStock.value = true;
     try {
+        console.log('Fetching low stock items...');
         const res = await inventoryService.getLowStock();
         lowStockItems.value = res.lowStock;
     } catch (error) {
+        console.error('Error fetching low stock:', error);
+        if (error.response) {
+            console.error('Response data:', error.response.data);
+            console.error('Response status:', error.response.status);
+        }
         ElMessage.error('Không thể tải danh sách sản phẩm sắp hết');
     } finally {
         loadingLowStock.value = false;
