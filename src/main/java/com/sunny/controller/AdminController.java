@@ -655,10 +655,23 @@ public class AdminController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<CategoryDTO>> getAllCategories() {
         List<Category> categories = categoryRepository.findAll();
+        Map<Long, Integer> productCounts = getProductCountsMap();
+        
         List<CategoryDTO> categoryDTOs = categories.stream()
-                .map(this::mapToCategoryDTO)
+                .map(cat -> mapToCategoryDTO(cat, productCounts.getOrDefault(cat.getId(), 0)))
                 .collect(Collectors.toList());
         return ResponseEntity.ok(categoryDTOs);
+    }
+
+    private Map<Long, Integer> getProductCountsMap() {
+        List<Object[]> counts = productRepository.countProductsByCategory();
+        Map<Long, Integer> countsMap = new HashMap<>();
+        for (Object[] row : counts) {
+            Number categoryId = (Number) row[0];
+            Number count = (Number) row[1];
+            countsMap.put(categoryId.longValue(), count.intValue());
+        }
+        return countsMap;
     }
 
     @GetMapping("/categories/{id}")
@@ -666,7 +679,8 @@ public class AdminController {
     public ResponseEntity<CategoryDTO> getCategoryById(@PathVariable Long id) {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Danh mục không tồn tại"));
-        return ResponseEntity.ok(mapToCategoryDTO(category));
+        Map<Long, Integer> countsMap = getProductCountsMap();
+        return ResponseEntity.ok(mapToCategoryDTO(category, countsMap.getOrDefault(id, 0)));
     }
 
     @PostMapping("/categories")
@@ -698,7 +712,7 @@ public class AdminController {
             }
 
             category = categoryRepository.save(category);
-            return ResponseEntity.status(HttpStatus.CREATED).body(mapToCategoryDTO(category));
+            return ResponseEntity.status(HttpStatus.CREATED).body(mapToCategoryDTO(category, 0));
         } catch (Exception e) {
             Map<String, String> error = new HashMap<>();
             error.put("message", e.getMessage());
@@ -761,7 +775,7 @@ public class AdminController {
             }
 
             category = categoryRepository.save(category);
-            return ResponseEntity.ok(mapToCategoryDTO(category));
+            return ResponseEntity.ok(mapToCategoryDTO(category, getProductCountsMap().getOrDefault(category.getId(), 0)));
         } catch (Exception e) {
             Map<String, String> error = new HashMap<>();
             error.put("message", e.getMessage());
@@ -806,7 +820,7 @@ public class AdminController {
         }
     }
 
-    private CategoryDTO mapToCategoryDTO(Category category) {
+    private CategoryDTO mapToCategoryDTO(Category category, Integer productCount) {
         return new CategoryDTO(
                 category.getId(),
                 category.getName(),
@@ -816,6 +830,7 @@ public class AdminController {
                 category.getParent() != null ? category.getParent().getId() : null,
                 category.getIsActive(),
                 category.getShowOnHomepage(),
+                productCount,
                 category.getCreatedAt(),
                 category.getUpdatedAt());
     }

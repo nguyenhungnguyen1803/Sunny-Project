@@ -162,7 +162,19 @@
           label-position="top"
           class="lux-form-grid"
         >
-          <div class="row g-4">
+          <div class="lux-step-indicator mb-4 d-flex justify-content-center gap-4">
+            <div :class="['step-item-lux', currentStep === 1 ? 'active' : 'passed']" @click="currentStep = 1">
+              <div class="step-circle">1</div>
+              <span class="step-label">Thông tin cơ bản</span>
+            </div>
+            <div :class="['step-item-lux', currentStep === 2 ? 'active' : 'pending']" @click="currentStep = 2">
+              <div class="step-circle">2</div>
+              <span class="step-label">Giá & Biến thể</span>
+            </div>
+          </div>
+
+          <!-- STEP 1: THÔNG TIN CƠ BẢN -->
+          <div v-show="currentStep === 1" class="row g-4">
             <!-- Left Panel: Content -->
             <div class="col-lg-8">
               <div class="form-section-lux mb-4">
@@ -237,6 +249,68 @@
                   />
                 </el-form-item>
               </div>
+            </div>
+
+            <!-- Right Panel (Step 1): Visuals & Tags -->
+            <div class="col-lg-4">
+              <div class="form-section-lux mb-4">
+                <div class="section-header-lux mb-3">
+                  <h6 class="fw-800 text-main mb-1">HÌNH ẢNH HIỂN THỊ</h6>
+                  <p class="text-muted x-small ls-wide">Hình đầu tiên là ảnh mặc định của sản phẩm</p>
+                </div>
+
+                <!-- Sortable image rows -->
+                <div
+                  v-for="(url, index) in productForm.imageUrls"
+                  :key="index"
+                  class="img-row-lux mb-2"
+                  :class="{ 'is-primary-row': index === 0 }"
+                >
+                  <!-- Thumbnail -->
+                  <div class="img-thumb-wrap">
+                    <img :src="url || '/placeholder.png'" class="img-thumb" alt="thumb" />
+                    <span v-if="index === 0" class="primary-dot-badge">PRIMARY</span>
+                  </div>
+
+                  <!-- URL input -->
+                  <el-input v-model="productForm.imageUrls[index]" size="small" placeholder="URL hình ảnh..." class="flex-1" />
+
+                  <!-- Controls -->
+                  <div class="img-controls d-flex flex-column gap-1">
+                    <button type="button" class="move-btn" :disabled="index === 0" @click="moveImageUp(index)" title="Di chuyển lên">
+                      <i class="bi bi-chevron-up"></i>
+                    </button>
+                    <button type="button" class="move-btn" :disabled="index === productForm.imageUrls.length - 1" @click="moveImageDown(index)" title="Di chuyển xuống">
+                      <i class="bi bi-chevron-down"></i>
+                    </button>
+                  </div>
+
+                  <!-- Delete -->
+                  <button type="button" v-if="productForm.imageUrls.length > 1" class="lux-icon-btn danger x-small-btn" @click="removeImageUrl(index)">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                </div>
+
+                <el-button link type="primary" size="small" class="mt-2 fw-bold ls-wide" @click="addImageUrl">+ THÊM HÌNH ẢNH</el-button>
+              </div>
+
+              <div class="form-section-lux">
+                <div class="section-header-lux mb-3">
+                  <h6 class="fw-800 text-main mb-1">TRẠNG THÁI & HIỂN THỊ</h6>
+                </div>
+                <div class="lux-switch-group">
+                  <div class="switch-item-lux d-flex justify-content-between align-items-center">
+                    <span class="x-small fw-bold ls-wide text-uppercase">Hoạt Động</span>
+                    <el-switch v-model="productForm.isActive" active-color="#28a745" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 2: GIÁ & THUỘC TÍNH (Luôn chiếm toàn dòng) -->
+          <div v-show="currentStep === 2" class="row g-4">
+            <div class="col-12">
 
               <div class="form-section-lux mb-4">
                 <div class="section-header-lux mb-3">
@@ -268,9 +342,18 @@
               </div>
 
               <div class="form-section-lux mb-4">
-                <div class="section-header-lux mb-3">
-                  <h6 class="fw-800 text-main mb-1">THUỘC TÍNH SẢN PHẨM</h6>
-                  <p class="text-muted x-small ls-wide">Kích thước, Màu sắc & Chất liệu</p>
+                <div class="section-header-lux mb-3 d-flex justify-content-between align-items-end">
+                  <div>
+                    <h6 class="fw-800 text-main mb-1">THUỘC TÍNH SẢN PHẨM</h6>
+                    <p class="text-muted x-small ls-wide">Kích thước, Màu sắc & Chất liệu</p>
+                  </div>
+                  <div class="d-flex gap-1 mb-1">
+                    <el-button-group size="small">
+                      <el-button @click="applySizePreset('CLOTHING')">ÁO/QUẦN</el-button>
+                      <el-button @click="applySizePreset('SHOES')">GIÀY DÉP</el-button>
+                      <el-button @click="applySizePreset('ACCESSORIES')">PHỤ KIỆN</el-button>
+                    </el-button-group>
+                  </div>
                 </div>
                 
                 <div class="row g-3">
@@ -278,28 +361,34 @@
                     <div class="d-flex justify-content-between align-items-center mb-2">
                       <label class="x-small fw-bold ls-wide text-uppercase mb-0">Kích thước</label>
                       <div class="d-flex gap-2">
-                        <el-input v-model="newSizeInput" size="small" placeholder="Thêm size (vđ: 40, 3XL)" style="width: 150px;" @keyup.enter="addNewSize" />
+                        <el-input v-model="newSizeInput" size="small" placeholder="Thêm size..." style="width: 120px;" @keyup.enter="addNewSize" />
                         <el-button size="small" type="primary" @click="addNewSize" circle><i class="bi bi-plus"></i></el-button>
                       </div>
                     </div>
                     <el-checkbox-group v-model="selectedAttributes.size" class="lux-check-group">
-                      <el-checkbox-button v-for="s in attributeOptions.size" :key="s" :label="s">{{s}}</el-checkbox-button>
+                      <el-checkbox-button v-for="s in attributeOptions.size" :key="s" :label="s">
+                        <div class="d-flex align-items-center gap-2">
+                          {{s}}
+                          <i class="bi bi-x-circle-fill text-muted x-small-delete" @click.stop="removeAttributeOption('size', s)"></i>
+                        </div>
+                      </el-checkbox-button>
                     </el-checkbox-group>
                   </div>
                   <div class="col-12 mt-3">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                       <label class="x-small fw-bold ls-wide text-uppercase mb-0">Màu sắc</label>
                       <div class="d-flex gap-2 align-items-center">
-                        <el-input v-model="newColorInput.name" size="small" placeholder="Tên màu" style="width: 120px;" @keyup.enter="addNewColor" />
+                        <el-input v-model="newColorInput.name" size="small" placeholder="Tên màu" style="width: 100px;" @keyup.enter="addNewColor" />
                         <el-color-picker v-model="newColorInput.hex" size="small" />
                         <el-button size="small" type="primary" @click="addNewColor" circle><i class="bi bi-plus"></i></el-button>
                       </div>
                     </div>
                     <el-checkbox-group v-model="selectedAttributes.color" class="lux-check-group">
                       <el-checkbox-button v-for="c in attributeOptions.color" :key="c" :label="c">
-                        <div class="d-flex align-items-center gap-1">
+                        <div class="d-flex align-items-center gap-2">
                           <span v-if="getColorHex(c)" class="color-dot-mini" :style="{ background: getColorHex(c) }"></span>
                           {{c}}
+                          <i class="bi bi-x-circle-fill text-muted x-small-delete" @click.stop="removeAttributeOption('color', c)"></i>
                         </div>
                       </el-checkbox-button>
                     </el-checkbox-group>
@@ -344,62 +433,38 @@
                 </div>
               </div>
             </div>
-
-            <!-- Right Panel: Visuals & Tags -->
-            <div class="col-lg-4">
-              <div class="form-section-lux mb-4">
-                <div class="section-header-lux mb-3">
-                  <h6 class="fw-800 text-main mb-1">HÌNH ẢNH HIỂN THỊ</h6>
-                  <p class="text-muted x-small ls-wide">URL hình ảnh sản phẩm</p>
-                </div>
-                
-                <div class="main-img-preview-lux mb-3">
-                  <img :src="productForm.imageUrls[0] || '/placeholder.png'" class="preview-img" alt="preview" />
-                  <div class="preview-badge">PRIMARY</div>
-                </div>
-
-                <div v-for="(url, index) in productForm.imageUrls" :key="index" class="mb-2">
-                  <div class="d-flex gap-2">
-                    <el-input v-model="productForm.imageUrls[index]" size="small" placeholder="URL hình ảnh..." />
-                    <button v-if="productForm.imageUrls.length > 1" class="lux-icon-btn danger x-small-btn" @click="removeImageUrl(index)">
-                      <i class="bi bi-x-lg"></i>
-                    </button>
-                  </div>
-                </div>
-                <el-button link type="primary" size="small" class="mt-2 fw-bold ls-wide" @click="addImageUrl">+ THÊM HÌNH ẢNH</el-button>
-              </div>
-
-              <div class="form-section-lux">
-                <div class="section-header-lux mb-3">
-                  <h6 class="fw-800 text-main mb-1">TRẠNG THÁI & HIỂN THỊ</h6>
-                </div>
-                <div class="lux-switch-group">
-                  <div class="switch-item-lux d-flex justify-content-between align-items-center mb-3">
-                    <span class="x-small fw-bold ls-wide text-uppercase">Hoạt Động</span>
-                    <el-switch v-model="productForm.isActive" active-color="#28a745" />
-                  </div>
-                  <div class="switch-item-lux d-flex justify-content-between align-items-center mb-3">
-                    <span class="x-small fw-bold ls-wide text-uppercase">Nổi Bật</span>
-                    <el-switch v-model="productForm.isFeatured" />
-                  </div>
-                  <div class="switch-item-lux d-flex justify-content-between align-items-center">
-                    <span class="x-small fw-bold ls-wide text-uppercase">Mới Nhất</span>
-                    <el-switch v-model="productForm.isNew" />
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
         </el-form>
       </div>
 
       <template #footer>
-        <div class="dialog-lux-footer d-flex gap-3 justify-content-end p-4 border-top">
-          <button class="lux-secondary-btn" @click="dialogVisible = false">HỦY BỎ</button>
-          <button class="lux-primary-btn" @click="handleSubmit" :disabled="submitting">
-            <span v-if="!submitting">{{ isEditMode ? 'CẬP NHẬT NGAY' : 'TẠO SẢN PHẨM' }}</span>
-            <span v-else><i class="bi bi-hourglass-split me-2"></i>ĐANG XỬ LÝ...</span>
-          </button>
+        <div class="dialog-lux-footer d-flex gap-3 justify-content-between p-3 border-top">
+          <!-- Left side actions -->
+          <div>
+            <button v-if="currentStep === 2" class="lux-secondary-btn" @click="currentStep = 1">
+              <i class="bi bi-arrow-left me-2"></i> QUAY LẠI
+            </button>
+            <button v-if="currentStep === 1" class="lux-secondary-btn border-0" @click="dialogVisible = false">
+              HỦY BỎ
+            </button>
+          </div>
+          
+          <!-- Right side actions -->
+          <div class="d-flex gap-3">
+            <button v-if="currentStep === 1" class="lux-secondary-btn" @click="handleSubmit" :disabled="submitting">
+              <span v-if="!submitting">LƯU CƠ BẢN</span>
+              <span v-else><i class="bi bi-hourglass-split me-2"></i>ĐANG XỬ LÝ...</span>
+            </button>
+            
+            <button v-if="currentStep === 1" class="lux-primary-btn" @click="handleNextStep">
+              TIẾP TỤC <i class="bi bi-arrow-right ms-2"></i>
+            </button>
+
+            <button v-if="currentStep === 2" class="lux-primary-btn" @click="handleSubmit" :disabled="submitting">
+              <span v-if="!submitting"><i class="bi bi-check2-circle me-2"></i> HOÀN TẤT {{ isEditMode ? 'CẬP NHẬT' : 'TẠO MỚI' }}</span>
+              <span v-else><i class="bi bi-hourglass-split me-2"></i>ĐANG XỬ LÝ...</span>
+            </button>
+          </div>
         </div>
       </template>
     </el-dialog>
@@ -422,6 +487,8 @@ const isEditMode = ref(false);
 const submitting = ref(false);
 const productFormRef = ref(null);
 
+const currentStep = ref(1);
+
 const productForm = ref({
   name: '',
   sku: '',
@@ -436,8 +503,6 @@ const productForm = ref({
   sizeGuide: '',
   brand: '',
   isActive: true,
-  isFeatured: false,
-  isNew: false,
   imageUrls: [''],
   variants: []
 });
@@ -517,6 +582,28 @@ const getColorHex = (name) => {
   return customColorMap.value[name] || null;
 };
 
+const applySizePreset = (type) => {
+  if (type === 'CLOTHING') {
+    attributeOptions.value.size = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
+  } else if (type === 'SHOES') {
+    attributeOptions.value.size = ['36', '37', '38', '39', '40', '41', '42', '43', '44'];
+  } else if (type === 'ACCESSORIES') {
+    attributeOptions.value.size = ['One Size', 'S', 'M', 'L'];
+  }
+  // Clear selection when switching modes to avoid mixing
+  selectedAttributes.value.size = [];
+};
+
+const removeAttributeOption = (type, value) => {
+  // Remove from options
+  const optIdx = attributeOptions.value[type].indexOf(value);
+  if (optIdx > -1) attributeOptions.value[type].splice(optIdx, 1);
+  
+  // Also remove from selected
+  const selIdx = selectedAttributes.value[type].indexOf(value);
+  if (selIdx > -1) selectedAttributes.value[type].splice(selIdx, 1);
+};
+
 const formRules = {
   name: [{ required: true, message: 'Nhập tên sản phẩm', trigger: 'blur' }],
   sku: [{ required: true, message: 'Nhập mã SKU', trigger: 'blur' }],
@@ -564,12 +651,14 @@ const handleSearch = () => fetchProducts();
 
 const openAddDialog = () => {
   isEditMode.value = false;
+  currentStep.value = 1;
   resetForm();
   dialogVisible.value = true;
 };
 
 const openEditDialog = (product) => {
   isEditMode.value = true;
+  currentStep.value = 1;
   productForm.value = {
     ...product,
     price: parseFloat(product.price),
@@ -585,13 +674,27 @@ const resetForm = () => {
   productForm.value = {
     name: '', sku: '', categoryId: null, categoryIds: [], price: 0, salePrice: null,
     stockQuantity: 0, minStockLevel: 5, description: '', materialAndCare: '', sizeGuide: '', brand: '',
-    isActive: true, isFeatured: false, isNew: false, imageUrls: [''], variants: []
+    isActive: true, imageUrls: [''], variants: []
   };
   selectedAttributes.value = { size: [], color: [], material: [] };
 };
 
 const addImageUrl = () => productForm.value.imageUrls.push('');
 const removeImageUrl = (index) => productForm.value.imageUrls.splice(index, 1);
+
+const moveImageUp = (index) => {
+  if (index <= 0) return;
+  const arr = productForm.value.imageUrls;
+  [arr[index - 1], arr[index]] = [arr[index], arr[index - 1]];
+  productForm.value.imageUrls = [...arr];
+};
+
+const moveImageDown = (index) => {
+  const arr = productForm.value.imageUrls;
+  if (index >= arr.length - 1) return;
+  [arr[index + 1], arr[index]] = [arr[index], arr[index + 1]];
+  productForm.value.imageUrls = [...arr];
+};
 
 const generateVariants = () => {
   const newVariants = [];
@@ -616,6 +719,17 @@ const generateVariants = () => {
 
 const removeVariant = (index) => productForm.value.variants.splice(index, 1);
 
+const handleNextStep = async () => {
+  if (!productFormRef.value) return;
+  await productFormRef.value.validate((valid) => {
+    if (valid) {
+      currentStep.value = 2;
+    } else {
+      ElMessage.warning('Vui lòng điền đủ thông tin cơ bản trước khi tiếp tục!');
+    }
+  });
+};
+
 const handleSubmit = async () => {
   if (!productFormRef.value) return;
   await productFormRef.value.validate(async (valid) => {
@@ -623,6 +737,12 @@ const handleSubmit = async () => {
       submitting.value = true;
       try {
         const payload = { ...productForm.value };
+        
+        // Filter empty image URLs
+        if (payload.imageUrls) {
+          payload.imageUrls = payload.imageUrls.filter(url => url && url.trim() !== '');
+        }
+
         if (isEditMode.value) {
           await api.put(`/admin/products/${payload.id}`, payload);
           ElMessage.success('Cập nhật thành công');
@@ -954,4 +1074,142 @@ onMounted(() => {
 }
 
 .lux-variant-table { border-radius: 12px; overflow: hidden; }
+/* Step Wizard Styles */
+.lux-step-indicator {
+  position: relative;
+  z-index: 1;
+  padding: 10px 0 20px 0;
+}
+.step-item-lux {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  padding: 8px 24px;
+  border-radius: 30px;
+  background: #f8f9fa;
+  border: 1px solid #eee;
+  transition: all 0.3s ease;
+}
+.step-item-lux:hover {
+  background: #f1f3f5;
+}
+.step-item-lux.active {
+  background: #1a1a1a;
+  color: white;
+  border-color: #1a1a1a;
+  box-shadow: 0 4px 15px rgba(26,26,26,0.2);
+}
+.step-item-lux.passed {
+  background: #e6fffa;
+  color: #00875a;
+  border-color: #c6f6d5;
+}
+.step-item-lux.active .step-circle {
+  background: white;
+  color: #1a1a1a;
+}
+.step-item-lux.passed .step-circle {
+  background: #00875a;
+  color: white;
+}
+.step-circle {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #adb5bd;
+  color: white;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 0.8rem;
+  transition: all 0.3s ease;
+}
+.step-label {
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 0.02em;
+}
+/* Sortable image row */
+.img-row-lux {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #eee;
+  transition: box-shadow 0.2s;
+}
+.img-row-lux.is-primary-row {
+  border: 1.5px solid #1a1a1a;
+  background: #f8f8f8;
+}
+.img-thumb-wrap {
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #eee;
+}
+.img-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.primary-dot-badge {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #1a1a1a;
+  color: white;
+  font-size: 0.5rem;
+  font-weight: 800;
+  text-align: center;
+  padding: 1px 0;
+  letter-spacing: 0.05em;
+}
+.img-controls {
+  flex-shrink: 0;
+}
+.move-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 20px;
+  border: 1px solid #dee2e6;
+  border-radius: 5px;
+  background: white;
+  color: #495057;
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.move-btn:hover:not(:disabled) {
+  background: #1a1a1a;
+  color: white;
+  border-color: #1a1a1a;
+}
+.move-btn:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+.x-small-delete {
+  font-size: 0.7rem;
+  opacity: 0;
+  transition: all 0.2s;
+}
+.el-checkbox-button:hover .x-small-delete {
+  opacity: 1;
+}
+.x-small-delete:hover {
+  color: #f56c6c !important;
+  transform: scale(1.2);
+}
 </style>

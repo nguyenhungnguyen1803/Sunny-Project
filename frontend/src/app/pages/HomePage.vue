@@ -124,22 +124,23 @@ const error = ref(null);
 
 const fallbackCategoryImage = 'https://images.unsplash.com/photo-1445205170230-053b83016050?q=80&w=1200';
 
-// Split Products
-// Thiết kế mới: sản phẩm được đánh dấu isNew trong admin
+// Thiết kế mới: Sắp xếp theo ngày tạo (createdAt) mới nhất
 const newProducts = computed(() => {
-  return allProducts.value
-    .filter(p => p.isNew === true)
+  return [...allProducts.value]
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
     .slice(0, 16);
 });
 
-// Ưu đãi đặc biệt: ưu tiên sản phẩm được đánh dấu isFeatured,
-// nếu không, fallback thêm sản phẩm đang có giá sale
+// Ưu đãi đặc biệt: Sắp xếp theo % giảm giá cao nhất
 const saleProducts = computed(() => {
-  const featured = allProducts.value.filter(p => p.isFeatured === true);
-  const saleWithPrice = allProducts.value.filter(
-    p => p.salePrice && !featured.some(f => f.id === p.id)
-  );
-  return [...featured, ...saleWithPrice].slice(0, 16);
+  return [...allProducts.value]
+    .filter(p => p.salePrice && p.salePrice < p.price)
+    .sort((a, b) => {
+      const discountA = (a.price - a.salePrice) / a.price;
+      const discountB = (b.price - b.salePrice) / b.price;
+      return discountB - discountA;
+    })
+    .slice(0, 16);
 });
 
 // Pagination States

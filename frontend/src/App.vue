@@ -12,20 +12,19 @@ const router = useRouter();
 
 const hideHeaderFooter = computed(() => 
   route.path.startsWith('/admin') || 
-  route.path.startsWith('/staff') || 
-  route.path === '/maintenance'
+  route.path.startsWith('/staff')
 );
 
 // Maintenance Mode Guard
 watch(() => systemConfig.value.maintenance.enabled, (enabled) => {
-  if (enabled && user.value?.role !== 'ADMIN' && !route.path.startsWith('/admin') && route.path !== '/maintenance') {
+  if (enabled && user.value?.role !== 'ADMIN' && !route.path.startsWith('/admin') && route.path !== '/maintenance' && route.path !== '/login') {
     router.push('/maintenance');
   }
 }, { immediate: true });
 
 // Also watch route changes to enforce maintenance mode
 watch(() => route.path, (path) => {
-  if (systemConfig.value.maintenance.enabled && user.value?.role !== 'ADMIN' && !path.startsWith('/admin') && path !== '/maintenance') {
+  if (systemConfig.value.maintenance.enabled && user.value?.role !== 'ADMIN' && !path.startsWith('/admin') && path !== '/maintenance' && path !== '/login') {
     router.push('/maintenance');
   }
 });

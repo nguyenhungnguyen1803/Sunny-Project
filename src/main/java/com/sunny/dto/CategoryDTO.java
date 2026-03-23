@@ -11,6 +11,7 @@ public record CategoryDTO(
     Long parentId,
     Boolean isActive,
     Boolean showOnHomepage,
+    Integer productCount,
     LocalDateTime createdAt,
     LocalDateTime updatedAt
 ) {}
