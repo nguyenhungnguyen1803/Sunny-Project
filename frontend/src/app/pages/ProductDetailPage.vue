@@ -53,6 +53,16 @@
                     class="stage-image h-100 w-100 object-fit-cover"
                   >
                   <div class="image-overlay"></div>
+                  
+                  <!-- Navigation Arrows -->
+                  <div v-if="product.images && product.images.length > 1" class="gallery-nav">
+                    <button @click.stop="prevImage" class="nav-arrow prev" aria-label="Previous image">
+                      <i class="bi bi-chevron-left"></i>
+                    </button>
+                    <button @click.stop="nextImage" class="nav-arrow next" aria-label="Next image">
+                      <i class="bi bi-chevron-right"></i>
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -680,6 +690,29 @@ const displayPrice = computed(() => {
 
 
 
+const sortedImages = computed(() => {
+  if (!product.value?.images) return [];
+  return [...product.value.images].sort((a, b) => {
+    if (a.isPrimary) return -1;
+    if (b.isPrimary) return 1;
+    return (a.sortOrder || 0) - (b.sortOrder || 0);
+  });
+});
+
+const nextImage = () => {
+  if (!sortedImages.value.length) return;
+  const currentIndex = sortedImages.value.findIndex(img => img.imageUrl === selectedImage.value);
+  const nextIndex = (currentIndex + 1) % sortedImages.value.length;
+  selectedImage.value = sortedImages.value[nextIndex].imageUrl;
+};
+
+const prevImage = () => {
+  if (!sortedImages.value.length) return;
+  const currentIndex = sortedImages.value.findIndex(img => img.imageUrl === selectedImage.value);
+  const prevIndex = (currentIndex - 1 + sortedImages.value.length) % sortedImages.value.length;
+  selectedImage.value = sortedImages.value[prevIndex].imageUrl;
+};
+
 // Methods
 const fetchProductDetail = async () => {
   try {
@@ -1090,6 +1123,68 @@ onMounted(async () => {
   bottom: 0;
   background: linear-gradient(to bottom, transparent 60%, rgba(0,0,0,0.02));
   pointer-events: none;
+}
+
+/* Gallery Navigation Buttons */
+.gallery-nav {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 15px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: 5;
+}
+
+.main-stage:hover .gallery-nav {
+  opacity: 1;
+}
+
+.nav-arrow {
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #333;
+  font-size: 1.25rem;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: auto;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.nav-arrow:hover {
+  background: #ffffff;
+  color: var(--accent-color);
+  transform: scale(1.1);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+}
+
+.nav-arrow:active {
+  transform: scale(0.95);
+}
+
+@media (max-width: 768px) {
+  .gallery-nav {
+    opacity: 1; /* Always show on mobile */
+  }
+  .nav-arrow {
+    width: 38px;
+    height: 38px;
+    font-size: 1.1rem;
+    background: rgba(255, 255, 255, 0.6);
+  }
 }
 
 .luxury-thumbnails {
