@@ -16,6 +16,7 @@ import java.util.List;
 @RequestMapping("/api/staff/purchase-orders")
 @RequiredArgsConstructor
 @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+@CrossOrigin(origins = "*")
 public class StaffPurchaseOrderController {
 
     private final PurchaseOrderService purchaseOrderService;
@@ -27,12 +28,13 @@ public class StaffPurchaseOrderController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
             @RequestParam(required = false) String status) {
-        
+
         if (poNumber == null && supplierId == null && startDate == null && endDate == null && status == null) {
             return ResponseEntity.ok(purchaseOrderService.getAllPurchaseOrders());
         }
-        
-        return ResponseEntity.ok(purchaseOrderService.getPurchaseOrdersWithFilters(poNumber, supplierId, startDate, endDate, status));
+
+        return ResponseEntity.ok(
+                purchaseOrderService.getPurchaseOrdersWithFilters(poNumber, supplierId, startDate, endDate, status));
     }
 
     @GetMapping("/{id}")
@@ -47,7 +49,7 @@ public class StaffPurchaseOrderController {
 
     @PostMapping("/{id}/inspect")
     public ResponseEntity<PurchaseOrderDTO> inspectPurchaseOrder(
-            @PathVariable Long id, 
+            @PathVariable Long id,
             @RequestBody InspectPurchaseOrderRequest request) {
         return ResponseEntity.ok(purchaseOrderService.inspectPurchaseOrder(id, request));
     }

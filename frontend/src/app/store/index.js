@@ -32,7 +32,10 @@ const defaultConfig = {
         maxWeight: 30,
         freeShippingEnabled: true,
         codEnabled: true,
-        afterHoursDelivery: false,
+        bankingEnabled: true,
+        bankId: 'MB',
+        bankAccountNo: '0368913982',
+        bankAccountName: 'NGUYEN HUNG NGUYEN',
         returnDays: 7,
         returnPolicy: ''
     },
@@ -77,7 +80,10 @@ const parseTypedConfig = (data) => {
             'maxWeight': 'number',
             'freeShippingEnabled': 'boolean',
             'codEnabled': 'boolean',
-            'afterHoursDelivery': 'boolean',
+            'bankingEnabled': 'boolean',
+            'bankId': 'string',
+            'bankAccountNo': 'string',
+            'bankAccountName': 'string',
             'returnDays': 'number'
         },
         'seo': {

@@ -209,7 +209,7 @@
               <div class="toggle-item">
                 <div class="toggle-info">
                   <span class="toggle-label">Giao Hàng Miễn Phí</span>
-                  <span class="toggle-desc">Áp dụng khi đơn hàng đạt ngưỡng đã cài</span>
+                  <span class="toggle-desc">Áp dụng khi đơn hàng đạt ngưỡng 500k sẽ giao miễn phí</span>
                 </div>
                 <el-switch v-model="config.shipping.freeShippingEnabled" active-color="#28a745" />
               </div>
@@ -222,10 +222,35 @@
               </div>
               <div class="toggle-item">
                 <div class="toggle-info">
-                  <span class="toggle-label">Giao Hàng Ngoài Giờ Hành Chính</span>
-                  <span class="toggle-desc">Giao vào buổi tối, cuối tuần</span>
+                  <span class="toggle-label">Cho Phép Chuyển Khoản Ngân Hàng</span>
+                  <span class="toggle-desc">Thanh toán qua mã QR/Internet Banking</span>
                 </div>
-                <el-switch v-model="config.shipping.afterHoursDelivery" active-color="#28a745" />
+                <el-switch v-model="config.shipping.bankingEnabled" active-color="#28a745" />
+              </div>
+
+              <div v-if="config.shipping.bankingEnabled" class="banking-config-sub-section mt-3 p-3 rounded-3 bg-light border">
+                <el-row :gutter="20">
+                  <el-col :span="24" class="mb-3">
+                    <label class="form-label small fw-bold">Ngân hàng nhận tiền (VietQR)</label>
+                    <el-select v-model="config.shipping.bankId" placeholder="Chọn ngân hàng" class="w-100">
+                      <el-option v-for="bank in vietqrBanks" :key="bank.code" :label="`${bank.name} (${bank.code})`" :value="bank.code" />
+                    </el-select>
+                  </el-col>
+                  <el-col :span="12">
+                    <label class="form-label small fw-bold">Số tài khoản</label>
+                    <el-input 
+                      v-model="config.shipping.bankAccountNo" 
+                      placeholder="Nhập số tài khoản" 
+                    />
+                  </el-col>
+                  <el-col :span="12">
+                    <label class="form-label small fw-bold">Tên chủ tài khoản (Không dấu)</label>
+                    <el-input 
+                      v-model="config.shipping.bankAccountName" 
+                      placeholder="NGUYEN VAN A" 
+                    />
+                  </el-col>
+                </el-row>
               </div>
             </div>
           </div>
@@ -542,6 +567,19 @@ import useStore from '@/app/store/index';
 
 const { loadSystemConfig: reloadStoreConfig } = useStore();
 
+const vietqrBanks = [
+  { code: 'MB', name: 'MBBank', bin: '970422' },
+  { code: 'VCB', name: 'Vietcombank', bin: '970436' },
+  { code: 'ICB', name: 'Viettinbank', bin: '970415' },
+  { code: 'BIDV', name: 'BIDV', bin: '970418' },
+  { code: 'ACB', name: 'ACB', bin: '970416' },
+  { code: 'TCB', name: 'Techcombank', bin: '970407' },
+  { code: 'VBA', name: 'Agribank', bin: '970405' },
+  { code: 'STB', name: 'Sacombank', bin: '970403' },
+  { code: 'TPB', name: 'TPBank', bin: '970423' },
+  { code: 'VPB', name: 'VPBank', bin: '970432' },
+];
+
 const activeTab = ref('store');
 const saving = ref(false);
 const loading = ref(false);
@@ -568,7 +606,10 @@ const defaultConfig = {
     maxWeight: 30,
     freeShippingEnabled: true,
     codEnabled: true,
-    afterHoursDelivery: false,
+    bankingEnabled: true,
+    bankId: 'MB',
+    bankAccountNo: '0368913982',
+    bankAccountName: 'NGUYEN HUNG NGUYEN',
     returnDays: 7,
     returnPolicy: 'Đổi trả trong vòng 7 ngày kể từ ngày nhận hàng. Sản phẩm phải còn nguyên vẹn, chưa qua sử dụng.',
   },
@@ -674,6 +715,11 @@ const loadConfig = async () => {
 const saveAllConfig = async () => {
   saving.value = true;
   try {
+    // Ensure account name is uppercase
+    if (config.value.shipping.bankAccountName) {
+      config.value.shipping.bankAccountName = config.value.shipping.bankAccountName.toUpperCase();
+    }
+    
     // Convert typed config to flat string maps for backend
     const payload = {};
     for (const [groupName, groupData] of Object.entries(config.value)) {

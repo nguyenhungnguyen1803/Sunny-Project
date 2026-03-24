@@ -10,5 +10,6 @@ public record ProductVariantDTO(
         String color,
         BigDecimal price,
         BigDecimal salePrice,
+        BigDecimal costPrice,
         Integer stockQuantity
 ) {}

@@ -14,5 +14,6 @@ public record ProductCardDTO(
         java.util.List<Long> categoryIds,
         java.util.List<String> categoryNames,
         Boolean isFeatured,
-        Boolean isNew
+        Boolean isNew,
+        java.time.LocalDateTime createdAt
 ) {}

@@ -63,4 +63,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     boolean existsByCategoryId(Long categoryId);
 
     long countByCreatedAtBetween(java.time.LocalDateTime start, java.time.LocalDateTime end);
+
+    @Query(value = "SELECT category_id, COUNT(*) FROM product_category_assignment GROUP BY category_id", nativeQuery = true)
+    List<Object[]> countProductsByCategory();
 }

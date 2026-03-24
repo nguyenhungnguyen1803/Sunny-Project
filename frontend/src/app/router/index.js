@@ -102,12 +102,12 @@ const routes = [
             {
                 path: 'vouchers',
                 name: 'AdminVouchers',
-                component: () => import('../pages/admin/VoucherPage.vue'),
+                component: () => import('../pages/admin/AdminVoucherPage.vue'),
             },
             {
                 path: 'vouchers/create',
                 name: 'AdminVoucherCreate',
-                component: () => import('../pages/admin/VoucherPage.vue'),
+                component: () => import('../pages/admin/AdminVoucherPage.vue'),
             },
             {
                 path: 'suppliers',

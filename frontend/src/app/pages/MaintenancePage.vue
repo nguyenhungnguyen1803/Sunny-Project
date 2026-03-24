@@ -1,5 +1,5 @@
 <template>
-  <div class="maintenance-container d-flex align-items-center justify-content-center min-vh-100 p-4">
+  <div class="maintenance-container d-flex flex-column align-items-center justify-content-center h-100 flex-grow-1 p-4 py-5">
     <div class="maintenance-card glass-card rounded-5 p-5 text-center shadow-lg">
       <div class="brand-section mb-5">
         <img src="../assets/image/sunny_logo.png" alt="Sunny Logo" class="brand-logo mb-3">

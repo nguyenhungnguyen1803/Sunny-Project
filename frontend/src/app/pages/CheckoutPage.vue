@@ -113,7 +113,7 @@
               <i class="bi bi-credit-card me-2"></i>Phương Thức Thanh Toán
             </h3>
             <div class="payment-methods">
-              <div class="form-check payment-option mb-3">
+              <div v-if="codEnabled" class="form-check payment-option mb-3">
                 <input 
                   class="form-check-input" 
                   type="radio" 
@@ -134,8 +134,12 @@
                   </div>
                 </label>
               </div>
+              <div v-else class="alert alert-warning py-2 px-3 mb-3 rounded-3 small">
+                <i class="bi bi-info-circle me-1"></i>
+                Cửa hàng hiện không hỗ trợ thanh toán khi nhận hàng (COD).
+              </div>
 
-              <div class="form-check payment-option">
+              <div v-if="bankingEnabled" class="form-check payment-option">
                 <input 
                   class="form-check-input" 
                   type="radio" 
@@ -155,6 +159,10 @@
                     </div>
                   </div>
                 </label>
+              </div>
+              <div v-else class="alert alert-info py-2 px-3 mb-0 rounded-3 small">
+                <i class="bi bi-info-circle me-1"></i>
+                Thanh toán qua ngân hàng tạm thời gián đoạn.
               </div>
             </div>
           </div>
@@ -262,15 +270,15 @@
             <div class="payment-info text-start mx-auto" style="max-width: 400px;">
               <div class="d-flex justify-content-between mb-2">
                 <span class="text-muted">Ngân hàng:</span>
-                <span class="fw-bold">MB Bank</span>
+                <span class="fw-bold">{{ systemConfig.shipping.bankId }}</span>
               </div>
               <div class="d-flex justify-content-between mb-2">
                 <span class="text-muted">Số tài khoản:</span>
-                <span class="fw-bold text-primary fs-5">0368913982</span>
+                <span class="fw-bold text-primary fs-5">{{ systemConfig.shipping.bankAccountNo }}</span>
               </div>
               <div class="d-flex justify-content-between mb-2">
                 <span class="text-muted">Chủ tài khoản:</span>
-                <span class="fw-bold text-uppercase">NGUYEN HUNG NGUYEN</span>
+                <span class="fw-bold text-uppercase">{{ systemConfig.shipping.bankAccountName }}</span>
               </div>
               <div class="d-flex justify-content-between mb-2">
                 <span class="text-muted">Số tiền:</span>
@@ -575,9 +583,16 @@ const totalAmount = computed(() => {
   return subtotal.value + shippingFee.value - discountAmount.value;
 });
 
+// Whether methods are allowed by system config
+const codEnabled = computed(() => systemConfig.value?.shipping?.codEnabled !== false);
+const bankingEnabled = computed(() => systemConfig.value?.shipping?.bankingEnabled !== false);
+
 const canPlaceOrder = computed(() => {
   if (checkoutItems.value.length === 0) return false;
   if (!selectedAddressId.value) return false;
+  // Prevent submitting if method is disabled
+  if (paymentMethod.value === 'COD' && !codEnabled.value) return false;
+  if (paymentMethod.value === 'INTERNET_BANKING' && !bankingEnabled.value) return false;
   return true;
 });
 
@@ -600,12 +615,13 @@ const qrCodeUrl = computed(() => {
   
   // OPTION 1: Dynamic VietQR (Tự động tạo mã QR theo số tiền đơn hàng)
   // Fix: Ensure amount is integer and correct account name
-  const bankId = 'MB';
-  const accountNo = '0368913982';
+  // Dynamic VietQR based on system config
+  const bankId = systemConfig.value.shipping.bankId || 'MB';
+  const accountNo = systemConfig.value.shipping.bankAccountNo || '0368913982';
   const template = 'compact2'; 
-  const amount = Math.trunc(vnpayAmount.value); // Loại bỏ số thập phân
+  const amount = Math.trunc(vnpayAmount.value);
   const content = encodeURIComponent(vnpayContent.value);
-  const accountName = encodeURIComponent('NGUYEN HUNG NGUYEN');
+  const accountName = encodeURIComponent(systemConfig.value.shipping.bankAccountName || 'NGUYEN HUNG NGUYEN');
   
   return `https://img.vietqr.io/image/${bankId}-${accountNo}-${template}.png?amount=${amount}&addInfo=${content}&accountName=${accountName}`;
 
@@ -944,6 +960,15 @@ const initializeCheckoutItems = () => {
 };
 
 onMounted(async () => {
+  // Set default payment method based on config
+  if (!codEnabled.value && bankingEnabled.value) {
+    paymentMethod.value = 'INTERNET_BANKING';
+  } else if (codEnabled.value && !bankingEnabled.value) {
+    paymentMethod.value = 'COD';
+  } else if (!codEnabled.value && !bankingEnabled.value) {
+    paymentMethod.value = ''; // No options available
+  }
+  
   loading.value = true;
   await Promise.all([
     loadProvinces(),
