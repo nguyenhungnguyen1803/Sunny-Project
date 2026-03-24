@@ -515,6 +515,7 @@ public class AdminController {
                         v.getColor(),
                         v.getPrice(),
                         v.getSalePrice(),
+                        v.getCostPrice(),
                         v.getStockQuantity()))
                 .collect(Collectors.toList());
 
@@ -614,6 +615,7 @@ public class AdminController {
             variant.setColor(dto.color());
             variant.setPrice(dto.price());
             variant.setSalePrice(dto.salePrice());
+            variant.setCostPrice(dto.costPrice());
             variant.setStockQuantity(dto.stockQuantity() != null ? dto.stockQuantity() : 0);
             variant.setIsActive(true);
 

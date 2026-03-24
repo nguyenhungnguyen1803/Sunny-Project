@@ -399,27 +399,37 @@
 
                 <div v-if="productForm.variants.length > 0" class="mt-4">
                   <el-table :data="productForm.variants" size="small" border class="lux-variant-table">
-                    <el-table-column label="Size" width="100">
+                    <el-table-column label="Size" width="90">
                       <template #default="s">
                         <el-input v-model="s.row.size" size="small" />
                       </template>
                     </el-table-column>
-                    <el-table-column label="Màu" width="120">
+                    <el-table-column label="Màu" width="100">
                       <template #default="s">
                         <el-input v-model="s.row.color" size="small" />
                       </template>
                     </el-table-column>
-                    <el-table-column prop="sku" label="SKU" width="150">
+                    <el-table-column prop="sku" label="SKU" width="140">
                       <template #default="s">
                         <el-input v-model="s.row.sku" size="small" />
                       </template>
                     </el-table-column>
-                    <el-table-column label="Giá" width="120">
+                    <el-table-column label="Giá bán" width="120">
                       <template #default="s">
                         <el-input-number v-model="s.row.price" :controls="false" size="small" style="width: 100%" />
                       </template>
                     </el-table-column>
-                    <el-table-column label="Kho" width="100">
+                    <el-table-column label="Giá giảm" width="120">
+                      <template #default="s">
+                        <el-input-number v-model="s.row.salePrice" :controls="false" size="small" style="width: 100%" placeholder="-" />
+                      </template>
+                    </el-table-column>
+                    <el-table-column label="Giá nhập" width="120">
+                      <template #default="s">
+                        <el-input-number v-model="s.row.costPrice" :controls="false" size="small" style="width: 100%" />
+                      </template>
+                    </el-table-column>
+                    <el-table-column label="Kho" width="90">
                       <template #default="s">
                         <el-input-number v-model="s.row.stockQuantity" :controls="false" size="small" style="width: 100%" />
                       </template>
@@ -708,6 +718,8 @@ const generateVariants = () => {
           size: size,
           color: color,
           price: productForm.value.price,
+          salePrice: productForm.value.salePrice || null,
+          costPrice: null,
           stockQuantity: 0,
           sku: `${productForm.value.sku}-${size.substring(0,2)}-${color.substring(0,2)}`.toUpperCase().replace(/\s+/g, '')
         });

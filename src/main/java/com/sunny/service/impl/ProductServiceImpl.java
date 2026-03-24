@@ -162,6 +162,7 @@ public class ProductServiceImpl implements ProductService {
                                                 var.getColor(),
                                                 var.getPrice(),
                                                 var.getSalePrice(),
+                                                var.getCostPrice(),
                                                 var.getStockQuantity()))
                                 .collect(Collectors.toList());
 
