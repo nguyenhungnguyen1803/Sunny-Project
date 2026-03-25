@@ -10,6 +10,7 @@ import com.sunny.repository.OrderRepository;
 import com.sunny.repository.OrderItemRepository;
 import com.sunny.repository.ProductImageRepository;
 import com.sunny.repository.ProductRepository;
+import com.sunny.repository.ProductVariantRepository;
 import com.sunny.repository.UserRepository;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +41,7 @@ public class AdminController {
     private final CategoryRepository categoryRepository;
     private final ProductImageRepository productImageRepository;
     private final OrderItemRepository orderItemRepository;
+    private final ProductVariantRepository productVariantRepository;
     private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
     private final com.sunny.service.NotificationService notificationService;
     private final com.sunny.service.RevenueService revenueService;
@@ -594,8 +596,38 @@ public class AdminController {
 
         // Track updated/new IDs to handle deletions
         java.util.Set<Long> processedVariantIds = new java.util.HashSet<>();
+        // Track SKUs in this request to detect duplicates within the request
+        java.util.Set<String> skusInRequest = new java.util.HashSet<>();
 
         for (ProductVariantDTO dto : variantDTOs) {
+            // Validate SKU uniqueness within the request
+            if (dto.sku() == null || dto.sku().trim().isEmpty()) {
+                throw new RuntimeException("Mã SKU của biến thể không được để trống");
+            }
+            String sku = dto.sku().trim().toUpperCase();
+            if (skusInRequest.contains(sku)) {
+                throw new RuntimeException("Mã SKU '" + sku + "' bị trùng lặp trong yêu cầu");
+            }
+            skusInRequest.add(sku);
+
+            // Validate SKU uniqueness against database (excluding current product's other variants)
+            java.util.Optional<ProductVariant> existingWithSku = productVariantRepository.findBySku(sku);
+            if (existingWithSku.isPresent()) {
+                ProductVariant found = existingWithSku.get();
+                // If the SKU belongs to a variant of ANOTHER product, it's a conflict
+                if (!found.getProduct().getId().equals(product.getId())) {
+                    throw new RuntimeException("Mã SKU '" + sku + "' đã tồn tại ở sản phẩm khác: " + found.getProduct().getName());
+                }
+                // If we are updating an existing variant but the SKU belongs to a DIFFERENT variant of the SAME product
+                if (dto.id() != null && !found.getId().equals(dto.id())) {
+                    throw new RuntimeException("Mã SKU '" + sku + "' đã được sử dụng bởi biến thể khác của sản phẩm này");
+                }
+                // If this is a NEW variant (dto.id == null) but the SKU already exists in DB
+                if (dto.id() == null) {
+                    throw new RuntimeException("Mã SKU '" + sku + "' đã tồn tại trong hệ thống");
+                }
+            }
+
             ProductVariant variant;
             boolean isNew = false;
             if (dto.id() != null && existingVariantsMap.containsKey(dto.id())) {
@@ -609,7 +641,7 @@ public class AdminController {
                 isNew = true;
             }
 
-            variant.setSku(dto.sku());
+            variant.setSku(sku);
             variant.setName(dto.name());
             variant.setSize(dto.size());
             variant.setColor(dto.color());
