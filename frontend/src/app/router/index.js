@@ -210,6 +210,12 @@ const routes = [
         ]
     },
     {
+        path: '/order-tracking',
+        name: 'OrderTracking',
+        component: () => import('../pages/OrderTrackingPage.vue'),
+        meta: { customerOnly: true },
+    },
+    {
         path: '/maintenance',
         name: 'Maintenance',
         component: () => import('../pages/MaintenancePage.vue'),

@@ -35,7 +35,7 @@
           <ul class="footer-menu list-unstyled mt-4">
             <li><a href="#" class="footer-link">Hướng dẫn chọn size</a></li>
             <li><a href="#" class="footer-link">Chính sách đổi trả</a></li>
-            <li><a href="#" class="footer-link">Tra cứu đơn hàng</a></li>
+            <li><router-link to="/order-tracking" class="footer-link">Tra cứu đơn hàng</router-link></li>
             <li><a href="#" class="footer-link">Liên hệ hỗ trợ</a></li>
           </ul>
         </div>
