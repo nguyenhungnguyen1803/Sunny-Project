@@ -33,7 +33,7 @@
         <div class="col-lg-2 col-md-6 col-6">
           <h5 class="footer-title">HỖ TRỢ</h5>
           <ul class="footer-menu list-unstyled mt-4">
-            <li><a href="#" class="footer-link">Hướng dẫn chọn size</a></li>
+            <li><router-link to="/size-guide" class="footer-link">Hướng dẫn chọn size</router-link></li>
             <li><a href="#" class="footer-link">Chính sách đổi trả</a></li>
             <li><a href="#" class="footer-link">Tra cứu đơn hàng</a></li>
             <li><a href="#" class="footer-link">Liên hệ hỗ trợ</a></li>
