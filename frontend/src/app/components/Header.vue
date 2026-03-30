@@ -81,16 +81,89 @@
           <!-- Action Side -->
           <div class="header-actions d-flex align-items-center gap-4">
             <!-- Minimalist Search -->
-            <form class="search-wrap-lux d-none d-xl-flex" @submit.prevent="handleSearch">
+            <form class="search-wrap-lux d-none d-xl-flex" @submit.prevent="handleSearchOrSelect" style="position:relative">
               <input 
                 type="text" 
-                placeholder="Tìm kiếm..." 
+                placeholder="Tìm kiếm sản phẩm, danh mục..." 
                 v-model="searchQuery"
                 class="lux-search-input"
+                @input="onSearchInput"
+                @focus="onSearchFocus"
+                @keydown.escape="closeSearchDropdown"
+                @keydown.down.prevent="moveActiveDown"
+                @keydown.up.prevent="moveActiveUp"
+                autocomplete="off"
               >
               <button type="submit" class="search-btn-icon">
                 <i class="bi bi-search"></i>
               </button>
+
+              <!-- Search Suggestions Dropdown -->
+              <div 
+                v-if="showSearchDropdown && (suggestedCategories.length > 0 || suggestedProducts.length > 0 || searchLoading)"
+                class="search-dropdown-lux"
+              >
+                <!-- Loading -->
+                <div v-if="searchLoading" class="search-drop-loading">
+                  <span class="drop-spinner"></span> Đang tìm...
+                </div>
+
+                <!-- Categories Section -->
+                <div v-if="!searchLoading && suggestedCategories.length > 0" class="search-drop-section">
+                  <div class="search-drop-label">
+                    <i class="bi bi-grid-3x3-gap-fill me-1"></i> Danh mục
+                  </div>
+                  <div
+                    v-for="(cat, idx) in suggestedCategories"
+                    :key="'cat-' + cat.id"
+                    class="search-drop-item search-drop-category"
+                    :class="{ 'is-active': activeDropdownIndex === idx }"
+                    @mousedown.prevent="selectCategory(cat)"
+                    @mousemove="activeDropdownIndex = idx"
+                  >
+                    <i class="bi bi-tag me-2 text-accent"></i>
+                    <span>{{ cat.name }}</span>
+                    <span v-if="cat.parentName" class="drop-parent-name">{{ cat.parentName }}</span>
+                  </div>
+                </div>
+
+                <!-- Products Section -->
+                <div v-if="!searchLoading && suggestedProducts.length > 0" class="search-drop-section">
+                  <div class="search-drop-label">
+                    <i class="bi bi-bag me-1"></i> Sản phẩm
+                  </div>
+                  <div
+                    v-for="(product, pIdx) in suggestedProducts"
+                    :key="'prod-' + product.id"
+                    class="search-drop-item search-drop-product"
+                    :class="{ 'is-active': activeDropdownIndex === suggestedCategories.length + pIdx }"
+                    @mousedown.prevent="selectProduct(product)"
+                    @mousemove="activeDropdownIndex = suggestedCategories.length + pIdx"
+                  >
+                    <img 
+                      v-if="product.imageUrl || (product.images && product.images[0])"
+                      :src="product.imageUrl || product.images[0]" 
+                      class="drop-product-img"
+                      alt=""
+                    >
+                    <div v-else class="drop-product-img drop-product-img-placeholder">
+                      <i class="bi bi-image"></i>
+                    </div>
+                    <div class="drop-product-info">
+                      <div class="drop-product-name">{{ product.name }}</div>
+                      <div v-if="product.salePrice || product.price" class="drop-product-price">
+                        {{ formatDropPrice(product.salePrice || product.price) }}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- View All -->
+                <div v-if="!searchLoading" class="search-drop-footer" @mousedown.prevent="handleSearch">
+                  <i class="bi bi-search me-2"></i>
+                  Xem tất cả kết quả cho "<strong>{{ searchQuery }}</strong>"
+                </div>
+              </div>
             </form>
 
             <div class="action-icons d-flex align-items-center gap-3">
@@ -281,8 +354,160 @@ const timeAgo = (date) => {
   return Math.floor(seconds) + " giây trước";
 };
 
+const searchQuery = ref('');
+const showSearchDropdown = ref(false);
+const suggestedCategories = ref([]);
+const suggestedProducts = ref([]);
+const searchLoading = ref(false);
+const activeDropdownIndex = ref(-1);
+let searchDebounceTimer = null;
+
+// Flatten all categories (parent + children) for quick filtering
+const allFlatCategories = computed(() => {
+  const flat = [];
+  for (const cat of categories.value) {
+    flat.push({ id: cat.id, name: cat.name, parentName: null });
+    if (cat.children) {
+      for (const child of cat.children) {
+        flat.push({ id: child.id, name: child.name, parentName: cat.name });
+      }
+    }
+  }
+  return flat;
+});
+
+const formatDropPrice = (price) => {
+  if (!price) return '';
+  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
+};
+
+const onSearchInput = () => {
+  clearTimeout(searchDebounceTimer);
+  activeDropdownIndex.value = -1;
+  const q = searchQuery.value.trim();
+  if (!q) {
+    suggestedCategories.value = [];
+    suggestedProducts.value = [];
+    showSearchDropdown.value = false;
+    return;
+  }
+  showSearchDropdown.value = true;
+  // Filter categories instantly (already in memory)
+  const lower = q.toLowerCase();
+  suggestedCategories.value = allFlatCategories.value
+    .filter(c => c.name.toLowerCase().includes(lower))
+    .slice(0, 4);
+
+  // Debounce product API call
+  searchDebounceTimer = setTimeout(async () => {
+    searchLoading.value = true;
+    try {
+      const res = await api.get('/products', { params: { search: q } });
+      suggestedProducts.value = (res.data || []).slice(0, 4);
+    } catch {
+      suggestedProducts.value = [];
+    } finally {
+      searchLoading.value = false;
+    }
+  }, 350);
+};
+
+const totalSuggestions = computed(() =>
+  suggestedCategories.value.length + suggestedProducts.value.length
+);
+
+const moveActiveDown = () => {
+  if (!showSearchDropdown.value || totalSuggestions.value === 0) return;
+  activeDropdownIndex.value = (activeDropdownIndex.value + 1) % totalSuggestions.value;
+};
+
+const moveActiveUp = () => {
+  if (!showSearchDropdown.value || totalSuggestions.value === 0) return;
+  activeDropdownIndex.value =
+    (activeDropdownIndex.value - 1 + totalSuggestions.value) % totalSuggestions.value;
+};
+
+// Chọn item đang active rồi mới search bình thường
+const handleSearchOrSelect = () => {
+  if (showSearchDropdown.value && activeDropdownIndex.value >= 0) {
+    const catLen = suggestedCategories.value.length;
+    if (activeDropdownIndex.value < catLen) {
+      selectCategory(suggestedCategories.value[activeDropdownIndex.value]);
+    } else {
+      selectProduct(suggestedProducts.value[activeDropdownIndex.value - catLen]);
+    }
+    return;
+  }
+  handleSearch();
+};
+
+const onSearchFocus = () => {
+  if (searchQuery.value.trim()) {
+    showSearchDropdown.value = true;
+  }
+};
+
+const closeSearchDropdown = () => {
+  showSearchDropdown.value = false;
+};
+
+const selectCategory = (cat) => {
+  closeSearchDropdown();
+  searchQuery.value = '';
+  router.push({ path: '/products', query: { category: cat.id } });
+};
+
+const selectProduct = (product) => {
+  closeSearchDropdown();
+  router.push({ path: '/products', query: { search: product.name } });
+  searchQuery.value = '';
+};
+
+const handleSearch = () => {
+  closeSearchDropdown();
+  const query = searchQuery.value.trim();
+  if (!query) {
+    router.push('/products');
+    searchQuery.value = '';
+    return;
+  }
+
+  // Kiểm tra keyword có khớp với tên danh mục không (không phân biệt hoa thường)
+  const lowerQuery = query.toLowerCase();
+
+  // 1. Ưu tiên exact match
+  let matchedCategory = allFlatCategories.value.find(
+    c => c.name.toLowerCase() === lowerQuery
+  );
+
+  // 2. Nếu không exact match, thử partial match (chỉ khi query đủ dài >= 2 ký tự)
+  if (!matchedCategory && lowerQuery.length >= 2) {
+    matchedCategory = allFlatCategories.value.find(
+      c => c.name.toLowerCase().includes(lowerQuery)
+    );
+  }
+
+  if (matchedCategory) {
+    // Từ khoá khớp danh mục → trả về toàn bộ sản phẩm thuộc danh mục đó
+    router.push({ path: '/products', query: { category: matchedCategory.id } });
+  } else {
+    // Không khớp danh mục → tìm kiếm theo tên sản phẩm
+    router.push({ path: '/products', query: { search: query } });
+  }
+
+  searchQuery.value = '';
+};
+
+// Close dropdown when clicking outside
+const handleClickOutside = (e) => {
+  if (!e.target.closest('.search-wrap-lux')) {
+    closeSearchDropdown();
+  }
+};
+
 onMounted(() => {
   fetchCategories();
+  document.addEventListener('click', handleClickOutside);
   if (user.value) {
     fetchNotifications();
     pollInterval = setInterval(fetchNotifications, 60000);
@@ -291,21 +516,9 @@ onMounted(() => {
 
 onUnmounted(() => {
   if (pollInterval) clearInterval(pollInterval);
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+  document.removeEventListener('click', handleClickOutside);
 });
-
-const searchQuery = ref('');
-
-const handleSearch = () => {
-  const query = searchQuery.value.trim();
-  if (query) {
-    router.push({
-      path: '/products',
-      query: { search: query }
-    });
-  } else {
-    router.push('/products');
-  }
-};
 
 const handleLogout = async () => {
   await logout();
@@ -382,14 +595,16 @@ const handleLogout = async () => {
   background: #f5f5f5;
   border-radius: 100px;
   padding: 6px 16px;
-  width: 220px;
+  width: 240px;
   transition: all 0.3s ease;
+  align-items: center;
 }
 
 .search-wrap-lux:focus-within {
   background: #fff;
   box-shadow: 0 0 0 1.5px #1a1a1a;
-  width: 260px;
+  width: 300px;
+  border-radius: 16px 16px 0 0;
 }
 
 .lux-search-input {
@@ -406,6 +621,155 @@ const handleLogout = async () => {
   border: none;
   padding: 0;
   color: #888;
+  flex-shrink: 0;
+}
+
+/* Search Dropdown */
+.search-dropdown-lux {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  background: #fff;
+  border-radius: 0 0 16px 16px;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.13);
+  border: 1px solid rgba(0,0,0,0.07);
+  border-top: none;
+  z-index: 9999;
+  overflow: hidden;
+  animation: dropFadeIn 0.18s ease-out;
+}
+
+@keyframes dropFadeIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.search-drop-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  font-size: 0.8rem;
+  color: #999;
+}
+
+.drop-spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #eee;
+  border-top-color: #28a745;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  display: inline-block;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.search-drop-section {
+  border-bottom: 1px solid #f3f3f3;
+}
+
+.search-drop-section:last-of-type {
+  border-bottom: none;
+}
+
+.search-drop-label {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #aaa;
+  text-transform: uppercase;
+  padding: 10px 16px 4px;
+}
+
+.search-drop-item {
+  display: flex;
+  align-items: center;
+  padding: 9px 16px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  gap: 10px;
+}
+
+.search-drop-item:hover,
+.search-drop-item.is-active {
+  background: #f0faf3;
+}
+
+.search-drop-item.is-active .text-accent {
+  color: #1a9c3e !important;
+}
+
+.search-drop-category {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.drop-parent-name {
+  margin-left: auto;
+  font-size: 0.7rem;
+  color: #bbb;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.text-accent { color: #28a745; }
+
+.drop-product-img {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #f5f5f5;
+}
+
+.drop-product-img-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ccc;
+  font-size: 1rem;
+}
+
+.drop-product-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.drop-product-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #1a1a1a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.drop-product-price {
+  font-size: 0.72rem;
+  color: #28a745;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.search-drop-footer {
+  padding: 11px 16px;
+  font-size: 0.78rem;
+  color: #555;
+  cursor: pointer;
+  transition: background 0.15s;
+  border-top: 1px solid #f0f0f0;
+  background: #fafafa;
+}
+
+.search-drop-footer:hover {
+  background: #f0f0f0;
+  color: #1a1a1a;
 }
 
 /* Icons */

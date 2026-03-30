@@ -50,6 +50,6 @@ public class InventoryMovement {
     private LocalDateTime createdAt;
 
     public enum MovementType {
-        IMPORT, EXPORT
+        IMPORT, EXPORT, AUDIT_ADJUSTMENT
     }
 }

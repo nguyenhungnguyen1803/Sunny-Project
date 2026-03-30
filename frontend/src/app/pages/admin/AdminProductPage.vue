@@ -590,7 +590,7 @@ const applySizePreset = (type) => {
   } else if (type === 'SHOES') {
     attributeOptions.value.size = ['36', '37', '38', '39', '40', '41', '42', '43', '44'];
   } else if (type === 'ACCESSORIES') {
-    attributeOptions.value.size = ['ONESIZE', 'S', 'M', 'L'];
+    attributeOptions.value.size = ['One Size', 'S', 'M', 'L'];
   }
   // Clear selection when switching modes to avoid mixing
   selectedAttributes.value.size = [];
@@ -705,23 +705,6 @@ const generateVariants = () => {
       // Check if this size-color combination already exists
       const exists = productForm.value.variants.some(v => v.size === size && v.color === color);
       if (!exists) {
-        // Create a more unique SKU base
-        const sizeCode = size.substring(0, 3).toUpperCase();
-        const colorCode = color.substring(0, 3).toUpperCase();
-        const baseSku = `${productForm.value.sku}-${sizeCode}-${colorCode}`.replace(/\s+/g, '');
-        
-        // Ensure SKU uniqueness within the form (existing variants + newly generated ones)
-        let finalSku = baseSku;
-        let counter = 1;
-        const isSkuDuplicate = (sku) => 
-          productForm.value.variants.some(v => v.sku === sku) || 
-          newVariants.some(v => v.sku === sku);
-
-        while (isSkuDuplicate(finalSku)) {
-          finalSku = `${baseSku}${counter}`;
-          counter++;
-        }
-
         newVariants.push({
           name: `${productForm.value.name} - ${size} - ${color}`,
           size: size,
@@ -730,7 +713,7 @@ const generateVariants = () => {
           salePrice: productForm.value.salePrice || null,
           costPrice: null,
           stockQuantity: 0,
-          sku: finalSku
+          sku: `${productForm.value.sku}-${size.substring(0,2)}-${color.substring(0,2)}`.toUpperCase().replace(/\s+/g, '')
         });
       }
     });
