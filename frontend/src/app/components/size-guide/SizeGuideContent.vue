@@ -112,93 +112,7 @@
       </div>
     </section>
 
-    <!-- Phụ kiện -->
-    <section v-else class="content-section" aria-live="polite">
-      <h2 class="section-heading h5 fw-semibold mb-2">Phụ kiện — chọn loại</h2>
-      <p class="text-muted small mb-3">Mỗi loại có cách đo riêng. Chọn tab bên dưới để xem bảng và hướng dẫn.</p>
 
-      <div class="accessory-tabs btn-group flex-wrap mb-4" role="tablist">
-        <button
-          v-for="tab in accessoryTabs"
-          :key="tab.id"
-          type="button"
-          class="btn btn-sm px-3 py-2"
-          :class="accessoryKind === tab.id ? 'btn-sg-active' : 'btn-outline-secondary'"
-          role="tab"
-          :aria-selected="accessoryKind === tab.id"
-          @click="accessoryKind = tab.id"
-        >
-          {{ tab.label }}
-        </button>
-      </div>
-
-      <!-- Mũ -->
-      <template v-if="accessoryKind === 'hat'">
-        <h3 class="h6 fw-semibold mb-2">Mũ — vòng đầu</h3>
-        <SizeTable :columns="hatColumns" :rows="hatRowsFormatted" class="mb-4" />
-        <MeasurementGuide
-          title="Đo vòng đầu (chu vi)"
-          :steps="[
-            'Dùng thước dây quanh trán và phía sau đầu, nơi mũ thường nằm.',
-            'Giữ thước vừa khít, không siết quá chặt.',
-            'Lặp lại 2–3 lần và lấy trung bình.',
-          ]"
-        >
-          <template #illustration>
-            <svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <ellipse cx="100" cy="75" rx="70" ry="58" fill="none" stroke="#a1a1aa" stroke-width="2" />
-              <ellipse cx="100" cy="75" rx="62" ry="50" fill="none" stroke="#c9a227" stroke-width="2" stroke-dasharray="5 4" />
-              <text x="100" y="145" text-anchor="middle" fill="#b8860b" font-size="11" font-family="system-ui,sans-serif">Vòng đầu</text>
-            </svg>
-          </template>
-        </MeasurementGuide>
-      </template>
-
-      <!-- Thắt lưng -->
-      <template v-else-if="accessoryKind === 'belt'">
-        <h3 class="h6 fw-semibold mb-2">Thắt lưng — vòng eo</h3>
-        <SizeTable :columns="beltColumns" :rows="beltRowsFormatted" class="mb-4" />
-        <MeasurementGuide
-          title="Đo vòng eo cho thắt lưng"
-          :steps="[
-            'Luồn thước dây qua vòng quần tại vị trí bạn thường đeo thắt lưng.',
-            'Vừa vặn: có thể xỏ 1–2 ngón tay giữa thước và da.',
-            'Đối chiếu với bảng để chọn size dây (thường tính theo cm từ đầu khóa đến lỗ hay tổng chiều dài — xem mô tả sản phẩm).',
-          ]"
-        >
-          <template #illustration>
-            <svg viewBox="0 0 220 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <ellipse cx="110" cy="55" rx="85" ry="35" fill="none" stroke="#c9a227" stroke-width="2" stroke-dasharray="6 4" />
-              <rect x="60" y="45" width="100" height="24" rx="6" fill="#f4f4f5" stroke="#d4d4d8" />
-              <text x="110" y="110" text-anchor="middle" fill="#71717a" font-size="11" font-family="system-ui,sans-serif">Vòng eo tại vị trí đeo thắt</text>
-            </svg>
-          </template>
-        </MeasurementGuide>
-      </template>
-
-      <!-- Nhẫn -->
-      <template v-else>
-        <h3 class="h6 fw-semibold mb-2">Nhẫn — đường kính &amp; ngón tay</h3>
-        <SizeTable :columns="ringColumns" :rows="ringRowsFormatted" class="mb-4" />
-        <MeasurementGuide
-          title="Đo size nhẫn"
-          :steps="[
-            'Đo đường kính trong của nhẫn vừa vặn (bằng thước kẹp) hoặc quấn chỉ rồi đo chiều dài đoạn chỉ.',
-            'Đo tại đầu ngón tay (thường là ngón áp út hoặc ngón nhẫn).',
-            'Đo vào cuối ngày khi ngón tay hơi sưng nhẹ để tránh nhẫn chật.',
-          ]"
-        >
-          <template #illustration>
-            <svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <circle cx="100" cy="70" r="40" fill="none" stroke="#a1a1aa" stroke-width="2" />
-              <line x1="100" y1="70" x2="130" y2="70" stroke="#c9a227" stroke-width="2" />
-              <text x="115" y="64" text-anchor="middle" fill="#b8860b" font-size="10" font-family="system-ui,sans-serif">Ø</text>
-              <text x="100" y="125" text-anchor="middle" fill="#71717a" font-size="10" font-family="system-ui,sans-serif">Đường kính trong (mm)</text>
-            </svg>
-          </template>
-        </MeasurementGuide>
-      </template>
-    </section>
   </div>
 </template>
 
@@ -216,19 +130,7 @@ const props = defineProps({
 const unitRef = computed(() => props.unit);
 const { rangeCm, singleCm, lenLabel } = useSizeUnit(unitRef);
 
-const accessoryKind = ref('hat');
-const accessoryTabs = [
-  { id: 'hat', label: 'Mũ' },
-  { id: 'belt', label: 'Thắt lưng' },
-  { id: 'ring', label: 'Nhẫn' },
-];
 
-watch(
-  () => props.type,
-  (t) => {
-    if (t === 'accessories') accessoryKind.value = 'hat';
-  }
-);
 
 /* --- Quần áo: số đo gốc (cm) --- */
 const clothingRaw = [
@@ -293,73 +195,7 @@ const shoeRowsFormatted = computed(() =>
   }))
 );
 
-/* --- Mũ --- */
-const hatRaw = [
-  { label: 'S', head: [54, 55] },
-  { label: 'M', head: [56, 57] },
-  { label: 'L', head: [58, 59] },
-  { label: 'XL', head: [60, 61] },
-];
 
-const hatColumns = computed(() => [
-  { key: 'label', label: 'Size mũ', tooltip: 'Mã size Sunny' },
-  { key: 'head', label: `Vòng đầu ${lenLabel.value}`, tooltip: 'Chu vi đầu đo bằng thước dây' },
-]);
-
-const hatRowsFormatted = computed(() =>
-  hatRaw.map((r) => ({
-    label: r.label,
-    head: rangeCm(r.head[0], r.head[1]),
-  }))
-);
-
-/* --- Thắt lưng --- */
-const beltRaw = [
-  { label: '80', waist: [72, 76] },
-  { label: '85', waist: [77, 81] },
-  { label: '90', waist: [82, 86] },
-  { label: '95', waist: [87, 91] },
-  { label: '100', waist: [92, 96] },
-];
-
-const beltColumns = computed(() => [
-  { key: 'label', label: 'Size dây (cm)', tooltip: 'Thường là chiều dài từ đầu khóa đến lỗ giữa' },
-  { key: 'waist', label: `Vòng eo phù hợp ${lenLabel.value}`, tooltip: 'Khoảng số đo eo' },
-]);
-
-const beltRowsFormatted = computed(() =>
-  beltRaw.map((r) => ({
-    label: r.label,
-    waist: rangeCm(r.waist[0], r.waist[1]),
-  }))
-);
-
-/* --- Nhẫn --- */
-const ringRaw = [
-  { eu: '48', diam: 15.3, circumMm: [48, 49] },
-  { eu: '50', diam: 15.9, circumMm: [50, 51] },
-  { eu: '52', diam: 16.5, circumMm: [52, 53] },
-  { eu: '54', diam: 17.2, circumMm: [54, 55] },
-  { eu: '56', diam: 17.8, circumMm: [56, 57] },
-];
-
-const ringColumns = computed(() => [
-  { key: 'eu', label: 'Size EU nhẫn', tooltip: 'Quy ước phổ biến tại shop' },
-  { key: 'diam', label: 'Đường kính trong (mm)', tooltip: 'Đo đường kính trong của nhẫn' },
-  {
-    key: 'finger',
-    label: `Chu vi ngón ${lenLabel.value}`,
-    tooltip: 'Khoảng chu vi ngón tương ứng — nên đo trực tiếp bằng thước dây',
-  },
-]);
-
-const ringRowsFormatted = computed(() =>
-  ringRaw.map((r) => ({
-    eu: r.eu,
-    diam: String(r.diam),
-    finger: rangeCm(r.circumMm[0] / 10, r.circumMm[1] / 10),
-  }))
-);
 </script>
 
 <style scoped>
@@ -385,17 +221,5 @@ const ringRowsFormatted = computed(() =>
   border: 1px solid #e8e8e8;
 }
 
-.accessory-tabs .btn {
-  border-radius: 10px !important;
-  margin: 0 0.35rem 0.35rem 0;
-  border-color: #d4d4d8;
-  color: #52525b;
-  font-weight: 500;
-}
 
-.btn-sg-active {
-  background: var(--sg-accent, #c9a227) !important;
-  border-color: var(--sg-accent, #c9a227) !important;
-  color: #fff !important;
-}
 </style>

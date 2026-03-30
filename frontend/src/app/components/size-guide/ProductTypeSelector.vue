@@ -24,7 +24,7 @@
 </template>
 
 <script setup>
-import { Shirt, Footprints, Sparkles } from 'lucide-vue-next';
+import { Shirt, Footprints } from 'lucide-vue-next';
 
 defineProps({
   modelValue: {
@@ -38,7 +38,6 @@ defineEmits(['update:modelValue']);
 const options = [
   { value: 'clothing', label: 'Quần áo', hint: 'Áo, quần, váy…', icon: Shirt },
   { value: 'shoes', label: 'Giày', hint: 'Giày sneaker, sandal…', icon: Footprints },
-  { value: 'accessories', label: 'Phụ kiện', hint: 'Mũ, thắt lưng, nhẫn…', icon: Sparkles },
 ];
 </script>
 

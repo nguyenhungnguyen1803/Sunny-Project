@@ -240,14 +240,7 @@
                   />
                 </el-form-item>
 
-                <el-form-item label="Size Guide" class="lux-form-item">
-                  <el-input
-                    v-model="productForm.sizeGuide"
-                    type="textarea"
-                    rows="3"
-                    placeholder="Hướng dẫn chọn kích thước..."
-                  />
-                </el-form-item>
+
               </div>
             </div>
 
@@ -510,7 +503,6 @@ const productForm = ref({
   minStockLevel: 5,
   description: '',
   materialAndCare: '',
-  sizeGuide: '',
   brand: '',
   isActive: true,
   imageUrls: [''],
@@ -683,7 +675,7 @@ const openEditDialog = (product) => {
 const resetForm = () => {
   productForm.value = {
     name: '', sku: '', categoryId: null, categoryIds: [], price: 0, salePrice: null,
-    stockQuantity: 0, minStockLevel: 5, description: '', materialAndCare: '', sizeGuide: '', brand: '',
+    stockQuantity: 0, minStockLevel: 5, description: '', materialAndCare: '', brand: '',
     isActive: true, imageUrls: [''], variants: []
   };
   selectedAttributes.value = { size: [], color: [], material: [] };

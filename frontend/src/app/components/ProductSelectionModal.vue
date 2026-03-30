@@ -48,7 +48,10 @@
 
             <!-- Size Selection -->
             <div v-if="sizes.length > 0" class="selection-group mb-3">
-              <h6 class="fw-bold mb-2">Kích thước</h6>
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Kích thước</h6>
+                <router-link to="/size-guide" class="small text-decoration-none" @click="$emit('close')">Hướng dẫn chọn size</router-link>
+              </div>
               <div class="d-flex flex-wrap gap-2">
                 <button 
                   v-for="size in sizes" 

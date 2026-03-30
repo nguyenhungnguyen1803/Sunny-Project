@@ -136,7 +136,7 @@
               <div v-if="availableSizes.length > 0" class="option-container mb-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                   <span class="option-title">CHỌN KÍCH THƯỚC</span>
-                  <button class="size-guide-link btn btn-link p-0 text-decoration-none">Hướng dẫn chọn size</button>
+                  <router-link to="/size-guide" class="size-guide-link btn btn-link p-0 text-decoration-none">Hướng dẫn chọn size</router-link>
                 </div>
                 <div class="swatch-grid">
                   <div
@@ -277,16 +277,7 @@
                     Material & Care
                   </button>
                 </li>
-                <li class="nav-item" role="presentation">
-                  <button 
-                    class="nav-link" 
-                    :class="{ 'active': activeTab === 'sizeguide' }"
-                    @click="activeTab = 'sizeguide'"
-                    type="button"
-                  >
-                    Size Guide
-                  </button>
-                </li>
+
                 <li class="nav-item" role="presentation">
                   <button 
                     class="nav-link" 
@@ -345,17 +336,7 @@
                   </div>
                 </div>
 
-                <!-- Size Guide Tab -->
-                <div 
-                  class="tab-pane fade" 
-                  :class="{ 'active show': activeTab === 'sizeguide' }"
-                  id="tab-sizeguide"
-                >
-                  <div v-if="product.sizeGuide">
-                    <div class="size-guide-content" v-html="formatDescription(product.sizeGuide)"></div>
-                  </div>
-                  <p class="text-muted" v-else>Hướng dẫn chọn size sẽ được cập nhật sớm.</p>
-                </div>
+
 
                 <!-- Reviews Tab -->
                 <div 
