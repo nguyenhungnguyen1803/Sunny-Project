@@ -41,10 +41,52 @@ public class AuthController {
         }
     }
 
+    @PostMapping("/register/send-otp")
+    public ResponseEntity<?> sendRegisterOtp(@RequestBody RegisterRequest request) {
+        String email = request.getEmail();
+        String username = request.getUsername();
+
+        if (email == null || email.trim().isEmpty() || username == null || username.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body(java.util.Collections.singletonMap("message", "Email và Tên đăng nhập không được để trống!"));
+        }
+
+        // Check if username already exists
+        if (userRepository.findByUsername(username).isPresent()) {
+            return ResponseEntity.badRequest().body(java.util.Collections.singletonMap("message", "Username đã tồn tại!"));
+        }
+
+        // Check if email already exists
+        if (userRepository.findByEmail(email).isPresent()) {
+            return ResponseEntity.badRequest().body(java.util.Collections.singletonMap("message", "Email đã tồn tại!"));
+        }
+
+        try {
+            String otp = otpService.generateOtp(email);
+            emailService.sendOtp(email, otp);
+            return ResponseEntity.ok(java.util.Collections.singletonMap("message", "Mã xác nhận (OTP) đã được gửi đến email của bạn!"));
+        } catch (Exception e) {
+            System.err.println("Error sending registration OTP email: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.status(500).body(java.util.Collections.singletonMap("message", "Không thể gửi email OTP. Vui lòng thử lại!"));
+        }
+    }
+
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(@RequestBody RegisterRequest request) {
+        String email = request.getEmail();
+        String otp = request.getOtp();
+
+        if (email == null || otp == null || email.trim().isEmpty() || otp.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body(AuthResponse.error("Thiếu mã xác nhận OTP!"));
+        }
+
+        if (!otpService.validateOtp(email, otp)) {
+            return ResponseEntity.badRequest().body(AuthResponse.error("Mã OTP không đúng hoặc đã hết hạn!"));
+        }
+
         AuthResponse response = authService.register(request);
         if (response.isSuccess()) {
+            otpService.clearOtp(email);
             return ResponseEntity.ok(response);
         } else {
             return ResponseEntity.badRequest().body(response);

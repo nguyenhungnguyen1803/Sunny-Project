@@ -89,8 +89,6 @@ CREATE TABLE products (
     sku VARCHAR(100) UNIQUE NOT NULL,
     description TEXT,
     material_and_care TEXT,
-    size_guide TEXT,
-    short_description VARCHAR(500),
     price DECIMAL(20,2) NOT NULL,
     sale_price DECIMAL(20,2),
     cost_price DECIMAL(20,2),
@@ -98,8 +96,6 @@ CREATE TABLE products (
     min_stock_level INT DEFAULT 5,
     category_id BIGINT, -- Kept for backward compatibility, now optional
     brand VARCHAR(100),
-    weight DECIMAL(8,2),
-    dimensions VARCHAR(100),
     is_active BOOLEAN DEFAULT TRUE,
     is_featured BOOLEAN DEFAULT FALSE,
     is_new BOOLEAN DEFAULT FALSE,

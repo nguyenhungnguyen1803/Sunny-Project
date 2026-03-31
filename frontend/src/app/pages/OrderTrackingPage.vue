@@ -21,7 +21,7 @@
                   v-model="searchCode"
                   type="text"
                   class="tracking-search-input"
-                  placeholder="Nhập mã đơn hàng (VD: ORD-20250101-XXXX)"
+                  placeholder="Nhập mã đơn hàng (VD: SUN-00000000000000-XXXXXX)"
                   autocomplete="off"
                   @keyup.enter="trackOrder"
                 />

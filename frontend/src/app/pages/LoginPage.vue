@@ -136,9 +136,10 @@
                     <p class="text-muted smaller ls-wide">Khám phá vũ trụ thời trang thượng lưu</p>
                   </div>
 
-                  <form @submit.prevent="handleRegister" class="lux-form">
-                    <div class="row g-3 mb-3">
-                      <div class="col-6">
+                  <form @submit.prevent="isOtpSent ? handleRegister() : handleSendOtp()" class="lux-form">
+                    <div v-if="!isOtpSent">
+                      <div class="row g-3 mb-3">
+                        <div class="col-6">
                         <div class="lux-input-group">
                           <label class="lux-label">Họ</label>
                           <input type="text" v-model="registerData.firstName" placeholder="Nguyễn" required>
@@ -167,26 +168,64 @@
                       <input type="password" v-model="registerData.password" placeholder="Tối thiểu 6 ký tự" minlength="6" required>
                     </div>
 
-                    <button 
-                      type="submit" 
-                      class="lux-btn-primary w-100 mb-4"
-                      :disabled="isLoading"
-                    >
-                      {{ isLoading ? 'ĐANG XỬ LÝ...' : 'HOÀN TẤT ĐĂNG KÝ' }}
-                    </button>
+                    
+                      <button 
+                        type="submit" 
+                        class="lux-btn-primary w-100 mb-4"
+                        :disabled="isLoading"
+                      >
+                        {{ isLoading ? 'ĐANG XỬ LÝ...' : 'GỬI MÃ XÁC NHẬN OTP' }}
+                      </button>
 
-                    <div class="lux-divider mb-4">
-                      <span>HOẶC ĐĂNG KÝ QUA</span>
+                      <div class="lux-divider mb-4">
+                        <span>HOẶC ĐĂNG KÝ QUA</span>
+                      </div>
+
+                      <button 
+                        type="button" 
+                        class="lux-btn-google w-100"
+                        @click="handleGoogleLogin"
+                      >
+                        <img src="https://www.gstatic.com/images/branding/product/1x/gsa_512dp.png" alt="google" class="me-2">
+                        GOOGLE ACCOUNT
+                      </button>
                     </div>
 
-                    <button 
-                      type="button" 
-                      class="lux-btn-google w-100"
-                      @click="handleGoogleLogin"
-                    >
-                      <img src="https://www.gstatic.com/images/branding/product/1x/gsa_512dp.png" alt="google" class="me-2">
-                      GOOGLE ACCOUNT
-                    </button>
+                    <!-- OTP verification div -->
+                    <div v-else class="animate-fade-in-up">
+                      <div class="alert alert-info border-0 bg-light text-center mb-4">
+                        <i class="bi bi-envelope-check fs-4 d-block mb-2 text-primary"></i>
+                        <span class="x-small fw-800 ls-wide text-uppercase d-block mb-1">KIỂM TRA EMAIL</span>
+                        <p class="smaller text-muted mb-0">Mã kích hoạt đã được gửi tới<br><strong class="text-main">{{ registerData.email }}</strong></p>
+                      </div>
+
+                      <div class="lux-input-group mb-4">
+                        <label class="lux-label text-center d-block">Mã Xác Nhận OTP</label>
+                        <input type="text" v-model="otpCode" placeholder="Nhập mã 6 chữ số" required class="text-center fw-800 fs-5 ls-widest" maxlength="6">
+                      </div>
+
+                      <div class="d-flex gap-3 mb-4">
+                        <button 
+                          type="button" 
+                          class="lux-btn-google flex-grow-0"
+                          @click="isOtpSent = false"
+                          :disabled="isLoading"
+                        >
+                          <i class="bi bi-arrow-left"></i>
+                        </button>
+                        <button 
+                          type="submit" 
+                          class="lux-btn-primary flex-grow-1 m-0"
+                          :disabled="isLoading"
+                        >
+                          {{ isLoading ? 'ĐANG XỬ LÝ...' : 'TẠO TÀI KHOẢN' }}
+                        </button>
+                      </div>
+
+                      <div class="text-center mt-3">
+                         <button type="button" class="btn btn-link text-muted x-small text-decoration-none fw-800 ls-wide py-0" @click="handleSendOtp" :disabled="isLoading">GỬI LẠI MÃ</button>
+                      </div>
+                    </div>
                   </form>
                 </div>
               </Transition>
@@ -213,6 +252,8 @@ const router = useRouter();
 const isLogin = ref(true);
 const isLoading = ref(false);
 const showPassword = ref(false);
+const isOtpSent = ref(false);
+const otpCode = ref('');
 
 const loginData = reactive({
   username: '',
@@ -275,10 +316,38 @@ const handleLogin = async () => {
   }
 };
 
-const handleRegister = async () => {
+const handleSendOtp = async () => {
   isLoading.value = true;
   try {
-    await authService.register(registerData);
+    await authService.sendRegisterOtp(registerData);
+    isOtpSent.value = true;
+    Swal.fire({
+      title: 'ĐÃ GỬI MÃ',
+      text: 'Mã OTP đã được gửi đến email của bạn. Vui lòng kiểm tra hộp thư.',
+      icon: 'info',
+      confirmButtonColor: '#1a1a1a'
+    });
+  } catch (error) {
+    Swal.fire({
+      title: 'LỖI',
+      text: error.message || 'Không thể gửi mã xác nhận. Vui lòng kiểm tra lại email.',
+      icon: 'error',
+      confirmButtonColor: '#1a1a1a'
+    });
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+const handleRegister = async () => {
+  if (!otpCode.value || otpCode.value.trim().length === 0) {
+     Swal.fire({ icon: 'warning', title: 'Thiếu thông tin', text: 'Vui lòng nhập mã OTP', confirmButtonColor: '#1a1a1a' });
+     return;
+  }
+
+  isLoading.value = true;
+  try {
+    await authService.register({ ...registerData, otp: otpCode.value.trim() });
     
     Swal.fire({
       title: 'THÀNH CÔNG',
@@ -288,6 +357,14 @@ const handleRegister = async () => {
     });
 
     isLogin.value = true;
+    isOtpSent.value = false;
+    otpCode.value = '';
+    // reset form
+    registerData.username = '';
+    registerData.email = '';
+    registerData.password = '';
+    registerData.firstName = '';
+    registerData.lastName = '';
   } catch (error) {
     Swal.fire({
       title: 'LỖI ĐĂNG KÝ',

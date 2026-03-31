@@ -20,6 +20,15 @@ export const authService = {
         }
     },
 
+    async sendRegisterOtp(userData) {
+        try {
+            const response = await apiClient.post('/register/send-otp', userData);
+            return response.data;
+        } catch (error) {
+            throw error.response?.data || { message: 'Không thể gửi mã OTP!' };
+        }
+    },
+
     async register(userData) {
         try {
             const response = await apiClient.post('/register', userData);

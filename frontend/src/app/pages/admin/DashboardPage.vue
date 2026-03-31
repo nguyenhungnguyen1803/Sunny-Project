@@ -153,7 +153,7 @@ const currentDateTime = computed(() => {
   return new Date().toLocaleString('vi-VN', { 
     weekday: 'long', 
     year: 'numeric', 
-    month: 'long', 
+    month: 'long',
     day: 'numeric' 
   });
 });
