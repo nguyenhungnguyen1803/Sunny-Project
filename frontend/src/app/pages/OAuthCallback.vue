@@ -52,7 +52,9 @@ onMounted(async () => {
       } else if (response.user.role === 'STAFF') {
         router.push('/staff/orders');
       } else {
-        router.push('/');
+        const redirectPath = localStorage.getItem('redirectAfterLogin') || '/';
+        localStorage.removeItem('redirectAfterLogin');
+        window.location.href = redirectPath;
       }
     } else {
       throw new Error('Không thể lấy thông tin người dùng');

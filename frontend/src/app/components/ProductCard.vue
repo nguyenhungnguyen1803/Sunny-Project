@@ -640,7 +640,7 @@ const isLightColor = (colorName) => {
     bottom: 0;
     background: rgba(0,0,0,0.5);
     backdrop-filter: blur(4px);
-    z-index: 9999;
+    z-index: 1050;
 }
 
 .quick-add-drawer {

@@ -296,8 +296,10 @@ const handleLogin = async () => {
     } else if (response.user?.role === 'STAFF') {
         await router.push('/staff/orders');
     } else {
-        // Navigate to home and force a page reload to ensure all components sync with new user state
-        window.location.href = '/';
+        // Navigate to the return url or home and force a page reload to ensure all components sync with new user state
+        const redirectPath = localStorage.getItem('redirectAfterLogin') || '/';
+        localStorage.removeItem('redirectAfterLogin');
+        window.location.href = redirectPath;
     }
   } catch (error) {
     Swal.fire({

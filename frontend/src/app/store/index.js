@@ -207,7 +207,7 @@ const loadCart = async () => {
     }
 };
 
-const checkAuth = () => {
+const checkAuth = (actionContext = null) => {
     if (!_user.value) {
         Swal.fire({
             title: 'Chưa đăng nhập!',
@@ -220,6 +220,10 @@ const checkAuth = () => {
             cancelButtonText: 'Hủy'
         }).then((result) => {
             if (result.isConfirmed) {
+                localStorage.setItem('redirectAfterLogin', router.currentRoute.value.fullPath);
+                if (actionContext) {
+                    localStorage.setItem('pendingAction', JSON.stringify(actionContext));
+                }
                 router.push('/login');
             }
         });
@@ -229,7 +233,7 @@ const checkAuth = () => {
 };
 
 const addToCart = async (product, quantity = 1, size = null, color = null) => {
-    if (!checkAuth()) return false;
+    if (!checkAuth({ type: 'cart', product, quantity, size, color })) return false;
 
     try {
         if ((product.hasVariants || (product.variants && product.variants.length > 0)) && (!size || !color)) {
@@ -326,7 +330,7 @@ const clearCart = async () => {
 };
 
 const addToWishlist = (product) => {
-    if (!checkAuth()) return false;
+    if (!checkAuth({ type: 'wishlist', product })) return false;
 
     if (!_wishlist.value.some(item => item.id === product.id)) {
         _wishlist.value.push(product);
@@ -369,6 +373,46 @@ const logout = async () => {
 loadSystemConfig();
 if (_user.value) {
     loadCart();
+
+    const pendingJson = localStorage.getItem('pendingAction');
+    if (pendingJson) {
+        try {
+            const action = JSON.parse(pendingJson);
+            localStorage.removeItem('pendingAction');
+            
+            setTimeout(async () => {
+                if (action.type === 'cart') {
+                    const success = await addToCart(action.product, action.quantity, action.size, action.color);
+                    if (success) {
+                        Swal.fire({
+                            toast: true,
+                            position: 'top-end',
+                            icon: 'success',
+                            title: 'Đã thêm vào giỏ hàng',
+                            showConfirmButton: false,
+                            timer: 3000,
+                            timerProgressBar: true
+                        });
+                    }
+                } else if (action.type === 'wishlist') {
+                    const success = addToWishlist(action.product);
+                    if (success) {
+                        Swal.fire({
+                            toast: true,
+                            position: 'top-end',
+                            icon: 'success',
+                            title: 'Đã thêm vào danh sách yêu thích',
+                            showConfirmButton: false,
+                            timer: 3000,
+                            timerProgressBar: true
+                        });
+                    }
+                }
+            }, 500);
+        } catch (e) {
+            console.error('Failed to parse pending action', e);
+        }
+    }
 }
 
 const useStore = () => {
