@@ -251,6 +251,7 @@ router.beforeEach((to, from, next) => {
 
     // Check if route requires authentication
     if (to.meta.requiresAuth && !user) {
+        localStorage.setItem('redirectAfterLogin', to.fullPath);
         next('/login');
         return;
     }
