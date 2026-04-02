@@ -197,7 +197,7 @@ const routes = [
             {
                 path: 'products',
                 name: 'StaffProducts',
-                component: () => import('../pages/staff/InventoryPage.vue'),
+                component: () => import('../pages/staff/StaffInventoryPage.vue'),
             },
             {
                 path: 'purchase-orders',
