@@ -122,9 +122,11 @@ const handleLogout = () => {
     padding: 2rem 0;
     position: sticky;
     top: 80px; /* Adjust based on header height */
-    height: calc(100vh - 80px); /* Fits exactly below header */
+    height: fit-content;
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
     flex-shrink: 0;
-    z-index: 100;
+    z-index: 10;
 }
 
 .sidebar-header {

@@ -67,7 +67,8 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
                 user.setGoogleId(googleId);
                 user.setProvider(User.AuthProvider.GOOGLE);
             }
-            user.setAvatarUrl(avatarUrl);
+            // Không lấy avatar từ Google nữa, sử dụng placeholder tạo từ tên
+            // user.setAvatarUrl(avatarUrl);
             user.setLastLoginAt(LocalDateTime.now());
         } else {
             // Create new user from Google account
@@ -78,7 +79,8 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
             user.setUsername(email.split("@")[0] + "_" + System.currentTimeMillis());
             user.setFirstName(firstName != null ? firstName : "");
             user.setLastName(lastName != null ? lastName : "");
-            user.setAvatarUrl(avatarUrl);
+            // Không lấy avatar từ Google nữa, sử dụng placeholder tạo từ tên
+            // user.setAvatarUrl(avatarUrl);
             user.setProvider(User.AuthProvider.GOOGLE);
             user.setRole(User.Role.CUSTOMER);
             user.setIsActive(true);

@@ -18,17 +18,13 @@
             <!-- Avatar Section -->
             <div class="avatar-section-lux">
                 <div class="avatar-container">
-                    <div class="avatar-wrapper" @click="triggerFileInput">
+                    <div class="avatar-wrapper">
                         <div v-if="previewAvatar || user?.avatarUrl" 
                              class="avatar-image"
                              :style="{ backgroundImage: `url(${previewAvatar || user?.avatarUrl})` }">
                         </div>
                         <div v-else class="avatar-placeholder">
                             {{ userInitials }}
-                        </div>
-                        <div class="avatar-overlay">
-                            <i class="bi bi-camera-fill"></i>
-                            <span>Đổi ảnh</span>
                         </div>
                         <div class="avatar-ring"></div>
                     </div>
@@ -48,33 +44,9 @@
                             <i class="bi bi-shield-check"></i>
                             {{ getRoleLabel(user?.role) }}
                         </span>
-                        <span class="badge badge-provider" :class="`badge-${user?.provider?.toLowerCase()}`">
-                            <i :class="user?.provider === 'GOOGLE' ? 'bi bi-google' : 'bi bi-person-circle'"></i>
-                            {{ user?.provider }}
-                        </span>
                     </div>
                 </div>
 
-                <div class="avatar-actions">
-                    <button 
-                        class="btn-lux btn-outline" 
-                        @click="triggerFileInput"
-                        :disabled="uploadingAvatar">
-                        <i class="bi bi-upload"></i>
-                        Chọn ảnh
-                    </button>
-                    <button 
-                        v-if="selectedFile"
-                        class="btn-lux btn-gold" 
-                        @click="handleSaveAvatar"
-                        :disabled="uploadingAvatar">
-                        <i class="bi bi-check-circle" v-if="!uploadingAvatar"></i>
-                        <span class="spinner-border spinner-border-sm" v-else></span>
-                        {{ uploadingAvatar ? 'Đang lưu...' : 'Lưu ảnh' }}
-                    </button>
-                </div>
-
-                <p class="avatar-hint">Chọn ảnh JPG, PNG, GIF. Tối đa 2MB</p>
             </div>
         </div>
 
@@ -465,7 +437,6 @@ onMounted(() => {
     position: relative;
     width: 140px;
     height: 140px;
-    cursor: pointer;
     border-radius: 50%;
 }
 .avatar-image,
