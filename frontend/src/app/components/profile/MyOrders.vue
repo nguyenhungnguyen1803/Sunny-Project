@@ -13,7 +13,7 @@ const isLoading = ref(false);
 const showDetailModal = ref(false);
 const showCancelModal = ref(false);
 const isCancelling = ref(false);
-const currentTab = ref('ALL');
+const currentTab = ref('PENDING');
 const showReviewModal = ref(false);
 const orderToReview = ref(null);
 
@@ -22,6 +22,9 @@ const showReturnModal = ref(false);
 const orderToReturn = ref(null);
 // Cache: orderId -> returnRequest info
 const returnRequestCache = ref({});
+
+// Order counts per status
+const orderCounts = ref({});
 
 const orderTabs = [
     { label: 'Tất cả', value: 'ALL' },
@@ -54,6 +57,7 @@ const pageSize = 10;
 
 onMounted(() => {
     loadOrders();
+    loadOrderCounts();
 });
 
 const loadOrders = async (page = 0) => {
@@ -223,6 +227,22 @@ const handleTabChange = (status) => {
     loadOrders(0);
 };
 
+const loadOrderCounts = async () => {
+    try {
+        const response = await orderService.getOrders(0, 999, 'ALL');
+        if (response.success) {
+            const counts = {};
+            for (const order of response.orders) {
+                const s = order.status?.toUpperCase();
+                if (s) counts[s] = (counts[s] || 0) + 1;
+            }
+            orderCounts.value = counts;
+        }
+    } catch {
+        // silently ignore
+    }
+};
+
 const getStatusColor = (status) => {
     const colors = {
         'PENDING': 'status-pending',
@@ -290,6 +310,16 @@ const filteredOrders = computed(() => {
                     @click="handleTabChange(tab.value)"
                 >
                     {{ tab.label }}
+                    <span 
+                        v-if="tab.value !== 'ALL' && orderCounts[tab.value] > 0"
+                        class="tab-count-badge"
+                        :class="{ 'badge-active': currentTab === tab.value }"
+                    >{{ orderCounts[tab.value] }}</span>
+                    <span 
+                        v-if="tab.value === 'ALL'"
+                        class="tab-count-badge"
+                        :class="{ 'badge-active': currentTab === tab.value }"
+                    >{{ Object.values(orderCounts).reduce((a, b) => a + b, 0) || '' }}</span>
                 </button>
             </div>
         </div>
@@ -704,6 +734,29 @@ const filteredOrders = computed(() => {
     background: #1a1a1a;
     color: #fff;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.tab-count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    margin-left: 5px;
+    border-radius: 9px;
+    background: #e8e8e8;
+    color: #555;
+    font-size: 0.7rem;
+    font-weight: 800;
+    line-height: 1;
+    vertical-align: middle;
+    transition: all 0.2s ease;
+}
+
+.tab-count-badge.badge-active {
+    background: rgba(255, 255, 255, 0.25);
+    color: #fff;
 }
 
 /* Loading State */
