@@ -27,6 +27,7 @@ import java.util.stream.Collectors;
 public class InventoryService {
 
     private final ProductVariantRepository variantRepository;
+    private final ProductRepository productRepository;
     private final InventoryMovementRepository movementRepository;
     private final InventoryAuditRepository auditRepository;
     private final UserRepository userRepository;
@@ -524,7 +525,7 @@ public class InventoryService {
                     "Báo cáo kiểm kê chờ duyệt",
                     "Có " + count + " dòng kiểm kê mới đã được nhân viên gửi lên. Vui lòng kiểm tra và phê duyệt.",
                     "INVENTORY_AUDIT_PENDING",
-                    "/admin/inventory/audit");
+                    "/admin/inventory-audit");
         }
 
         response.put("success", true);
@@ -548,6 +549,68 @@ public class InventoryService {
         response.put("success", true);
         response.put("message", "Đã xóa " + count + " phiếu kiểm kê nháp.");
         return response;
+    }
+
+    @Transactional
+    public void updateStockForOrder(Order order, boolean isReducing) {
+        log.info("{} stock for order #{}", isReducing ? "Reducing" : "Restoring", order.getOrderNumber());
+        
+        // Get current authenticated user for movement records
+        User staff = null;
+        try {
+            org.springframework.security.core.Authentication auth = 
+                org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.isAuthenticated()) {
+                staff = userRepository.findByEmail(auth.getName()).orElse(null);
+            }
+        } catch (Exception e) {
+            log.warn("Could not determine current user for inventory movement: {}", e.getMessage());
+        }
+
+        java.util.Set<Product> productsToUpdateTotal = new java.util.HashSet<>();
+
+        for (OrderItem item : order.getItems()) {
+            int quantityAdjust = isReducing ? -item.getQuantity() : item.getQuantity();
+            int movementQuantity = item.getQuantity();
+            
+            if (item.getProductVariant() != null) {
+                ProductVariant variant = item.getProductVariant();
+                variant.setStockQuantity(variant.getStockQuantity() + quantityAdjust);
+                variantRepository.save(variant);
+                productsToUpdateTotal.add(variant.getProduct());
+                
+                // Record movement
+                createMovement(order, variant.getProduct(), variant, isReducing, movementQuantity, staff);
+            } else if (item.getProduct() != null) {
+                Product product = item.getProduct();
+                product.setStockQuantity(product.getStockQuantity() + quantityAdjust);
+                productRepository.save(product);
+                
+                // Record movement
+                createMovement(order, product, null, isReducing, movementQuantity, staff);
+            }
+        }
+
+        // Synchronize total stock for products with variants
+        for (Product product : productsToUpdateTotal) {
+            Integer totalStock = variantRepository.sumStockByProductId(product.getId());
+            product.setStockQuantity(totalStock != null ? totalStock : 0);
+            productRepository.save(product);
+        }
+    }
+
+    private void createMovement(Order order, Product product, ProductVariant variant, 
+                               boolean isReducing, int quantity, User staff) {
+        String reason = (isReducing ? "Xuất kho cho đơn hàng #" : "Hoàn kho từ đơn hàng #") + order.getOrderNumber();
+        InventoryMovement movement = InventoryMovement.builder()
+                .product(product)
+                .variant(variant)
+                .movementType(isReducing ? InventoryMovement.MovementType.EXPORT : InventoryMovement.MovementType.IMPORT)
+                .quantity(quantity)
+                .reason(reason)
+                .staff(staff)
+                .build();
+        movementRepository.save(movement);
     }
 
     // --- Private Mappers to avoid JSON recursion ---

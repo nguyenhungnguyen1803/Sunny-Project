@@ -39,6 +39,7 @@ public class OrderServiceImpl implements OrderService {
     private final com.sunny.service.NotificationService notificationService;
     private final com.sunny.service.EmailService emailService;
     private final com.sunny.service.SystemConfigService systemConfigService;
+    private final com.sunny.service.InventoryService inventoryService;
 
     @Override
     @Transactional
@@ -285,6 +286,15 @@ public class OrderServiceImpl implements OrderService {
             throw new RuntimeException("Chỉ có thể hủy đơn hàng ở trạng thái chờ xác nhận!");
         }
 
+        // Restore stock if the order was already shipped or delivered
+        if (order.getStatus() == Order.Status.SHIPPING || order.getStatus() == Order.Status.DELIVERED) {
+            try {
+                inventoryService.updateStockForOrder(order, false);
+            } catch (Exception e) {
+                System.err.println("Failed to restore stock for cancelled order: " + e.getMessage());
+            }
+        }
+
         order.setStatus(Order.Status.CANCELLED);
         order.setCancelReason(request.getCancelReason());
         order = orderRepository.save(order);
@@ -324,7 +334,18 @@ public class OrderServiceImpl implements OrderService {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng!"));
 
+        Order.Status oldStatus = order.getStatus();
         order.setStatus(newStatus);
+
+        // Logic for stock adjustment
+        // 1. Reduce stock when moving to SHIPPING for the first time
+        if (newStatus == Order.Status.SHIPPING && oldStatus != Order.Status.SHIPPING && oldStatus != Order.Status.DELIVERED) {
+            inventoryService.updateStockForOrder(order, true);
+        }
+        // 2. Restore stock if moving to CANCELLED from SHIPPING or DELIVERED
+        else if (newStatus == Order.Status.CANCELLED && (oldStatus == Order.Status.SHIPPING || oldStatus == Order.Status.DELIVERED)) {
+            inventoryService.updateStockForOrder(order, false);
+        }
 
         // If delivered, mark payment as PAID if it was COD
         if (newStatus == Order.Status.DELIVERED && order.getPaymentMethod() == Order.PaymentMethod.COD) {

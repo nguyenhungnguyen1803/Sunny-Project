@@ -398,7 +398,23 @@ const markAsRead = async (notif) => {
     await api.patch(`/notifications/${notif.id}/read`);
     fetchNotifications();
     if (notif.targetUrl) {
-      router.push(notif.targetUrl);
+      let url = notif.targetUrl;
+      // Trích xuất mã đơn hàng nếu link tới /admin/orders
+      if (url.includes('/admin/orders')) {
+        const match = (notif.title + ' ' + notif.message).match(/#([a-zA-Z0-9_-]+)/);
+        if (match) {
+          url += (url.includes('?') ? '&' : '?') + 'search=' + match[1];
+        }
+      } else if (url.includes('purchase-order')) {
+        url = '/admin/purchase-orders';
+        const match = (notif.title + ' ' + notif.message).match(/(PO-[a-zA-Z0-9_-]+)/i);
+        if (match) {
+          url += '?search=' + match[1];
+        }
+      } else if (url.includes('inventory/audit')) {
+        url = '/admin/inventory-audit';
+      }
+      router.push(url);
     }
   } catch (error) {
     console.error('Error marking as read');

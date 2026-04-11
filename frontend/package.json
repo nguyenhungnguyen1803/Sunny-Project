@@ -16,6 +16,8 @@
     "chart.js": "^4.5.1",
     "echarts": "^6.0.0",
     "element-plus": "^2.13.1",
+    "exceljs": "^4.4.0",
+    "file-saver": "^2.0.5",
     "lucide-vue-next": "^0.562.0",
     "sweetalert2": "^11.26.17",
     "vietnam-provinces": "^0.0.4",

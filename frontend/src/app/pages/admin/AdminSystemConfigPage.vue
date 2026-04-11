@@ -33,123 +33,7 @@
     <!-- Tabs -->
     <el-tabs v-model="activeTab" class="config-tabs" type="border-card">
 
-      <!-- ===== TAB 1: THÔNG TIN CỬA HÀNG ===== -->
-      <el-tab-pane name="store">
-        <template #label>
-          <span class="tab-label"><i class="bi bi-shop me-2"></i>Thông Tin Cửa Hàng</span>
-        </template>
-        <div class="tab-content-inner">
-          <div class="config-section">
-            <div class="section-title">
-              <el-icon><Shop /></el-icon>
-              <span>Thông tin cơ bản</span>
-            </div>
-            <el-row :gutter="24">
-              <el-col :span="24" class="mb-4">
-                <div class="online-only-hero-toggle p-4 rounded-4 d-flex align-items-center justify-content-between" :class="{ 'is-online': config.store.onlineOnly }">
-                  <div class="d-flex align-items-center gap-3">
-                    <div class="toggle-icon-lux">
-                      <i class="bi" :class="config.store.onlineOnly ? 'bi-cloud-check-fill' : 'bi-shop-window'"></i>
-                    </div>
-                    <div>
-                      <h6 class="fw-800 mb-1">Chế độ bán Online duy nhất</h6>
-                      <p class="text-muted smaller mb-0">Ẩn địa chỉ và giờ mở cửa trên website khi bật chế độ này</p>
-                    </div>
-                  </div>
-                  <el-switch v-model="config.store.onlineOnly" size="large" active-color="#28a745" />
-                </div>
-              </el-col>
-              <el-col :span="12">
-                <div class="form-group">
-                  <label class="form-label">Tên Cửa Hàng <span class="required">*</span></label>
-                  <el-input v-model="config.store.name" placeholder="VD: Sunny Store" size="large" />
-                </div>
-              </el-col>
-              <el-col :span="12">
-                <div class="form-group">
-                  <label class="form-label">Slogan / Tagline</label>
-                  <el-input v-model="config.store.slogan" placeholder="VD: Chất lượng tạo nên sự khác biệt" size="large" />
-                </div>
-              </el-col>
-              <el-col :span="12">
-                <div class="form-group">
-                  <label class="form-label">Email Liên Hệ <span class="required">*</span></label>
-                  <el-input v-model="config.store.email" type="email" placeholder="contact@sunny.vn" size="large">
-                    <template #prefix><el-icon><Message /></el-icon></template>
-                  </el-input>
-                </div>
-              </el-col>
-              <el-col :span="12">
-                <div class="form-group">
-                  <label class="form-label">Số Điện Thoại</label>
-                  <el-input v-model="config.store.phone" placeholder="0900 000 000" size="large">
-                    <template #prefix><el-icon><Phone /></el-icon></template>
-                  </el-input>
-                </div>
-              </el-col>
-              <el-col :span="24">
-                <div class="form-group">
-                  <label class="form-label">Địa Chỉ Cửa Hàng</label>
-                  <el-input v-model="config.store.address" type="textarea" :rows="2" placeholder="Số nhà, đường, quận/huyện, tỉnh/thành phố" />
-                </div>
-              </el-col>
-              <el-col :span="12">
-                <div class="form-group">
-                  <label class="form-label">Website</label>
-                  <el-input v-model="config.store.website" placeholder="https://sunny.vn" size="large">
-                    <template #prefix><el-icon><Link /></el-icon></template>
-                  </el-input>
-                </div>
-              </el-col>
-              <el-col :span="12">
-                <div class="form-group">
-                  <label class="form-label">Đơn Vị Tiền Tệ</label>
-                  <el-select v-model="config.store.currency" size="large" class="w-100">
-                    <el-option label="VND - Việt Nam Đồng" value="VND" />
-                    <el-option label="USD - US Dollar" value="USD" />
-                  </el-select>
-                </div>
-              </el-col>
-            </el-row>
-          </div>
 
-          <div class="config-section" :class="{ 'section-disabled': config.store.onlineOnly }">
-            <div class="section-title">
-              <el-icon><Clock /></el-icon>
-              <span>Thời gian hoạt động</span>
-              <el-tag v-if="config.store.onlineOnly" type="info" size="small" class="ms-2">Bị ẩn khi bán Online</el-tag>
-            </div>
-            <el-row :gutter="24">
-              <el-col :span="12">
-                <div class="form-group">
-                  <label class="form-label">Giờ Mở Cửa</label>
-                  <el-time-picker v-model="config.store.openTime" format="HH:mm" value-format="HH:mm" placeholder="08:00" size="large" class="w-100" />
-                </div>
-              </el-col>
-              <el-col :span="12">
-                <div class="form-group">
-                  <label class="form-label">Giờ Đóng Cửa</label>
-                  <el-time-picker v-model="config.store.closeTime" format="HH:mm" value-format="HH:mm" placeholder="22:00" size="large" class="w-100" />
-                </div>
-              </el-col>
-              <el-col :span="24">
-                <div class="form-group">
-                  <label class="form-label">Ngày hoạt động trong tuần</label>
-                  <el-checkbox-group v-model="config.store.workingDays">
-                    <el-checkbox value="Mon">Thứ 2</el-checkbox>
-                    <el-checkbox value="Tue">Thứ 3</el-checkbox>
-                    <el-checkbox value="Wed">Thứ 4</el-checkbox>
-                    <el-checkbox value="Thu">Thứ 5</el-checkbox>
-                    <el-checkbox value="Fri">Thứ 6</el-checkbox>
-                    <el-checkbox value="Sat">Thứ 7</el-checkbox>
-                    <el-checkbox value="Sun">Chủ Nhật</el-checkbox>
-                  </el-checkbox-group>
-                </div>
-              </el-col>
-            </el-row>
-          </div>
-        </div>
-      </el-tab-pane>
 
       <!-- ===== TAB 2: VẬN CHUYỂN ===== -->
       <el-tab-pane name="shipping">
@@ -191,18 +75,7 @@
                   />
                 </div>
               </el-col>
-              <el-col :span="12">
-                <div class="form-group">
-                  <label class="form-label">Thời Gian Giao Hàng Dự Kiến (ngày)</label>
-                  <el-input-number v-model="config.shipping.estimatedDays" :min="1" :max="30" size="large" class="w-100" />
-                </div>
-              </el-col>
-              <el-col :span="12">
-                <div class="form-group">
-                  <label class="form-label">Khối Lượng Tối Đa Cho Phép (kg)</label>
-                  <el-input-number v-model="config.shipping.maxWeight" :min="1" :max="100" size="large" class="w-100" />
-                </div>
-              </el-col>
+
             </el-row>
 
             <div class="toggle-group mt-4">
@@ -283,94 +156,6 @@
         </div>
       </el-tab-pane>
 
-      <!-- ===== TAB 3: SEO ===== -->
-      <el-tab-pane name="seo">
-        <template #label>
-          <span class="tab-label"><i class="bi bi-search me-2"></i>SEO & Meta</span>
-        </template>
-        <div class="tab-content-inner">
-          <div class="config-section">
-            <div class="section-title">
-              <el-icon><Promotion /></el-icon>
-              <span>Tối ưu công cụ tìm kiếm</span>
-            </div>
-            <el-row :gutter="24">
-              <el-col :span="24">
-                <div class="form-group">
-                  <label class="form-label">Tiêu Đề Trang Mặc Định (Meta Title)</label>
-                  <el-input v-model="config.seo.metaTitle" placeholder="VD: Sunny Store - Mua sắm thông minh" size="large">
-                    <template #suffix>
-                      <span class="char-count" :class="config.seo.metaTitle.length > 60 ? 'text-danger' : ''">
-                        {{ config.seo.metaTitle.length }}/60
-                      </span>
-                    </template>
-                  </el-input>
-                </div>
-              </el-col>
-              <el-col :span="24">
-                <div class="form-group">
-                  <label class="form-label">Mô Tả Trang Mặc Định (Meta Description)</label>
-                  <el-input
-                    v-model="config.seo.metaDescription"
-                    type="textarea"
-                    :rows="3"
-                    placeholder="Mô tả ngắn gọn về cửa hàng (tối đa 160 ký tự)"
-                  />
-                  <div class="char-hint" :class="config.seo.metaDescription.length > 160 ? 'text-danger' : 'text-muted'">
-                    {{ config.seo.metaDescription.length }}/160 ký tự
-                  </div>
-                </div>
-              </el-col>
-              <el-col :span="24">
-                <div class="form-group">
-                  <label class="form-label">Từ Khoá (Keywords)</label>
-                  <el-select
-                    v-model="config.seo.keywords"
-                    multiple
-                    filterable
-                    allow-create
-                    default-first-option
-                    placeholder="Thêm từ khoá và nhấn Enter"
-                    size="large"
-                    class="w-100"
-                  />
-                </div>
-              </el-col>
-              <el-col :span="24">
-                <div class="form-group">
-                  <label class="form-label">Google Analytics ID</label>
-                  <el-input v-model="config.seo.googleAnalyticsId" placeholder="G-XXXXXXXXXX" size="large">
-                    <template #prefix><span class="text-muted small">GA4</span></template>
-                  </el-input>
-                </div>
-              </el-col>
-              <el-col :span="24">
-                <div class="form-group">
-                  <label class="form-label">Facebook Pixel ID</label>
-                  <el-input v-model="config.seo.facebookPixelId" placeholder="000000000000000" size="large" />
-                </div>
-              </el-col>
-            </el-row>
-
-            <div class="toggle-group mt-4">
-              <div class="toggle-item">
-                <div class="toggle-info">
-                  <span class="toggle-label">Cho Phép Robot Lập Chỉ Mục</span>
-                  <span class="toggle-desc">Cho phép Google/Bing crawl toàn bộ trang</span>
-                </div>
-                <el-switch v-model="config.seo.robotsIndexing" active-color="#28a745" />
-              </div>
-              <div class="toggle-item">
-                <div class="toggle-info">
-                  <span class="toggle-label">Sitemap Tự Động</span>
-                  <span class="toggle-desc">Tự động tạo sitemap.xml khi có sản phẩm mới</span>
-                </div>
-                <el-switch v-model="config.seo.autoSitemap" active-color="#28a745" />
-              </div>
-            </div>
-          </div>
-        </div>
-      </el-tab-pane>
 
       <!-- ===== TAB 4: THÔNG BÁO ===== -->
       <el-tab-pane name="notifications">
@@ -580,30 +365,16 @@ const vietqrBanks = [
   { code: 'VPB', name: 'VPBank', bin: '970432' },
 ];
 
-const activeTab = ref('store');
+const activeTab = ref('shipping');
 const saving = ref(false);
 const loading = ref(false);
 const lastSaved = ref('');
 
 const defaultConfig = {
-  store: {
-    name: 'Sunny Store',
-    slogan: 'Chất lượng tạo nên sự khác biệt',
-    email: 'contact@sunny.vn',
-    phone: '0900 000 000',
-    address: '',
-    website: 'https://sunny.vn',
-    currency: 'VND',
-    openTime: '08:00',
-    closeTime: '22:00',
-    workingDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-    onlineOnly: true,
-  },
+
   shipping: {
     defaultFee: 30000,
     freeThreshold: 500000,
-    estimatedDays: 3,
-    maxWeight: 30,
     freeShippingEnabled: true,
     codEnabled: true,
     bankingEnabled: true,
@@ -613,15 +384,7 @@ const defaultConfig = {
     returnDays: 7,
     returnPolicy: 'Đổi trả trong vòng 7 ngày kể từ ngày nhận hàng. Sản phẩm phải còn nguyên vẹn, chưa qua sử dụng.',
   },
-  seo: {
-    metaTitle: 'Sunny Store - Mua sắm thông minh',
-    metaDescription: 'Sunny Store cung cấp các sản phẩm chất lượng cao với giá cả hợp lý.',
-    keywords: ['sunny store', 'mua sắm', 'thời trang'],
-    googleAnalyticsId: '',
-    facebookPixelId: '',
-    robotsIndexing: true,
-    autoSitemap: true,
-  },
+
   notifications: {
     fromEmail: 'noreply@sunny.vn',
     fromName: 'Sunny Store',

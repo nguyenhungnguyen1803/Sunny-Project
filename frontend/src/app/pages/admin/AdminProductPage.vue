@@ -26,7 +26,7 @@
     <div class="filter-cluster-lux mb-4">
       <div class="lux-data-card p-4">
         <div class="row g-4 align-items-center">
-          <div class="col-md-5">
+          <div class="col-md-4">
             <div class="search-input-lux">
               <i class="bi bi-search search-icon"></i>
               <input 
@@ -38,19 +38,39 @@
               >
             </div>
           </div>
-          <div class="col-md-7">
+          <div class="col-md-3">
+            <el-select 
+              v-model="filterCategoryId" 
+              placeholder="Tất cả danh mục" 
+              clearable 
+              @change="handleSearch"
+              class="w-100 lux-select-filter"
+            >
+              <el-option
+                v-for="cat in hierarchicalCategories"
+                :key="cat.id"
+                :label="cat.name"
+                :value="cat.id"
+              >
+                <span :style="{ paddingLeft: cat.parentId ? '20px' : '0', fontWeight: cat.parentId ? '400' : '700' }">
+                  {{ cat.parentId ? '└─ ' : '' }}{{ cat.name }}
+                </span>
+              </el-option>
+            </el-select>
+          </div>
+          <div class="col-md-5">
             <div class="filter-pills d-flex gap-3 justify-content-md-end">
               <div class="stat-pill-lux info">
                 <span class="label">TỔNG CỘNG</span>
-                <span class="value">{{ products.length }}</span>
+                <span class="value">{{ filteredProductsList.length }}</span>
               </div>
               <div class="stat-pill-lux success">
                 <span class="label">SẴN SÀNG</span>
-                <span class="value">{{ products.filter(p => p.stockQuantity > 0).length }}</span>
+                <span class="value">{{ filteredProductsList.filter(p => p.stockQuantity > 0).length }}</span>
               </div>
               <div class="stat-pill-lux danger">
                 <span class="label">HẾT HÀNG</span>
-                <span class="value">{{ products.filter(p => !p.stockQuantity).length }}</span>
+                <span class="value">{{ filteredProductsList.filter(p => !p.stockQuantity).length }}</span>
               </div>
             </div>
           </div>
@@ -62,7 +82,7 @@
     <div class="table-container-lux">
       <div class="lux-data-card overflow-hidden">
         <el-table
-          :data="products"
+          :data="paginatedProducts"
           v-loading="loading"
           style="width: 100%"
           :empty-text="'Không tìm thấy sản phẩm nào'"
@@ -142,6 +162,16 @@
             </template>
           </el-table-column>
         </el-table>
+        <div class="d-flex justify-content-end mt-4 p-3 border-top">
+          <el-pagination
+            v-model:current-page="currentPage"
+            v-model:page-size="pageSize"
+            :page-sizes="[10, 20, 50, 100]"
+            layout="total, sizes, prev, pager, next, jumper"
+            :total="filteredProductsList.length"
+            class="lux-pagination"
+          />
+        </div>
       </div>
     </div>
 
@@ -193,7 +223,7 @@
 
                 <div class="row g-3">
                   <div class="col-md-6">
-                    <el-form-item label="Mã SKU" prop="sku" class="lux-form-item">
+                    <el-form-item label="Mã Sản Phẩm" prop="sku" class="lux-form-item">
                       <el-input v-model="productForm.sku" placeholder="SUNNY-XXX-XX" />
                     </el-form-item>
                   </div>
@@ -222,7 +252,7 @@
                   </div>
                 </div>
 
-                <el-form-item label="Description" class="lux-form-item">
+                <el-form-item label="Mô tả" class="lux-form-item">
                   <el-input
                     v-model="productForm.description"
                     type="textarea"
@@ -231,7 +261,7 @@
                   />
                 </el-form-item>
 
-                <el-form-item label="Material & Care" class="lux-form-item">
+                <el-form-item label="Chất liệu & Bảo quản" class="lux-form-item">
                   <el-input
                     v-model="productForm.materialAndCare"
                     type="textarea"
@@ -323,7 +353,10 @@
                   </div>
                   <div class="col-md-6">
                     <el-form-item label="Số Lượng Hiện Có" prop="stockQuantity" class="lux-form-item">
-                      <el-input-number v-model="productForm.stockQuantity" :min="0" style="width: 100%" />
+                      <el-input-number v-model="productForm.stockQuantity" :min="0" style="width: 100%" :disabled="productForm.variants.length > 0" />
+                      <div v-if="productForm.variants.length > 0" class="text-muted x-small mt-1">
+                        <i class="bi bi-info-circle me-1"></i> Tự động tính từ các biến thể bên dưới
+                      </div>
                     </el-form-item>
                   </div>
                   <div class="col-md-6">
@@ -490,6 +523,25 @@ const isEditMode = ref(false);
 const submitting = ref(false);
 const productFormRef = ref(null);
 
+const filterCategoryId = ref(null);
+
+const filteredProductsList = computed(() => {
+  if (!filterCategoryId.value) return products.value;
+  return products.value.filter(p => {
+    if (p.categoryIds && p.categoryIds.includes(filterCategoryId.value)) return true;
+    if (p.categoryId === filterCategoryId.value) return true;
+    return false;
+  });
+});
+
+const currentPage = ref(1);
+const pageSize = ref(10);
+const paginatedProducts = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value;
+  const end = start + pageSize.value;
+  return filteredProductsList.value.slice(start, end);
+});
+
 const currentStep = ref(1);
 
 const productForm = ref({
@@ -649,7 +701,10 @@ const fetchCategories = async () => {
   }
 };
 
-const handleSearch = () => fetchProducts();
+const handleSearch = () => {
+  currentPage.value = 1;
+  fetchProducts();
+};
 
 const openAddDialog = () => {
   isEditMode.value = false;
@@ -720,6 +775,13 @@ const generateVariants = () => {
   });
   productForm.value.variants = [...productForm.value.variants, ...newVariants];
 };
+
+watch(() => productForm.value.variants, (newVariants) => {
+  if (newVariants && newVariants.length > 0) {
+    const total = newVariants.reduce((sum, v) => sum + (v.stockQuantity || 0), 0);
+    productForm.value.stockQuantity = total;
+  }
+}, { deep: true });
 
 const removeVariant = (index) => productForm.value.variants.splice(index, 1);
 

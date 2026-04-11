@@ -235,6 +235,9 @@
                   <el-select
                     v-model="selectedProductSearch"
                     ref="productSearchRef"
+                    multiple
+                    collapse-tags
+                    collapse-tags-tooltip
                     filterable
                     remote
                     reserve-keyword
@@ -444,11 +447,13 @@
 
 <script setup>
 import { ref, onMounted, computed, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import purchaseOrderService from '../../../services/purchaseOrderService';
 import supplierService from '../../../services/supplierService';
 import api from '../../../services/axios';
 import { ElMessage, ElMessageBox } from 'element-plus';
 
+const route = useRoute();
 const purchaseOrders = ref([]);
 const loading = ref(false);
 const filterStatus = ref('');
@@ -464,7 +469,7 @@ const submitting = ref(false);
 const activeSuppliers = ref([]);
 const searchLoading = ref(false);
 const searchResults = ref([]);
-const selectedProductSearch = ref(null);
+const selectedProductSearch = ref([]);
 const productSearchRef = ref(null);
 
 const poForm = ref({
@@ -593,34 +598,44 @@ const handleSearchFocus = async () => {
   }
 };
 
-const addProductToItems = (val) => {
-  if (!val) return;
-  const item = searchResults.value.find(i => i.value === val);
-  if (!item) return;
+const addProductToItems = (valArray) => {
+  if (!Array.isArray(valArray)) return;
 
-  // Check if already in items
-  const exists = poForm.value.items.find(i => 
-    i.productId === item.id && i.productVariantId === item.variantId
-  );
+  // Add newly selected items
+  valArray.forEach(val => {
+    const existingItem = poForm.value.items.find(i => 
+      val === (i.productVariantId ? `v_${i.productVariantId}` : `p_${i.productId}`)
+    );
+    if (!existingItem) {
+      const item = searchResults.value.find(i => i.value === val);
+      if (item) {
+        poForm.value.items.push({
+          productId: item.id,
+          productVariantId: item.variantId,
+          productName: item.label,
+          sku: item.sku,
+          quantity: 1,
+          costPrice: item.costPrice
+        });
+      }
+    }
+  });
 
-  if (exists) {
-    exists.quantity++;
-  } else {
-    poForm.value.items.push({
-      productId: item.id,
-      productVariantId: item.variantId,
-      productName: item.label,
-      sku: item.sku,
-      quantity: 1,
-      costPrice: item.costPrice
-    });
-  }
-  
-  selectedProductSearch.value = null;
+  // Remove unselected items
+  poForm.value.items = poForm.value.items.filter(i => {
+    const val = i.productVariantId ? `v_${i.productVariantId}` : `p_${i.productId}`;
+    return valArray.includes(val);
+  });
+
   calculateTotals();
 };
 
 const removeItem = (index) => {
+  const item = poForm.value.items[index];
+  const valToRemove = item.productVariantId ? `v_${item.productVariantId}` : `p_${item.productId}`;
+  
+  selectedProductSearch.value = selectedProductSearch.value.filter(val => val !== valToRemove);
+  
   poForm.value.items.splice(index, 1);
   calculateTotals();
 };
@@ -648,6 +663,7 @@ const resetPOForm = () => {
     totalAmount: 0
   };
   searchResults.value = [];
+  selectedProductSearch.value = [];
 };
 
 const submitPO = async () => {
@@ -708,6 +724,16 @@ const openCreateDialog = async () => {
           }
         ).then(() => {
           poForm.value = draft;
+          selectedProductSearch.value = draft.items.map(i => i.productVariantId ? `v_${i.productVariantId}` : `p_${i.productId}`);
+          searchResults.value = draft.items.map(i => ({
+             value: i.productVariantId ? `v_${i.productVariantId}` : `p_${i.productId}`,
+             label: i.productName,
+             sku: i.sku,
+             id: i.productId,
+             variantId: i.productVariantId,
+             name: i.productName,
+             costPrice: i.costPrice
+          }));
         }).catch(() => {
           localStorage.removeItem(AUTOSAVE_KEY);
           resetPOForm();
@@ -870,8 +896,18 @@ const printPO = async (po) => {
 };
 
 onMounted(() => {
+  if (route.query.search) {
+    filterPoNumber.value = route.query.search;
+  }
   fetchPurchaseOrders();
   fetchActiveSuppliers();
+});
+
+watch(() => route.query.search, (newSearch) => {
+  if (newSearch !== undefined) {
+    filterPoNumber.value = newSearch || '';
+    fetchPurchaseOrders();
+  }
 });
 </script>
 

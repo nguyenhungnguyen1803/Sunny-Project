@@ -363,21 +363,22 @@ public class RevenueServiceImpl implements RevenueService {
     }
 
     private BigDecimal getItemCostPrice(OrderItem item) {
-        // Use stored cost price if available
-        if (item.getCostPrice() != null) {
-            return item.getCostPrice();
-        }
-
-        // Fallback: use current product/variant cost price
+        // Priority 1: Use current cost price from product variant (most accurate per-variant)
         if (item.getProductVariant() != null && item.getProductVariant().getCostPrice() != null) {
             return item.getProductVariant().getCostPrice();
         }
 
+        // Priority 2: Use current cost price from parent product
         if (item.getProduct() != null && item.getProduct().getCostPrice() != null) {
             return item.getProduct().getCostPrice();
         }
 
-        // Default: assume 70% of selling price as cost
+        // Priority 3: Fall back to stored cost price at time of sale
+        if (item.getCostPrice() != null) {
+            return item.getCostPrice();
+        }
+
+        // Default: estimate 70% of selling price as cost
         return item.getPrice().multiply(BigDecimal.valueOf(0.7));
     }
 

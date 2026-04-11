@@ -107,7 +107,7 @@
               v-for="order in recentOrders" 
               :key="order.id" 
               class="order-item-lux d-flex align-items-center justify-content-between p-3 rounded-4 mb-3 border clickable"
-              @click="router.push('/admin/orders')"
+              @click="router.push({ path: '/admin/orders', query: { search: order.orderNumber } })"
             >
               <div class="order-left-lux d-flex align-items-center gap-3">
                 <div class="order-avatar-lux" :class="getStatusClass(order.status)">

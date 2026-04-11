@@ -264,7 +264,7 @@
                     @click="activeTab = 'description'"
                     type="button"
                   >
-                    Description
+                    MÔ TẢ
                   </button>
                 </li>
                 <li class="nav-item" role="presentation">
@@ -274,7 +274,7 @@
                     @click="activeTab = 'material'"
                     type="button"
                   >
-                    Material & Care
+                    Chất Liệu & Chăm sóc
                   </button>
                 </li>
 
@@ -285,7 +285,7 @@
                     @click="activeTab = 'reviews'"
                     type="button"
                   >
-                    Reviews
+                    Đánh giá
                   </button>
                 </li>
               </ul>

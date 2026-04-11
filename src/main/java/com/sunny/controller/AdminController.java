@@ -338,6 +338,14 @@ public class AdminController {
 
         // Process variants
         updateVariants(product, request.variants());
+        
+        // Synchronize stock quantity with variants if they exist
+        if (product.getVariants() != null && !product.getVariants().isEmpty()) {
+            int totalStock = product.getVariants().stream()
+                    .mapToInt(v -> v.getStockQuantity() != null ? v.getStockQuantity() : 0)
+                    .sum();
+            product.setStockQuantity(totalStock);
+        }
 
         // Add images if provided
         if (request.imageUrls() != null && !request.imageUrls().isEmpty()) {
@@ -464,6 +472,14 @@ public class AdminController {
         // Process variants
         if (request.variants() != null) {
             updateVariants(product, request.variants());
+            
+            // Synchronize stock quantity with variants
+            if (!product.getVariants().isEmpty()) {
+                int totalStock = product.getVariants().stream()
+                        .mapToInt(v -> v.getStockQuantity() != null ? v.getStockQuantity() : 0)
+                        .sum();
+                product.setStockQuantity(totalStock);
+            }
         }
 
         product = productRepository.save(product);

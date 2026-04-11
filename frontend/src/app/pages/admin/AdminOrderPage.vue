@@ -33,6 +33,7 @@
         >
           <i v-if="tab.icon" :class="[tab.icon, 'me-2']"></i>
           {{ tab.label }}
+          <span class="badge rounded-pill ms-1" :class="statusFilter === tab.value ? 'bg-primary' : 'bg-secondary'">{{ getTabCount(tab.value) }}</span>
         </button>
       </div>
     </div>
@@ -450,7 +451,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, computed, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import api from '../../../services/axios';
 import { ElMessage } from 'element-plus';
 import Swal from 'sweetalert2';
@@ -458,7 +460,7 @@ import Swal from 'sweetalert2';
 const orders = ref([]);
 const loading = ref(false);
 const searchQuery = ref('');
-const statusFilter = ref('ALL');
+const statusFilter = ref('PENDING');
 const drawerVisible = ref(false);
 const currentOrder = ref(null);
 const assignDialogVisible = ref(false);
@@ -483,9 +485,15 @@ const returnRequestMap = computed(() => {
 
 // Date filter
 const today = new Date();
+const y = today.getFullYear();
+const m = String(today.getMonth() + 1).padStart(2, '0');
+const d = String(today.getDate()).padStart(2, '0');
+const firstDayStr = `${y}-${m}-01`;
+const todayStr = `${y}-${m}-${d}`;
+
 const dateRange = ref([
-  today.toISOString().split('T')[0],
-  today.toISOString().split('T')[0]
+  firstDayStr,
+  todayStr
 ]);
 
 const dateShortcuts = [
@@ -550,8 +558,8 @@ const fetchOrders = async () => {
   loading.value = true;
   orders.value = [];
   try {
-    const currentStatus = (statusFilter.value || 'ALL').toUpperCase();
-    const params = { status: currentStatus };
+    // Luôn lấy tất cả để đếm số lượng cho các tab
+    const params = { status: 'ALL' };
     
     if (dateRange.value && dateRange.value.length === 2) {
       params.startDate = `${dateRange.value[0]}T00:00:00`;
@@ -605,6 +613,12 @@ const fetchStaff = async () => {
   } catch (error) {
     console.error('Error fetching staff');
   }
+};
+
+const getTabCount = (statusVal) => {
+  if (!Array.isArray(orders.value)) return 0;
+  if (statusVal === 'ALL') return orders.value.length;
+  return orders.value.filter(o => String(o.status).toUpperCase() === statusVal).length;
 };
 
 const filteredOrders = computed(() => {
@@ -767,7 +781,23 @@ const handleCompleteReturn = async () => {
   }
 };
 
+const route = useRoute();
+
+watch(() => route.query.search, (newSearch) => {
+  if (newSearch) {
+    searchQuery.value = newSearch;
+    statusFilter.value = 'ALL';
+    dateRange.value = null;
+    fetchOrders();
+  }
+});
+
 onMounted(() => {
+  if (route.query.search) {
+    searchQuery.value = route.query.search;
+    statusFilter.value = 'ALL';
+    dateRange.value = null; // Clear date range so it finds it anywhere
+  }
   fetchOrders();
   fetchStaff();
 });

@@ -18,22 +18,39 @@
     <!-- Global Filters -->
     <div class="filter-panel lux-card p-4 mb-4">
       <div class="row g-3">
-        <div class="col-md-3">
-          <label class="form-label fw-bold small">Từ ngày</label>
-          <input 
-            type="datetime-local" 
-            class="form-control" 
-            v-model="filters.startDate"
-          />
+        <div class="col-md-2">
+          <label class="form-label fw-bold small">Thời gian</label>
+          <select class="form-select" v-model="timeRange" @change="handleTimeRangeChange">
+            <option value="TODAY">Hôm nay</option>
+  <option value="THIS_WEEK">Tuần này</option>
+            <option value="THIS_MONTH">Tháng này</option>
+            <option value="LAST_MONTH">Tháng trước</option>
+            <option value="THIS_YEAR">Năm nay</option>
+            <option value="CUSTOM_MONTH">Chọn tháng</option>
+            <option value="CUSTOM_DATE">Tùy chỉnh ngày</option>
+          </select>
         </div>
-        <div class="col-md-3">
-          <label class="form-label fw-bold small">Đến ngày</label>
-          <input 
-            type="datetime-local" 
-            class="form-control" 
-            v-model="filters.endDate"
-          />
+
+        <div class="col-md-3" v-if="timeRange === 'CUSTOM_MONTH'">
+          <label class="form-label fw-bold small">Tháng / Năm</label>
+          <input type="month" class="form-control" v-model="selectedMonth" @change="handleMonthChange" />
         </div>
+
+        <div class="col-md-3" v-else-if="timeRange === 'CUSTOM_DATE'">
+          <div class="d-flex gap-2">
+            <div class="flex-fill">
+              <label class="form-label fw-bold small">Từ</label>
+              <input type="date" class="form-control px-2" v-model="customStartDate" @change="handleDateChange" />
+            </div>
+            <div class="flex-fill">
+              <label class="form-label fw-bold small">Đến</label>
+              <input type="date" class="form-control px-2" v-model="customEndDate" @change="handleDateChange" />
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-3" v-else></div>
+
         <div class="col-md-2">
           <label class="form-label fw-bold small">Trạng thái</label>
           <select class="form-select" v-model="filters.status">
@@ -52,7 +69,7 @@
             </option>
           </select>
         </div>
-        <div class="col-md-2 d-flex align-items-end gap-2">
+        <div class="col-md-3 d-flex align-items-end gap-2">
           <button class="btn btn-primary flex-fill" @click="applyFilters">
             <i class="bi bi-filter me-1"></i> Áp dụng
           </button>
@@ -88,23 +105,6 @@
         <div>
           <h5 class="fw-800 text-main mb-1">Biểu Đồ Doanh Thu</h5>
           <p class="text-muted x-small mb-0">Theo dõi xu hướng doanh thu theo thời gian</p>
-        </div>
-        <div class="btn-group">
-          <button 
-            class="btn btn-sm"
-            :class="chartGroupBy === 'DAY' ? 'btn-primary' : 'btn-outline-secondary'"
-            @click="changeChartGroup('DAY')"
-          >Ngày</button>
-          <button 
-            class="btn btn-sm"
-            :class="chartGroupBy === 'WEEK' ? 'btn-primary' : 'btn-outline-secondary'"
-            @click="changeChartGroup('WEEK')"
-          >Tuần</button>
-          <button 
-            class="btn btn-sm"
-            :class="chartGroupBy === 'MONTH' ? 'btn-primary' : 'btn-outline-secondary'"
-            @click="changeChartGroup('MONTH')"
-          >Tháng</button>
         </div>
       </div>
       <canvas ref="revenueChart" height="80"></canvas>
@@ -287,7 +287,7 @@
         <!-- Top Profitable Products -->
         <div class="col-md-6">
           <h6 class="fw-bold mb-3 text-success">
-            <i class="bi bi-trophy-fill me-2"></i>Top 5 Sản Phẩm Lợi Nhuận Cao
+            <i class="bi bi-trophy-fill me-2"></i>Top 4 Sản Phẩm Lợi Nhuận Cao
           </h6>
           <div class="profit-list">
             <div v-for="(product, idx) in profitAnalysis.topProfitableProducts || []" 
@@ -310,7 +310,7 @@
         <!-- Least Profitable Products -->
         <div class="col-md-6">
           <h6 class="fw-bold mb-3 text-warning">
-            <i class="bi bi-exclamation-triangle-fill me-2"></i>Top 5 Sản Phẩm Lợi Nhuận Thấp
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>Top 4 Sản Phẩm Lợi Nhuận Thấp
           </h6>
           <div class="profit-list">
             <div v-for="(product, idx) in profitAnalysis.leastProfitableProducts || []" 
@@ -403,13 +403,30 @@ import { useRouter } from 'vue-router';
 import { revenueService } from '../../../services/revenueService';
 import api from '../../../services/axios';
 import Chart from 'chart.js/auto';
+import ExcelJS from 'exceljs';
+import { saveAs } from 'file-saver';
 
 const router = useRouter();
 
+// Format helper
+function formatDateToLocalDateTime(dateObj) {
+  const tzOffset = dateObj.getTimezoneOffset() * 60000;
+  return new Date(dateObj.getTime() - tzOffset).toISOString().slice(0, 16);
+}
+
+const now = new Date();
+const initFirstDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+const initLastDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+
 // Data
+const timeRange = ref('TODAY');
+const selectedMonth = ref(new Date().toISOString().slice(0, 7));
+const customStartDate = ref('');
+const customEndDate = ref('');
+
 const filters = ref({
-  startDate: getDefaultStartDate(),
-  endDate: getDefaultEndDate(),
+  startDate: formatDateToLocalDateTime(initFirstDay),
+  endDate: formatDateToLocalDateTime(initLastDay),
   status: 'DELIVERED',
   categoryId: null,
   productId: null
@@ -475,17 +492,83 @@ const kpiCards = computed(() => [
 const totalPages = computed(() => Math.ceil(totalOrders.value / pageSize.value));
 
 // Methods
-function getDefaultStartDate() {
+function setDatesByTimeRange() {
   const now = new Date();
-  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
-  const tzOffset = startOfDay.getTimezoneOffset() * 60000;
-  return new Date(startOfDay.getTime() - tzOffset).toISOString().slice(0, 16);
+  
+  if (timeRange.value === 'TODAY') {
+    const firstDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+    const lastDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+    filters.value.startDate = formatDateToLocalDateTime(firstDay);
+    filters.value.endDate = formatDateToLocalDateTime(lastDay);
+    chartGroupBy.value = 'DAY';
+  } else if (timeRange.value === 'THIS_WEEK') {
+    const day = now.getDay();
+    const diff = now.getDate() - day + (day === 0 ? -6 : 1); // Adjust when day is sunday
+    const firstDay = new Date(now.getFullYear(), now.getMonth(), diff, 0, 0, 0);
+    const lastDay = new Date(now.getFullYear(), now.getMonth(), diff + 6, 23, 59, 59);
+    filters.value.startDate = formatDateToLocalDateTime(firstDay);
+    filters.value.endDate = formatDateToLocalDateTime(lastDay);
+    chartGroupBy.value = 'DAY';
+  } else if (timeRange.value === 'THIS_MONTH') {
+    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
+    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+    filters.value.startDate = formatDateToLocalDateTime(firstDay);
+    filters.value.endDate = formatDateToLocalDateTime(lastDay);
+    chartGroupBy.value = 'DAY';
+  } else if (timeRange.value === 'LAST_MONTH') {
+    const firstDay = new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0);
+    const lastDay = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
+    filters.value.startDate = formatDateToLocalDateTime(firstDay);
+    filters.value.endDate = formatDateToLocalDateTime(lastDay);
+    chartGroupBy.value = 'DAY';
+  } else if (timeRange.value === 'THIS_YEAR') {
+    const firstDay = new Date(now.getFullYear(), 0, 1, 0, 0, 0);
+    const lastDay = new Date(now.getFullYear(), 11, 31, 23, 59, 59);
+    filters.value.startDate = formatDateToLocalDateTime(firstDay);
+    filters.value.endDate = formatDateToLocalDateTime(lastDay);
+    chartGroupBy.value = 'MONTH';
+  } else if (timeRange.value === 'CUSTOM_MONTH') {
+    if (selectedMonth.value) {
+      const [year, month] = selectedMonth.value.split('-');
+      const firstDay = new Date(year, parseInt(month) - 1, 1, 0, 0, 0);
+      const lastDay = new Date(year, parseInt(month), 0, 23, 59, 59);
+      filters.value.startDate = formatDateToLocalDateTime(firstDay);
+      filters.value.endDate = formatDateToLocalDateTime(lastDay);
+      chartGroupBy.value = 'DAY';
+    }
+  } else if (timeRange.value === 'CUSTOM_DATE') {
+    if (customStartDate.value) {
+      const parts = customStartDate.value.split('-');
+      const start = new Date(parts[0], parts[1]-1, parts[2], 0, 0, 0);
+      filters.value.startDate = formatDateToLocalDateTime(start);
+    } else {
+      filters.value.startDate = '';
+    }
+    if (customEndDate.value) {
+      const parts = customEndDate.value.split('-');
+      const end = new Date(parts[0], parts[1]-1, parts[2], 23, 59, 59);
+      filters.value.endDate = formatDateToLocalDateTime(end);
+    } else {
+      filters.value.endDate = '';
+    }
+    chartGroupBy.value = 'DAY';
+  }
 }
 
-function getDefaultEndDate() {
-  const now = new Date();
-  const tzOffset = now.getTimezoneOffset() * 60000;
-  return new Date(now.getTime() - tzOffset).toISOString().slice(0, 16);
+function handleTimeRangeChange() {
+  setDatesByTimeRange();
+}
+
+function handleMonthChange() {
+  if (timeRange.value === 'CUSTOM_MONTH') {
+    setDatesByTimeRange();
+  }
+}
+
+function handleDateChange() {
+  if (timeRange.value === 'CUSTOM_DATE') {
+    setDatesByTimeRange();
+  }
 }
 
 function formatCurrency(value) {
@@ -522,13 +605,23 @@ async function applyFilters() {
 }
 
 function resetFilters() {
+  timeRange.value = 'TODAY';
+  selectedMonth.value = new Date().toISOString().slice(0, 7);
+  customStartDate.value = '';
+  customEndDate.value = '';
+
+  const resetNow = new Date();
+  const resetFirstDay = new Date(resetNow.getFullYear(), resetNow.getMonth(), resetNow.getDate(), 0, 0, 0);
+  const resetLastDay = new Date(resetNow.getFullYear(), resetNow.getMonth(), resetNow.getDate(), 23, 59, 59);
+
   filters.value = {
-    startDate: getDefaultStartDate(),
-    endDate: getDefaultEndDate(),
+    startDate: formatDateToLocalDateTime(resetFirstDay),
+    endDate: formatDateToLocalDateTime(resetLastDay),
     status: 'DELIVERED',
     categoryId: null,
     productId: null
   };
+  chartGroupBy.value = 'DAY';
   applyFilters();
 }
 
@@ -689,14 +782,116 @@ function viewOrderDetail(orderId) {
 }
 
 async function exportData(format) {
+  if (format !== 'EXCEL') return; // Dự phòng an toàn
   try {
-    await revenueService.exportData({
+    // 1. Fetch toàn bộ dữ liệu đơn hàng dùng cho report thay vì chỉ 10 dòng
+    const response = await revenueService.getOrdersBreakdown({
       ...filters.value,
-      format
+      page: 0,
+      size: 100000 // Get all
     });
+    const exportOrders = response.content || [];
+
+    // 2. Khởi tạo Workbook & Worksheet
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'Sunny System';
+    const worksheet = workbook.addWorksheet('Báo Cáo Doanh Thu');
+
+    // 3. Header Styling: Tiêu đề lớn
+    worksheet.mergeCells('A1:G1');
+    const titleCell = worksheet.getCell('A1');
+    titleCell.value = 'BÁO CÁO DOANH THU HỆ THỐNG SUNNY';
+    titleCell.font = { name: 'Arial', size: 16, bold: true, color: { argb: 'FFFFFFFF' } };
+    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF28A745' } };
+    titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
+
+    worksheet.mergeCells('A2:G2');
+    worksheet.getCell('A2').value = `Khoảng thời gian: ${formatDateTime(filters.value.startDate)} - ${formatDateTime(filters.value.endDate)}`;
+    worksheet.getCell('A2').alignment = { horizontal: 'center' };
+    worksheet.getCell('A2').font = { italic: true };
+
+    // 4. Bảng Tóm Tắt (Summary)
+    worksheet.addRow([]);
+    const summaryHeader = worksheet.addRow(['TỔNG DOANH THU', 'TỔNG ĐƠN HÀNG', 'ĐƠN HÀNG TB', 'TỔNG LỢI NHUẬN', 'BIÊN LỢI NHUẬN']);
+    summaryHeader.font = { bold: true };
+    summaryHeader.eachCell(cell => {
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEEEEE' } };
+      cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+      cell.alignment = { horizontal: 'center' };
+    });
+    
+    const summaryDataRow = worksheet.addRow([
+      stats.value.totalRevenue || 0,
+      stats.value.totalOrders || 0,
+      stats.value.avgOrderValue || 0,
+      stats.value.totalProfit || 0,
+      (stats.value.profitMarginPercent || 0).toFixed(1) + '%'
+    ]);
+    summaryDataRow.eachCell(cell => {
+      cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+      cell.alignment = { horizontal: 'center' };
+    });
+
+    // Format tiền tệ bảng tóm tắt
+    worksheet.getCell('A5').numFmt = '#,##0"đ"';
+    worksheet.getCell('C5').numFmt = '#,##0"đ"';
+    worksheet.getCell('D5').numFmt = '#,##0"đ"';
+
+    // 5. Bảng Chi tiết Đơn Hàng
+    worksheet.addRow([]);
+    worksheet.addRow([]);
+    const tableTitle = worksheet.addRow(['CHI TIẾT DOANH THU THEO ĐƠN HÀNG']);
+    tableTitle.font = { size: 12, bold: true, color: { argb: 'FF007BFF' } };
+    
+    // Header dòng chi tiết
+    const headerRow = worksheet.addRow([
+      'Mã Đơn', 'Ngày Giao', 'Khách Hàng', 'Tổng Tiền', 'Giá Vốn', 'Lợi Nhuận', 'Biên LN (%)'
+    ]);
+    headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    headerRow.eachCell((cell) => {
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF343A40' } };
+      cell.alignment = { horizontal: 'center', vertical: 'middle' };
+      cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+    });
+
+    // Cấu hình Cột Auto-width (Độ rộng cho đẹp)
+    worksheet.columns = [
+      { key: 'orderCode', width: 20 },
+      { key: 'deliveryDate', width: 25 },
+      { key: 'customer', width: 30 },
+      { key: 'totalAmount', width: 20, style: { numFmt: '#,##0"đ"', alignment: { horizontal: 'right' } } },
+      { key: 'costPrice', width: 20, style: { numFmt: '#,##0"đ"', alignment: { horizontal: 'right' } } },
+      { key: 'profit', width: 20, style: { numFmt: '#,##0"đ"', alignment: { horizontal: 'right' } } },
+      { key: 'margin', width: 15, style: { alignment: { horizontal: 'right' } } }
+    ];
+
+    // Đổ Dữ Liệu
+    exportOrders.forEach((order) => {
+      const row = worksheet.addRow([
+        order.orderNumber,
+        formatDateTime(order.deliveryDate),
+        order.customerName,
+        order.totalAmount,
+        order.costPrice,
+        order.profit,
+        parseFloat(order.profitMarginPercent.toFixed(1))
+      ]);
+      
+      row.eachCell((cell, colNumber) => {
+        cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+        if (colNumber === 6) { // Lợi Nhuận
+          cell.font = { color: { argb: order.profit >= 0 ? 'FF28A745' : 'FFDC3545' }, bold: true };
+        }
+      });
+    });
+
+    // 6. Gen file và Tải về bằng Blob (file-saver)
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    saveAs(blob, `BaoCaoDoanhThu_Sunny_${new Date().toISOString().slice(0, 10)}.xlsx`);
   } catch (error) {
-    console.error('Error exporting data:', error);
-    alert('Lỗi khi xuất dữ liệu!');
+    console.error('Error exporting excel:', error);
+    alert('Lỗi khi xuất dữ liệu ra file Excel!');
   }
 }
 

@@ -73,6 +73,17 @@
       </div>
     </section>
 
+    <!-- Luxury Promo Banner -->
+    <section class="luxury-promo-banner my-5 d-flex align-items-center">
+      <div class="banner-glass-overlay"></div>
+      <div class="container py-5 text-center position-relative z-2">
+        <div class="promo-badge mb-3 mx-auto">EXCLUSIVE OFFER</div>
+        <h2 class="display-4 fw-800 text-white mb-4 ls-wide">MÙA HÈ RỰC RỠ <br><span class="text-italic-gold">GIẢM ĐẾN 50%</span></h2>
+        <p class="text-white-50 max-w-600 mx-auto mb-5 opacity-90">Khám phá bộ sưu tập mới nhất với mức giá ưu đãi cực hấp dẫn dành cho những tín đồ thời trang thực thụ.</p>
+        <router-link to="/products" class="btn-luxury-gold px-5 py-3 text-decoration-none shadow-gold-sm">SĂN ƯU ĐÃI NGAY</router-link>
+      </div>
+    </section>
+
     <!-- Special Offers Section -->
     <section class="py-5 bg-soft-gray product-showcase-section">
       <div class="container py-5">
@@ -98,17 +109,7 @@
       </div>
     </section>
 
-    <!-- Luxury Newsletter -->
-    <section class="py-5 newsletter-luxury-section text-white text-center d-flex align-items-center">
-      <div class="container py-5">
-        <h2 class="fw-800 mb-4">SUNNY COLLECTION INSIDER</h2>
-        <p class="opacity-75 mb-5 max-w-600 mx-auto">Đăng ký để nhận được những thông tin mới nhất về bộ sưu tập và các chương trình ưu đãi đặc quyền.</p>
-        <div class="newsletter-form-lux mx-auto">
-          <input type="email" placeholder="Địa chỉ email của bạn" class="lux-input">
-          <button class="lux-submit">ĐĂNG KÝ</button>
-        </div>
-      </div>
-    </section>
+
   </div>
 </template>
 
@@ -339,42 +340,41 @@ onMounted(async () => {
   20% { transform: translateY(-10px); }
 }
 
-/* Newsletter */
-.newsletter-luxury-section {
-  background: #111;
+/* Luxury Promo Banner */
+.luxury-promo-banner {
+  height: 500px;
+  background-image: url('https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=2000');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed; /* Parallax effect */
   position: relative;
   overflow: hidden;
-  height: 400px;
 }
 
-.newsletter-form-lux {
-  display: flex;
-  max-width: 500px;
-  border-bottom: 2px solid rgba(255,255,255,0.2);
-  transition: border-color 0.3s;
+.banner-glass-overlay {
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: linear-gradient(to right, rgba(0,0,0,0.8), rgba(0,0,0,0.4));
+  backdrop-filter: blur(2px);
 }
 
-.newsletter-form-lux:focus-within {
-  border-color: var(--gold);
-}
-
-.lux-input {
-  flex: 1;
-  background: transparent;
-  border: none;
-  padding: 15px 0;
+.promo-badge {
+  background: var(--gold);
   color: white;
-  outline: none;
+  padding: 4px 15px;
+  border-radius: 50px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  width: fit-content;
 }
 
-.lux-submit {
-  background: transparent;
-  border: none;
-  color: var(--gold);
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  padding: 0 20px;
+.ls-wide { letter-spacing: 0.05em; }
+
+.shadow-gold-sm {
+  box-shadow: 0 4px 15px rgba(212, 175, 55, 0.4);
 }
+
 
 /* Animations */
 .animate-fade-in {
