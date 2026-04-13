@@ -385,7 +385,7 @@
            <label class="text-muted x-small ls-wide fw-bold">DANH SÁCH SẢN PHẨM</label>
         </div>
         <el-table :data="selectedPO.items" size="small" border class="lux-variant-table mb-4">
-          <el-table-column label="Sản phẩm" min-width="250">
+          <el-table-column label="Sản phẩm" min-width="220">
             <template #default="s">
               <div class="d-flex flex-column">
                 <span class="fw-bold text-main">{{ s.row.productName }}</span>
@@ -393,13 +393,24 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="Số lượng" width="100" align="center" prop="quantity" />
-          <el-table-column label="Đơn giá" width="150" align="right">
+          <el-table-column label="SL Đặt" width="90" align="center" prop="quantity" />
+          <el-table-column label="SL Thực Nhận" width="120" align="center">
+            <template #default="s">
+              <span v-if="s.row.actualQuantity != null" class="fw-bold text-primary">{{ s.row.actualQuantity }}</span>
+              <span v-else class="text-muted" style="font-style:italic">Chưa kiểm</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="Ghi chú" min-width="140">
+            <template #default="s">
+              <span class="small">{{ s.row.inspectionNote || '-' }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="Đơn giá" width="130" align="right">
             <template #default="s">
               {{ formatPrice(s.row.costPrice) }}
             </template>
           </el-table-column>
-          <el-table-column label="Thành tiền" width="150" align="right">
+          <el-table-column label="Thành tiền" width="130" align="right">
             <template #default="s">
               <span class="fw-bold">{{ formatPrice(s.row.totalPrice) }}</span>
             </template>
@@ -1006,6 +1017,7 @@ watch(() => route.query.search, (newSearch) => {
   font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.025em;
+  white-space: nowrap;
 }
 
 .lux-status-badge.success { background: rgba(40, 167, 69, 0.1); color: #28a745; }

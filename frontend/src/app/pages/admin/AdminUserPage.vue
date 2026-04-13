@@ -575,6 +575,10 @@ onMounted(fetchUsers);
 .lux-role-tag.staff { background: #fef3c7; color: #d97706; }
 .lux-role-tag.customer { background: #dcfce7; color: #16a34a; }
 
+.lux-status-badge {
+  white-space: nowrap;
+}
+
 .lux-pagination :deep(.el-pager li) { border-radius: 8px !important; font-weight: 700 !important; }
 
 .avatar-giant { position: relative; display: inline-block; }

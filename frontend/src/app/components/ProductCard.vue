@@ -161,6 +161,8 @@ import { useToast } from 'vue-toastification';
 import { useRouter } from 'vue-router';
 import useStore from '../store/index';
 import productService from '../../services/productService';
+import { getColorValue, isLightColor } from '../../utils/colorHelper';
+
 
 const toast = useToast();
 const router = useRouter();
@@ -353,104 +355,7 @@ const calculateDiscount = (originalPrice, salePrice) => {
   return Math.round(discount);
 };
 
-const getColorValue = (colorName) => {
-  console.log('Color name from database:', colorName); // Debug log
-  const colorMap = {
-    // Vietnamese - Basic colors
-    'Đen': '#000000',
-    'Trắng': '#FFFFFF',
-    'Xám': '#808080',
-    'Xám đậm': '#4A4A4A',
-    'Xám nhạt': '#D3D3D3',
-    
-    // Vietnamese - Warm colors
-    'Đỏ': '#DC143C',
-    'Đỏ tươi': '#FF0000',
-    'Đỏ đô': '#8B0000',
-    'Cam': '#FF6F00',
-    'Cam nhạt': '#FFB74D',
-    'Vàng': '#FFD700',
-    'Vàng nhạt': '#FFF9C4',
-    'Hồng': '#FF69B4',
-    'Hồng nhạt': '#FFB6C1',
-    'Hồng đậm': '#FF1493',
-    
-    // Vietnamese - Cool colors
-    'Xanh dương': '#1976D2',
-    'Xanh': '#0000FF',
-    'Xanh navy': '#000080',
-    'Xanh nhạt': '#87CEEB',
-    'Xanh lam': '#4169E1',
-    'Xanh da trời': '#00BFFF',
-    'Xanh lá': '#2E7D32',
-    'Xanh lá cây': '#228B22',
-    'Xanh rêu': '#556B2F',
-    'Rêu': '#556B2F',
-    'Xanh mint': '#98FF98',
-    
-    // Vietnamese - Other colors
-    'Tím': '#7B1FA2',
-    'Tím nhạt': '#BA68C8',
-    'Nâu': '#6D4C41',
-    'Nâu đất': '#8B4513',
-    'Nâu nhạt': '#A1887F',
-    'Be': '#F5F5DC',
-    'Kem': '#FFFACD',
-    'Bạc': '#C0C0C0',
-    'Vàng gold': '#FFD700',
-    
-    // English - Basic colors (for database compatibility)
-    'Black': '#000000',
-    'White': '#FFFFFF',
-    'Gray': '#808080',
-    'Grey': '#808080',
-    'Dark Gray': '#4A4A4A',
-    'Light Gray': '#D3D3D3',
-    
-    // English - Warm colors
-    'Red': '#DC143C',
-    'Bright Red': '#FF0000',
-    'Dark Red': '#8B0000',
-    'Orange': '#FF6F00',
-    'Light Orange': '#FFB74D',
-    'Yellow': '#FFD700',
-    'Light Yellow': '#FFF9C4',
-    'Pink': '#FF69B4',
-    'Light Pink': '#FFB6C1',
-    'Hot Pink': '#FF1493',
-    
-    // English - Cool colors
-    'Blue': '#1976D2',
-    'Navy': '#000080',
-    'Navy Blue': '#000080',
-    'Light Blue': '#87CEEB',
-    'Sky Blue': '#00BFFF',
-    'Green': '#2E7D32',
-    'Forest Green': '#228B22',
-    'Olive': '#556B2F',
-    'Mint': '#98FF98',
-    
-    // English - Other colors
-    'Purple': '#7B1FA2',
-    'Light Purple': '#BA68C8',
-    'Brown': '#6D4C41',
-    'Dark Brown': '#8B4513',
-    'Light Brown': '#A1887F',
-    'Beige': '#F5F5DC',
-    'Cream': '#FFFACD',
-    'Silver': '#C0C0C0',
-    'Gold': '#FFD700'
-  };
-  const result = colorMap[colorName] || '#CCCCCC';
-  console.log(`Color '${colorName}' mapped to:`, result); // Debug log
-  return result;
-};
 
-const isLightColor = (colorName) => {
-  const lightColors = ['Trắng', 'Vàng nhạt', 'Xanh nhạt', 'Hồng nhạt', 'Kem', 'Be', 'Xám nhạt', 'Bạc',
-                       'White', 'Light Yellow', 'Light Blue', 'Light Pink', 'Cream', 'Beige', 'Light Gray', 'Silver'];
-  return lightColors.includes(colorName);
-};
 </script>
 
 <style scoped>

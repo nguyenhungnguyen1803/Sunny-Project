@@ -310,6 +310,7 @@ import { useRouter } from 'vue-router';
 import { useToast } from 'vue-toastification';
 import Swal from 'sweetalert2';
 import useStore from '../store/index';
+import { getColorValue, isLightColor } from '../../utils/colorHelper';
 
 const router = useRouter();
 const toast = useToast();
@@ -526,29 +527,7 @@ const saveVariantChange = async () => {
     }
 };
 
-const getColorValue = (colorName) => {
-  const colorMap = {
-    'Đen': '#000000', 'Black': '#000000',
-    'Trắng': '#FFFFFF', 'White': '#FFFFFF',
-    'Xám': '#808080', 'Gray': '#808080',
-    'Đỏ': '#DC143C', 'Red': '#DC143C',
-    'Cam': '#FF6F00', 'Orange': '#FF6F00',
-    'Vàng': '#FFD700', 'Yellow': '#FFD700',
-    'Hồng': '#FF69B4', 'Pink': '#FF69B4',
-    'Xanh dương': '#1976D2', 'Blue': '#1976D2',
-    'Xanh lá': '#2E7D32', 'Green': '#2E7D32',
-    'Tím': '#7B1FA2', 'Purple': '#7B1FA2',
-    'Nâu': '#6D4C41', 'Brown': '#6D4C41',
-    'Be': '#F5F5DC', 'Beige': '#F5F5DC',
-    'Kem': '#FFFACD', 'Cream': '#FFFACD'
-  };
-  return colorMap[colorName] || '#CCCCCC';
-};
 
-const isLightColor = (colorName) => {
-  const lightColors = ['Trắng', 'White', 'Kem', 'Cream', 'Beige', 'Be', 'Vàng nhạt'];
-  return lightColors.includes(colorName);
-};
 
 const handleCheckout = () => {
     if (selectedIds.value.length === 0) {

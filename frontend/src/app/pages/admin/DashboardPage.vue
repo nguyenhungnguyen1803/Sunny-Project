@@ -492,8 +492,15 @@ onMounted(fetchData);
 .order-avatar-lux.status-info { background: #007bff; }
 .order-avatar-lux.status-danger { background: #dc3545; }
 
+.order-right-lux {
+  flex-shrink: 0;
+  margin-left: 1rem;
+}
+
 .status-dot-lux {
   font-size: 0.6rem; font-weight: 800; letter-spacing: 0.05em; padding: 4px 12px; border-radius: 100px; text-transform: uppercase;
+  white-space: nowrap;
+  display: inline-block;
 }
 .status-success { background: rgba(40, 167, 69, 0.1); color: #28a745; }
 .status-warning { background: rgba(255, 171, 0, 0.1); color: #ffab00; }

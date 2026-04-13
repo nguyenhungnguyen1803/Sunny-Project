@@ -80,7 +80,7 @@
                         <input 
                           type="text" 
                           v-model="loginData.username" 
-                          placeholder="john.doe@example.com"
+                          placeholder="nguyenvana@gmail.com"
                           required
                         >
                       </div>

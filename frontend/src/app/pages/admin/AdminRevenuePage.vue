@@ -332,7 +332,7 @@
           </div>
         </div>
       </div>
-
+ 
       <!-- Negative Margin Warning -->
       <div v-if="profitAnalysis.negativeMarginProducts && profitAnalysis.negativeMarginProducts.length > 0" 
            class="alert alert-danger mt-4">

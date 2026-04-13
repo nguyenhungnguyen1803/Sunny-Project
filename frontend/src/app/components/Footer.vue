@@ -55,11 +55,6 @@
             </p>
           </div>
           <div class="newsletter-footer mt-4">
-            <h6 class="small fw-800 ls-wide text-white mb-3 text-uppercase">NHẬN ƯU ĐÃI ĐẶC QUYỀN</h6>
-            <div class="lux-footer-newsletter-wrap">
-              <input type="email" placeholder="Email của bạn" class="lux-footer-input">
-              <button class="lux-footer-submit"><i class="bi bi-arrow-right"></i></button>
-            </div>
           </div>
         </div>
       </div>

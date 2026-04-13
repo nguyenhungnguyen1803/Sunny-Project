@@ -152,12 +152,12 @@ const coreValues = [
 ];
 
 const team = [
-  { name: 'Nguyễn Hưng Nguyên', role: 'FOUNDER & CEO' },
-  { name: 'Nguyễn Hữu Đăng Khoa', role: 'CREATIVE DIRECTOR' },
-  { name: 'Lê Hoàng Đăng Cử', role: 'MAIN DESIGNER' },
-  { name: 'Võ Quang Sang', role: 'MARKETING MANAGER' },
-  { name: 'Huỳnh Ngọc Hân', role: 'FASHION CONSULTANT' },
-  { name: 'Nguyễn Kim Thanh', role: 'FINANCE SPECIALIST' }
+  { name: 'Nguyễn Hưng Nguyên', role: 'LEADER' },
+  { name: 'Nguyễn Hữu Đăng Khoa', role: 'MEMBER' },
+  { name: 'Lê Hoàng Đăng Cử', role: 'MEMBER' },
+  { name: 'Võ Quang Sang', role: 'MEMBER' },
+  { name: 'Huỳnh Ngọc Hân', role: 'MEMBER' },
+  { name: 'Nguyễn Kim Thanh', role: 'MEMBER' }
 ];
 </script>
 

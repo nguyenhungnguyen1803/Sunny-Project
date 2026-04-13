@@ -52,10 +52,10 @@
         <div class="lux-stat-card-mini p-4">
           <div class="d-flex justify-content-between align-items-start mb-3">
             <div class="stat-icon danger"><i class="bi bi-graph-down-arrow"></i></div>
-            <span class="x-small fw-bold ls-widest text-uppercase opacity-50">TỔNG THẤT THOÁT</span>
+            <span class="x-small fw-bold ls-widest text-uppercase opacity-50">TỔNG SỐ LƯỢNG BÁN RA</span>
           </div>
           <h3 class="fw-800 text-danger mb-1">{{ stats.totalLossToday || 0 }}</h3>
-          <p class="text-muted x-small mb-0 ls-wide">Số lượng thiếu (Hôm nay)</p>
+          <p class="text-muted x-small mb-0 ls-wide">Số lượng bán ra (Hôm nay)</p>
         </div>
       </div>
       <div class="col-md-3">
@@ -528,6 +528,7 @@ onMounted(fetchInitialData);
   font-size: 0.65rem;
   font-weight: 800;
   letter-spacing: 0.025em;
+  white-space: nowrap;
 }
 
 .lux-status-badge.success { background: rgba(40, 167, 69, 0.1); color: #28a745; }

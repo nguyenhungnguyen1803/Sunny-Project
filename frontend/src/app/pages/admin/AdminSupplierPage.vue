@@ -458,6 +458,7 @@ onMounted(() => {
   font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.025em;
+  white-space: nowrap;
 }
 
 .lux-status-badge.success { background: rgba(40, 167, 69, 0.1); color: #28a745; }

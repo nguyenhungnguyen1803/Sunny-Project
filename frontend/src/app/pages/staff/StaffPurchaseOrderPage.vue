@@ -680,6 +680,7 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .lux-status-badge.warning { background: #fff8e6; color: #ffa900; }

@@ -927,6 +927,7 @@ onMounted(() => {
 .lux-status-badge {
   display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.8rem;
   border-radius: 8px; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.025em;
+  white-space: nowrap;
 }
 .lux-status-badge.primary { background: rgba(0, 82, 204, 0.1); color: #0052cc; }
 .lux-status-badge.warning { background: rgba(255, 171, 0, 0.1); color: #ffab00; }
