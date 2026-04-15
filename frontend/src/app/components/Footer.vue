@@ -11,10 +11,10 @@
             {{ systemConfig.store.slogan || 'Kiến tạo phong cách thời trang hiện đại và tinh tế. Sunny tự hào là điểm đến tin cậy của những tín đồ thời trang yêu thích sự khác biệt và đẳng cấp.' }}
           </p>
           <div class="social-links-lux d-flex gap-3">
-            <a href="#" class="social-btn-lux"><i class="bi bi-facebook"></i></a>
-            <a href="#" class="social-btn-lux"><i class="bi bi-instagram"></i></a>
-            <a href="#" class="social-btn-lux"><i class="bi bi-tiktok"></i></a>
-            <a href="#" class="social-btn-lux"><i class="bi bi-youtube"></i></a>
+            <a href="https://www.facebook.com/bi1234vng/" class="social-btn-lux"><i class="bi bi-facebook"></i></a>
+            <a href="https://www.instagram.com/_ngkhoa_2603/?hl=en" class="social-btn-lux"><i class="bi bi-instagram"></i></a>
+            <a href="https://www.tiktok.com/@user142976181" class="social-btn-lux"><i class="bi bi-tiktok"></i></a>
+            <a href="https://www.youtube.com/@KhoaNguyen-qj9of" class="social-btn-lux"><i class="bi bi-youtube"></i></a>
           </div>
         </div>
 
