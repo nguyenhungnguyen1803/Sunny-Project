@@ -7,6 +7,7 @@ import com.sunny.entity.User;
 import com.sunny.service.AuthService;
 import com.sunny.service.ReviewService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,6 +17,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/reviews")
 @RequiredArgsConstructor
+@Slf4j
 public class ReviewController {
 
     private final ReviewService reviewService;
@@ -28,9 +30,11 @@ public class ReviewController {
             return ResponseEntity.status(401).body(Map.of("success", false, "message", "Chưa đăng nhập!"));
         }
         try {
+            log.info("Receiving review request for product: {}, order: {}", request.getProductId(), request.getOrderId());
             ReviewResponse response = reviewService.submitReview(user.getId(), request);
             return ResponseEntity.ok(response);
         } catch (Exception e) {
+            log.error("Error submitting review: ", e);
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
         }
     }

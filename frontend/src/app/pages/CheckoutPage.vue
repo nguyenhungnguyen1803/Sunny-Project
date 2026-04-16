@@ -248,16 +248,17 @@
       </div>
     </div>
 
+    <!-- Banking instructions now handled via persistent modal -->
     <!-- Banking QR Code Modal -->
     <Teleport to="body">
-      <div v-if="showBankingModal" class="modal-overlay" @click.self="closeBankingModal">
+      <div v-if="showBankingModal" class="modal-overlay" @click.self="showBankingModal = false">
         <div class="modal-content glass-card rounded-4 p-4" style="max-width: 1200px;">
           <div class="d-flex justify-content-between align-items-start mb-4">
             <div class="text-center flex-grow-1 ps-4">
               <h4 class="fw-800 luxury-text-gold ls-wide text-uppercase mb-2">Thanh Toán Chuyển Khoản</h4>
               <p class="text-muted mb-0">Vui lòng quét mã QR bên dưới để hoàn tất đơn hàng</p>
             </div>
-            <button @click="closeBankingModal" class="btn btn-link p-0 ms-2">
+            <button @click="showBankingModal = false" class="btn btn-link p-0 ms-2">
               <i class="bi bi-x-lg text-dark fs-4"></i>
             </button>
           </div>
@@ -597,25 +598,18 @@ const canPlaceOrder = computed(() => {
 });
 
 // Generate random content for VNPAY (will be updated after order creation)
-const generateVnpayContent = () => {
-  const random = Math.random().toString(36).substring(2, 8).toUpperCase();
-  return `SUNNY${random}`;
-};
-
+// QR Code generation
 const vnpayAmount = computed(() => {
   return vnpayInfo.value?.amount || totalAmount.value;
 });
 
 const vnpayContent = computed(() => {
-  return vnpayInfo.value?.content || generateVnpayContent();
+  return vnpayInfo.value?.content || `SUNNY ${vnpayInfo.value?.orderNumber || ''}`;
 });
 
 const qrCodeUrl = computed(() => {
-  if (paymentMethod.value !== 'INTERNET_BANKING') return '';
+  if (!vnpayInfo.value) return '';
   
-  // OPTION 1: Dynamic VietQR (Tự động tạo mã QR theo số tiền đơn hàng)
-  // Fix: Ensure amount is integer and correct account name
-  // Dynamic VietQR based on system config
   const bankId = systemConfig.value.shipping.bankId || 'MB';
   const accountNo = systemConfig.value.shipping.bankAccountNo || '0368913982';
   const template = 'compact2'; 
@@ -624,10 +618,6 @@ const qrCodeUrl = computed(() => {
   const accountName = encodeURIComponent(systemConfig.value.shipping.bankAccountName || 'NGUYEN HUNG NGUYEN');
   
   return `https://img.vietqr.io/image/${bankId}-${accountNo}-${template}.png?amount=${amount}&addInfo=${content}&accountName=${accountName}`;
-
-  // OPTION 2: Static QR Image (Nếu bác muốn dùng ảnh tĩnh tự chụp)
-  // Bỏ comment dòng dưới và thay link ảnh của bác vào
-  // return 'https://example.com/my-qr-code.jpg';
 });
 
 // Methods
@@ -881,14 +871,21 @@ const processPlaceOrder = async () => {
         return;
       }
 
-      // If INTERNET_BANKING, show QR code modal
+      // If INTERNET_BANKING, redirect to success page with order info
+      // If INTERNET_BANKING, show QR code modal and save state
       if (paymentMethod.value === 'INTERNET_BANKING') {
         vnpayInfo.value = {
           amount: response.vnpayAmount || response.order.totalAmount,
           content: response.vnpayTransferContent || `SUNNY ${response.order.orderNumber}`,
           orderNumber: response.order.orderNumber
         };
+        createdOrderId.value = response.order.id;
         showBankingModal.value = true;
+        
+        // SAVE PERSISTENCE
+        localStorage.setItem('pendingBankingOrder', JSON.stringify({
+           orderNumber: response.order.orderNumber
+        }));
       }
     }
   } catch (error) {
@@ -898,27 +895,16 @@ const processPlaceOrder = async () => {
   }
 };
 
-const closeBankingModal = async () => {
-    if (showBankingModal.value && createdOrderId.value) {
-        try {
-            await orderService.cancelOrder(createdOrderId.value, 'Khách hàng hủy thanh toán (thoát trang)');
-            toast.info('Đơn hàng đã bị hủy do chưa hoàn tất thanh toán.');
-             // Clear checkout items logic or reload cart if needed
-            await loadCart();
-            // Optional: Redirect to products if needed, but staying on page allows user to retry
-        } catch (error) {
-            console.error('Cancel order error:', error);
-        }
-    }
-    showBankingModal.value = false;
-    createdOrderId.value = null;
-};
-
 const finishBankingOrder = async () => {
-    createdOrderId.value = null; // Mark as paid/finished so closing modal doesn't cancel
-    toast.success('Đã xác nhận! Vui lòng chờ chúng tôi kiểm tra.');
+    // Clear persistence
+    localStorage.removeItem('pendingBankingOrder');
+    showBankingModal.value = false;
+    toast.success('Đã xác nhận thanh toán! Đang chuyển hướng...');
     await loadCart();
-    router.push('/checkout/success');
+    router.push({
+      path: '/checkout/success',
+      query: { orderNumber: vnpayInfo.value?.orderNumber }
+    });
 };
 
 const confirmOrder = async () => {
@@ -981,6 +967,31 @@ onMounted(async () => {
     voucherCode.value = route.query.voucherCode;
     // We need to wait for items to load before applying if validation depends on subtotal
     await applyVoucher();
+  }
+
+  // CHECK PERSISTENCE
+  const savedOrder = localStorage.getItem('pendingBankingOrder');
+  if (savedOrder) {
+    try {
+      const orderData = JSON.parse(savedOrder);
+      const response = await orderService.getOrderByNumber(orderData.orderNumber);
+      if (response.success && response.order.status === 'PENDING') {
+        vnpayInfo.value = {
+          amount: response.order.totalAmount,
+          content: `SUNNY ${response.order.orderNumber}`,
+          orderNumber: response.order.orderNumber
+        };
+        createdOrderId.value = response.order.id;
+        showBankingModal.value = true;
+        // Also clear checkout items so they don't see the form again behind the modal
+        checkoutItems.value = [];
+      } else {
+        localStorage.removeItem('pendingBankingOrder');
+      }
+    } catch (e) {
+      console.error('Persistence error:', e);
+      localStorage.removeItem('pendingBankingOrder');
+    }
   }
   
   loading.value = false;

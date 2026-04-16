@@ -7,6 +7,12 @@ export const reviewService = {
             return { success: true, review: response.data };
         } catch (error) {
             console.error('Submit review error:', error);
+            if (error.code === 'ECONNABORTED') {
+                throw { message: 'Gửi đánh giá quá lâu (hết thời gian chờ). Vui lòng thử lại với ảnh dung lượng nhỏ hơn.' };
+            }
+            if (!error.response) {
+                throw { message: 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra mạng.' };
+            }
             throw error.response?.data || { message: 'Không thể gửi đánh giá!' };
         }
     },

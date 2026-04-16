@@ -96,6 +96,21 @@ public class OrderController {
         body.put("orderNumber", order.getOrderNumber());
         return ResponseEntity.ok(body);
     }
+    @GetMapping("/number/{orderNumber}")
+    public ResponseEntity<Map<String, Object>> getOrderByNumber(@PathVariable String orderNumber) {
+        User user = authService.getCurrentUserEntity();
+        if (user == null) {
+            return ResponseEntity.status(401).body(Map.of("success", false, "message", "Chưa đăng nhập!"));
+        }
+        try {
+            OrderDetailDTO order = orderService.getOrderDetailByNumber(user.getId(), orderNumber);
+            return ResponseEntity.ok(Map.of("success", true, "order", order));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("success", false, "message", e.getMessage()));
+        }
+    }
+
     @PutMapping("/{id}/cancel")
     public ResponseEntity<Map<String, Object>> cancelOrder(
             @PathVariable Long id,

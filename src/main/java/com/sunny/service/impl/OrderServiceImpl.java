@@ -380,6 +380,20 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
+    @Override
+    public OrderDetailDTO getOrderDetailByNumber(Long userId, String orderNumber) {
+        Order order = orderRepository.findByOrderNumber(orderNumber)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng!"));
+        
+        if (!order.getUser().getId().equals(userId)) {
+            throw new RuntimeException("Bạn không có quyền xem đơn hàng này!");
+        }
+        
+        // Re-load with items to avoid lazy initialization issues if needed
+        Order saved = orderRepository.findByIdWithItems(order.getId()).orElse(order);
+        return toOrderDetailDTO(saved);
+    }
+
     private String getStatusLabel(Order.Status status) {
         switch (status) {
             case PENDING:

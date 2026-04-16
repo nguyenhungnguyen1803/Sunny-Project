@@ -34,6 +34,15 @@ export const orderService = {
         }
     },
 
+    async getOrderByNumber(orderNumber) {
+        try {
+            const response = await apiClient.get(`/orders/number/${orderNumber}`);
+            return response.data;
+        } catch (error) {
+            throw error.response?.data || { message: 'Không thể tải thông tin đơn hàng!' };
+        }
+    },
+
     async createOrder(payload) {
         try {
             const response = await apiClient.post('/orders', payload);

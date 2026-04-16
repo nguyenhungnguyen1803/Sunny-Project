@@ -4,8 +4,10 @@ import { orderService } from '../../../services/orderService';
 import { useToast } from 'vue-toastification';
 import ReviewModal from '../../components/ReviewModal.vue';
 import ReturnRequestModal from './ReturnRequestModal.vue';
+import useStore from '../../store/index';
 
 const toast = useToast();
+const { systemConfig } = useStore();
 
 const orders = ref([]);
 const selectedOrder = ref(null);
@@ -283,6 +285,29 @@ const filteredOrders = computed(() => {
     if (filter === 'ALL') return orders.value;
     return orders.value.filter(o => o.status && o.status.toUpperCase() === filter);
 });
+
+const showBankingInfo = computed(() => {
+    return selectedOrder.value && 
+           selectedOrder.value.paymentMethod === 'INTERNET_BANKING' && 
+           (selectedOrder.value.status === 'PENDING' || selectedOrder.value.paymentStatus === 'PENDING');
+});
+
+const qrCodeUrl = computed(() => {
+    if (!showBankingInfo.value) return '';
+    const bankId = systemConfig.value.shipping.bankId || 'MB';
+    const accountNo = systemConfig.value.shipping.bankAccountNo || '0368913982';
+    const template = 'compact2'; 
+    const amount = Math.trunc(selectedOrder.value.totalAmount);
+    const content = encodeURIComponent(`SUNNY ${selectedOrder.value.orderNumber}`);
+    const accountName = encodeURIComponent(systemConfig.value.shipping.bankAccountName || 'NGUYEN HUNG NGUYEN');
+    
+    return `https://img.vietqr.io/image/${bankId}-${accountNo}-${template}.png?amount=${amount}&addInfo=${content}&accountName=${accountName}`;
+});
+
+const copyContent = (text) => {
+    navigator.clipboard.writeText(text);
+    toast.success('Đã sao chép nội dung');
+};
 </script>
 
 <template>
@@ -479,6 +504,49 @@ const filteredOrders = computed(() => {
                                 <p class="shipping-name">{{ selectedOrder.shippingName }}</p>
                                 <p class="shipping-phone">{{ selectedOrder.shippingPhone }}</p>
                                 <p class="shipping-address">{{ selectedOrder.shippingAddressText }}</p>
+                            </div>
+                        </div>
+
+                        <!-- Banking Info Section -->
+                        <div v-if="showBankingInfo" class="detail-section payment-instruction">
+                            <h5>
+                                <i class="bi bi-qr-code-scan"></i>
+                                Hướng dẫn thanh toán chuyển khoản
+                            </h5>
+                            <div class="banking-content p-3 bg-light rounded-3 border">
+                                <div class="row align-items-center">
+                                    <div class="col-sm-5 text-center mb-3 mb-sm-0">
+                                        <img :src="qrCodeUrl" alt="QR Thanh toán" class="img-fluid rounded border bg-white p-1" style="max-height: 180px;">
+                                    </div>
+                                    <div class="col-sm-7">
+                                        <div class="bank-details small">
+                                            <div class="d-flex justify-content-between mb-1">
+                                                <span class="text-muted">Ngân hàng:</span>
+                                                <span class="fw-bold">{{ systemConfig.shipping.bankId }}</span>
+                                            </div>
+                                            <div class="d-flex justify-content-between mb-1">
+                                                <span class="text-muted">Số tài khoản:</span>
+                                                <span class="fw-bold text-primary">{{ systemConfig.shipping.bankAccountNo }}</span>
+                                            </div>
+                                            <div class="d-flex justify-content-between mb-1">
+                                                <span class="text-muted">Số tiền:</span>
+                                                <span class="fw-bold text-success">{{ selectedOrder.totalAmount.toLocaleString('vi-VN') }}đ</span>
+                                            </div>
+                                            <div class="mt-2 p-2 bg-white rounded border">
+                                                <div class="text-muted smallest">Nội dung chuyển khoản:</div>
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <span class="fw-bold text-primary">SUNNY {{ selectedOrder.orderNumber }}</span>
+                                                    <button class="btn btn-sm p-0 text-primary" @click="copyContent(`SUNNY ${selectedOrder.orderNumber}`)">
+                                                        <i class="bi bi-files"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="mt-2 mb-0 smallest text-muted fst-italic text-center">
+                                    * Vui lòng chuyển đúng nội dung để đơn hàng được duyệt tự động.
+                                </p>
                             </div>
                         </div>
 
@@ -1136,13 +1204,13 @@ const filteredOrders = computed(() => {
     gap: 0.75rem;
     cursor: pointer;
     user-select: none;
-    color: #ffffff;
+    color: #1a1a1a;
     font-size: 0.95rem;
     transition: all 0.2s ease;
 }
 
 .custom-radio:hover {
-    color: #d4af37;
+    color: #dc3545;
 }
 
 .custom-radio input {
@@ -1152,7 +1220,8 @@ const filteredOrders = computed(() => {
 .radio-box {
     width: 20px;
     height: 20px;
-    border: 2px solid rgba(255, 255, 255, 0.2);
+    flex-shrink: 0;
+    border: 2px solid #dee2e6;
     border-radius: 50%;
     position: relative;
     transition: all 0.3s ease;
@@ -1160,7 +1229,7 @@ const filteredOrders = computed(() => {
 
 .custom-radio input:checked + .radio-box {
     border-color: #f44336;
-    background: rgba(244, 67, 54, 0.1);
+    background: rgba(244, 67, 54, 0.08);
 }
 
 .custom-radio input:checked + .radio-box::after {
@@ -1181,23 +1250,29 @@ const filteredOrders = computed(() => {
 
 .form-control-lux {
     width: 100%;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: #f8f9fa;
+    border: 1.5px solid #e9ecef;
     border-radius: 12px;
-    color: #fff;
+    color: #1a1a1a;
     padding: 0.75rem 1rem;
     font-size: 0.9rem;
     outline: none;
+    resize: none;
     transition: all 0.3s ease;
+}
+
+.form-control-lux::placeholder {
+    color: #adb5bd;
 }
 
 .form-control-lux:focus {
     border-color: rgba(244, 67, 54, 0.5);
-    background: rgba(255, 255, 255, 0.08);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(244, 67, 54, 0.08);
 }
 
 .modal-body-lux .text-muted-lux {
-    color: rgba(255, 255, 255, 0.6) !important;
+    color: #6c757d !important;
 }
 
 /* Buttons */
@@ -1218,13 +1293,13 @@ const filteredOrders = computed(() => {
 
 .btn-outline {
     background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    color: rgba(255, 255, 255, 0.8);
+    border: 1.5px solid #bbb;
+    color: #1a1a1a;
 }
 
 .btn-outline:hover {
-    border-color: rgba(212, 175, 55, 0.5);
-    color: #d4af37;
+    border-color: #1a1a1a;
+    background: #f8f9fa;
 }
 
 .btn-gold {

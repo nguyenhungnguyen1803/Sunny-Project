@@ -7,6 +7,7 @@ import com.sunny.entity.*;
 import com.sunny.repository.*;
 import com.sunny.service.ReviewService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +17,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ReviewServiceImpl implements ReviewService {
 
     private final ReviewRepository reviewRepository;
@@ -81,6 +83,7 @@ public class ReviewServiceImpl implements ReviewService {
                 });
 
         if (request.getImages() != null) {
+            log.info("Processing {} images for review", request.getImages().size());
             for (String base64Image : request.getImages()) {
                 ReviewImage image = new ReviewImage();
                 image.setImageUrl(base64Image);
@@ -88,7 +91,9 @@ public class ReviewServiceImpl implements ReviewService {
             }
         }
 
+        log.info("Saving review to database...");
         Review saved = reviewRepository.save(review);
+        log.info("Review saved successfully with ID: {}", saved.getId());
 
         // Trigger notification
         notificationService.createNotificationForAdmins(

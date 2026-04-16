@@ -11,8 +11,19 @@
           </ol>
         </nav>
         <div class="hero-content">
-          <h1 class="display-4 fw-800 text-main mb-3">Tất Cả Sản Phẩm</h1>
-          <p class="text-muted fs-5 max-w-600">Khám phá những thiết kế mới nhất và tinh tế nhất từ Sunny Collection.</p>
+          <div class="d-flex align-items-center gap-3 flex-wrap mb-3">
+            <h1 class="display-4 fw-800 text-main mb-0">
+              <span v-if="onlySale">Bộ Sưu Tập Sale</span>
+              <span v-else>Tất Cả Sản Phẩm</span>
+            </h1>
+            <span v-if="onlySale" class="sale-hero-badge">
+              <i class="bi bi-lightning-fill me-1"></i>ĐANG SALE
+            </span>
+          </div>
+          <p class="text-muted fs-5 max-w-600">
+            <span v-if="onlySale">Những sản phẩm đang được giảm giá hấp dẫn – Mua ngay kẻo hết!</span>
+            <span v-else>Khám phá những thiết kế mới nhất và tinh tế nhất từ Sunny Collection.</span>
+          </p>
         </div>
       </div>
     </div>
@@ -72,6 +83,25 @@
                       </label>
                     </div>
                   </div>
+                </div>
+              </div>
+
+              <!-- Sale Filter -->
+              <div class="filter-section mb-5">
+                <h6 class="filter-section-label mb-4">KHUYẾN MÃI</h6>
+                <div class="category-tick-item">
+                  <label class="tick-container parent-tick">
+                    <input
+                      type="checkbox"
+                      v-model="onlySale"
+                      @change="applyFilters"
+                    />
+                    <span class="tick-mark"></span>
+                    <span class="tick-label fw-bold d-flex align-items-center gap-2">
+                      <span class="sale-dot"></span>
+                      Đang Sale
+                    </span>
+                  </label>
                 </div>
               </div>
 
@@ -204,12 +234,18 @@ const priceRange = ref([0, 2000000]);
 const maxPrice = ref(2000000);
 const sortBy = ref('');
 const searchKeyword = ref('');
+const onlySale = ref(false);
 
 // Pagination
 const currentPage = ref(1);
 const pageSize = ref(12);
 
-const filteredProducts = computed(() => products.value);
+const filteredProducts = computed(() => {
+  if (onlySale.value) {
+    return products.value.filter(p => p.salePrice && p.salePrice < p.price);
+  }
+  return products.value;
+});
 
 const paginatedProducts = computed(() => {
   const start = (currentPage.value - 1) * pageSize.value;
@@ -319,8 +355,9 @@ const resetFilters = () => {
   selectedCategories.value = [];
   priceRange.value = [0, maxPrice.value];
   sortBy.value = '';
-  // Clear search from URL
-  if (route.query.search) {
+  onlySale.value = false;
+  // Clear query params from URL
+  if (route.query.search || route.query.sale) {
     window.history.replaceState({}, '', '/products');
   }
   searchKeyword.value = '';
@@ -347,9 +384,17 @@ watch(() => route.query.category, (newCategory) => {
   }
 });
 
+// Watch for sale query changes
+watch(() => route.query.sale, (newSale) => {
+  onlySale.value = newSale === 'true';
+});
+
 onMounted(async () => {
   // Initialize search keyword from URL query parameter
   searchKeyword.value = route.query.search || '';
+  
+  // Initialize sale filter from URL query parameter
+  onlySale.value = route.query.sale === 'true';
   
   // Initialize category filter from URL query parameter
   if (route.query.category) {
@@ -419,6 +464,37 @@ onMounted(async () => {
 .fw-800 { font-weight: 800; }
 .ls-widest { letter-spacing: 0.2em; }
 .max-w-600 { max-width: 600px; }
+
+/* Sale Hero Badge */
+.sale-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 1rem;
+  background: linear-gradient(135deg, #ff4444 0%, #e53935 100%);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  border-radius: 100px;
+  box-shadow: 0 4px 12px rgba(229, 57, 53, 0.35);
+  animation: sale-pulse 2s infinite;
+}
+
+@keyframes sale-pulse {
+  0%, 100% { box-shadow: 0 4px 12px rgba(229, 57, 53, 0.35); }
+  50% { box-shadow: 0 4px 20px rgba(229, 57, 53, 0.6); }
+}
+
+/* Sale dot in sidebar */
+.sale-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e53935;
+  animation: sale-pulse 1.5s infinite;
+  flex-shrink: 0;
+}
 
 /* Sidebar & Cards */
 .glass-effect {

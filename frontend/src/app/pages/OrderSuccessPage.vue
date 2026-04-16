@@ -52,17 +52,12 @@ import { ref, onMounted } from 'vue';
 import productService from '../../services/productService';
 import ProductCard from '../components/ProductCard.vue';
 
-const relatedProducts = ref([]);
-const loading = ref(true);
-
 const fetchRelatedProducts = async () => {
   try {
     const response = await productService.getAllProducts({ 
         limit: 4,
-        sortBy: 'newest' // Just grab some new items
+        sortBy: 'newest'
     }); 
-    // Assuming response is the list or response.content depending on API response structure
-    // If it's pure list:
     if (Array.isArray(response)) {
          relatedProducts.value = response.slice(0, 4);
     } else if (response.content) {
@@ -73,6 +68,12 @@ const fetchRelatedProducts = async () => {
   } finally {
     loading.value = false;
   }
+};
+
+const copyContent = (text) => {
+  navigator.clipboard.writeText(text);
+  // We can use native alert or toast if we had easy access here, 
+  // but let's assume it's fine for now or just silent copy.
 };
 
 const formatPrice = (price) => {
