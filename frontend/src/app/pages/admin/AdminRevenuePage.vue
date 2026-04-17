@@ -146,8 +146,8 @@
                 {{ formatCurrency(order.profit) }}
               </td>
               <td class="text-end">
-                <span class="badge" :class="getProfitBadgeClass(order.profitMarginPercent)">
-                  {{ order.profitMarginPercent.toFixed(1) }}%
+                <span class="badge" :class="getProfitBadgeClass(order.profitMarginPercent || 0)">
+                  {{ (order.profitMarginPercent || 0).toFixed(1) }}%
                 </span>
               </td>
             </tr>
@@ -215,8 +215,8 @@
                   {{ formatCurrency(product.totalProfit) }}
                 </td>
                 <td class="text-end">
-                  <span class="badge" :class="getProfitBadgeClass(product.profitMarginPercent)">
-                    {{ product.profitMarginPercent.toFixed(1) }}%
+                  <span class="badge" :class="getProfitBadgeClass(product.profitMarginPercent || 0)">
+                    {{ (product.profitMarginPercent || 0).toFixed(1) }}%
                   </span>
                 </td>
                 <td class="text-center">
@@ -244,7 +244,7 @@
                 <td class="text-end small" :class="variant.profit >= 0 ? 'text-success' : 'text-danger'">
                   {{ formatCurrency(variant.profit) }}
                 </td>
-                <td class="text-end small">{{ variant.profitMarginPercent.toFixed(1) }}%</td>
+                <td class="text-end small">{{ (variant.profitMarginPercent || 0).toFixed(1) }}%</td>
                 <td class="text-center small">{{ variant.currentStock }}</td>
               </tr>
             </template>
@@ -299,7 +299,7 @@
                   <span class="fw-bold">{{ product.productName }}</span>
                 </div>
                 <div class="text-end">
-                  <div class="text-success fw-bold">{{ product.profitMarginPercent.toFixed(1) }}%</div>
+                  <div class="text-success fw-bold">{{ (product.profitMarginPercent || 0).toFixed(1) }}%</div>
                   <small class="text-muted">{{ formatCurrency(product.profit) }}</small>
                 </div>
               </div>
@@ -322,8 +322,8 @@
                   <span class="fw-bold">{{ product.productName }}</span>
                 </div>
                 <div class="text-end">
-                  <div class="fw-bold" :class="product.profitMarginPercent >= 0 ? 'text-warning' : 'text-danger'">
-                    {{ product.profitMarginPercent.toFixed(1) }}%
+                  <div class="fw-bold" :class="(product.profitMarginPercent || 0) >= 0 ? 'text-warning' : 'text-danger'">
+                    {{ (product.profitMarginPercent || 0).toFixed(1) }}%
                   </div>
                   <small class="text-muted">{{ formatCurrency(product.profit) }}</small>
                 </div>
@@ -342,7 +342,7 @@
         </h6>
         <ul class="mb-0">
           <li v-for="product in profitAnalysis.negativeMarginProducts" :key="product.productId">
-            <strong>{{ product.productName }}</strong>: {{ product.profitMarginPercent.toFixed(1) }}% 
+            <strong>{{ product.productName }}</strong>: {{ (product.profitMarginPercent || 0).toFixed(1) }}% 
             ({{ formatCurrency(product.profit) }})
           </li>
         </ul>
