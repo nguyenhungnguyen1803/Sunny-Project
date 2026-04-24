@@ -69,6 +69,9 @@
             <li class="nav-item px-lg-3">
               <router-link to="/about" class="nav-link-lux" active-class="active">VỀ CHÚNG TÔI</router-link>
             </li>
+            <li class="nav-item px-lg-3">
+              <router-link to="/magazine" class="nav-link-lux" active-class="active">TẠP CHÍ</router-link>
+            </li>
             <!-- Role-based Links -->
             <li class="nav-item px-lg-3" v-if="user?.role === 'ADMIN'">
               <router-link to="/admin" class="nav-link-lux text-danger-highlight" active-class="active">ADMIN PANEL</router-link>

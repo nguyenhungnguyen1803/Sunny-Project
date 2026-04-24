@@ -11,10 +11,10 @@
             {{ systemConfig.store.slogan || 'Kiến tạo phong cách thời trang hiện đại và tinh tế. Sunny tự hào là điểm đến tin cậy của những tín đồ thời trang yêu thích sự khác biệt và đẳng cấp.' }}
           </p>
           <div class="social-links-lux d-flex gap-3">
-            <a href="https://www.facebook.com/bi1234vng/" class="social-btn-lux"><i class="bi bi-facebook"></i></a>
-            <a href="https://www.instagram.com/_ngkhoa_2603/?hl=en" class="social-btn-lux"><i class="bi bi-instagram"></i></a>
-            <a href="https://www.tiktok.com/@user142976181" class="social-btn-lux"><i class="bi bi-tiktok"></i></a>
-            <a href="https://www.youtube.com/@KhoaNguyen-qj9of" class="social-btn-lux"><i class="bi bi-youtube"></i></a>
+            <a href="https://www.facebook.com" class="social-btn-lux" target="_blank"><i class="bi bi-facebook"></i></a>
+            <a href="https://www.instagram.com" class="social-btn-lux" target="_blank"><i class="bi bi-instagram"></i></a>
+            <a href="https://www.tiktok.com" class="social-btn-lux" target="_blank"><i class="bi bi-tiktok"></i></a>
+            <a href="https://www.youtube.com" class="social-btn-lux" target="_blank"><i class="bi bi-youtube"></i></a>
           </div>
         </div>
 
@@ -22,10 +22,10 @@
         <div class="col-lg-2 col-md-6 col-6">
           <h5 class="footer-title">KHÁM PHÁ</h5>
           <ul class="footer-menu list-unstyled mt-4">
-            <li><router-link to="/products" class="footer-link">Sản phẩm mới</router-link></li>
+            <li><router-link to="/products?sortBy=newest" class="footer-link">Bộ sưu tập thiết kế mới nhất</router-link></li>
             <li><router-link to="/products?sale=true" class="footer-link">Bộ sưu tập Sale</router-link></li>
             <li><router-link to="/about" class="footer-link">Về Sunny</router-link></li>
-            <li><router-link to="/blog" class="footer-link">Tạp chí thời trang</router-link></li>
+            <li><router-link to="/magazine" class="footer-link">Tạp chí thời trang</router-link></li>
           </ul>
         </div>
 

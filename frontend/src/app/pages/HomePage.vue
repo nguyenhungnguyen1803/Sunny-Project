@@ -53,8 +53,8 @@
       <div class="container py-5">
         <div class="d-flex justify-content-between align-items-end mb-5">
           <div class="section-title-left">
-            <h2 class="fw-800 text-main mb-0">THIẾT KẾ MỚI</h2>
-            <p class="text-muted mb-0 mt-2">Cập nhật xu hướng thời trang mới nhất</p>
+            <h2 class="fw-800 text-main mb-0">THIẾT KẾ MỚI NHẤT</h2>
+            <p class="text-muted mb-0 mt-2">Khám phá bộ sưu tập thiết kế mới nhất từ Sunny</p>
           </div>
           <div class="pagination-minimal d-flex gap-2">
             <button @click="prevNewPage" :disabled="currentNewPage === 1" class="btn-arrow-lux"><i class="bi bi-chevron-left"></i></button>

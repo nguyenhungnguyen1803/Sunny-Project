@@ -36,7 +36,7 @@ public class PurchaseOrderService {
      */
     @Transactional(readOnly = true)
     public List<PurchaseOrderDTO> getAllPurchaseOrders() {
-        return purchaseOrderRepository.findAll().stream()
+        return purchaseOrderRepository.findAllByOrderByCreatedAtDesc().stream()
                 .map(this::toDTO)
                 .collect(Collectors.toList());
     }
@@ -57,7 +57,7 @@ public class PurchaseOrderService {
     @Transactional(readOnly = true)
     public List<PurchaseOrderDTO> getPurchaseOrdersByStatus(String status) {
         PurchaseOrder.Status poStatus = PurchaseOrder.Status.valueOf(status);
-        return purchaseOrderRepository.findByStatus(poStatus).stream()
+        return purchaseOrderRepository.findByStatusOrderByCreatedAtDesc(poStatus).stream()
                 .map(this::toDTO)
                 .collect(Collectors.toList());
     }

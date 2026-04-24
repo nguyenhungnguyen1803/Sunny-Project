@@ -25,9 +25,14 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Lo
     Optional<PurchaseOrder> findByIdWithItems(@Param("id") Long id);
     
     /**
-     * Find all purchase orders by status
+     * Find all purchase orders ordered by creation date descending
      */
-    List<PurchaseOrder> findByStatus(PurchaseOrder.Status status);
+    List<PurchaseOrder> findAllByOrderByCreatedAtDesc();
+    
+    /**
+     * Find all purchase orders by status ordered by creation date descending
+     */
+    List<PurchaseOrder> findByStatusOrderByCreatedAtDesc(PurchaseOrder.Status status);
     
     /**
      * Find purchase orders by supplier

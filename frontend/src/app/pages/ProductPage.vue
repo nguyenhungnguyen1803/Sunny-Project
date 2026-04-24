@@ -58,7 +58,7 @@
                           type="checkbox"
                           :value="category.id"
                           v-model="selectedCategories"
-                          @change="applyFilters"
+                          @change="handleParentChange(category)"
                         />
                         <span class="tick-mark"></span>
                         <span class="tick-label fw-bold">{{ category.name }}</span>
@@ -76,7 +76,7 @@
                           type="checkbox"
                           :value="child.id"
                           v-model="selectedCategories"
-                          @change="applyFilters"
+                          @change="handleChildChange(category)"
                         />
                         <span class="tick-mark"></span>
                         <span class="tick-label">{{ child.name }}</span>
@@ -298,7 +298,21 @@ const fetchProducts = async (isInitialLoad = false) => {
     const params = {};
     
     if (selectedCategories.value.length > 0) {
-      params.categoryIds = selectedCategories.value.join(',');
+      // Nếu cả danh mục cha và con được chọn, ưu tiên danh mục con (cụ thể hơn).
+      // Loại bỏ id của danh mục cha nếu ít nhất 1 danh mục con của nó đang được chọn.
+      const selectedSet = new Set(selectedCategories.value);
+      const effectiveCategories = selectedCategories.value.filter(id => {
+        // Kiểm tra xem id này có phải là danh mục cha không
+        const parentCategory = categories.value.find(c => c.id === id);
+        if (parentCategory && parentCategory.children && parentCategory.children.length > 0) {
+          // Là danh mục cha → chỉ giữ lại nếu không có con nào được chọn
+          const hasSelectedChild = parentCategory.children.some(child => selectedSet.has(child.id));
+          return !hasSelectedChild;
+        }
+        // Là danh mục con → luôn giữ lại
+        return true;
+      });
+      params.categoryIds = effectiveCategories.join(',');
     }
     
     if (priceRange.value[0] > 0) {
@@ -351,6 +365,42 @@ const applyFilters = () => {
   fetchProducts(false);
 };
 
+// Khi tick/bỏ tick danh mục cha:
+// - Nếu bỏ tick cha → bỏ tick tất cả con của nó
+// - Nếu tick cha → không cần làm gì thêm (logic API đã xử lý)
+const handleParentChange = (parentCategory) => {
+  const isParentSelected = selectedCategories.value.includes(parentCategory.id);
+  if (!isParentSelected && parentCategory.children) {
+    // Bỏ tick cha → bỏ tick tất cả con
+    parentCategory.children.forEach(child => {
+      const idx = selectedCategories.value.indexOf(child.id);
+      if (idx !== -1) selectedCategories.value.splice(idx, 1);
+    });
+  }
+  applyFilters();
+};
+
+// Khi tick/bỏ tick danh mục con:
+// - Nếu tick con → tự động tick cha
+// - Nếu bỏ tick con và không còn con nào được chọn → tự động bỏ tick cha
+const handleChildChange = (parentCategory) => {
+  const selectedSet = new Set(selectedCategories.value);
+  const hasAnyChildSelected = parentCategory.children &&
+    parentCategory.children.some(child => selectedSet.has(child.id));
+
+  if (hasAnyChildSelected) {
+    // Có ít nhất 1 con được chọn → đảm bảo cha cũng được chọn
+    if (!selectedSet.has(parentCategory.id)) {
+      selectedCategories.value.push(parentCategory.id);
+    }
+  } else {
+    // Không còn con nào được chọn → bỏ tick cha
+    const idx = selectedCategories.value.indexOf(parentCategory.id);
+    if (idx !== -1) selectedCategories.value.splice(idx, 1);
+  }
+  applyFilters();
+};
+
 const resetFilters = () => {
   selectedCategories.value = [];
   priceRange.value = [0, maxPrice.value];
@@ -389,12 +439,25 @@ watch(() => route.query.sale, (newSale) => {
   onlySale.value = newSale === 'true';
 });
 
+// Watch for sortBy query changes
+watch(() => route.query.sortBy, (newSortBy) => {
+  if (newSortBy && newSortBy !== sortBy.value) {
+    sortBy.value = newSortBy;
+    applyFilters();
+  }
+});
+
 onMounted(async () => {
   // Initialize search keyword from URL query parameter
   searchKeyword.value = route.query.search || '';
   
   // Initialize sale filter from URL query parameter
   onlySale.value = route.query.sale === 'true';
+
+  // Initialize sortBy from URL query parameter
+  if (route.query.sortBy) {
+    sortBy.value = route.query.sortBy;
+  }
   
   // Initialize category filter from URL query parameter
   if (route.query.category) {
