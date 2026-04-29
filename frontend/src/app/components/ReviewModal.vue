@@ -176,7 +176,7 @@
 <script setup>
 import { ref, reactive, watch, computed } from 'vue';
 import { reviewService } from '../../services/reviewService';
-import { useToast } from 'vue-toastification';
+import Swal from 'sweetalert2';
 
 const props = defineProps({
   show: Boolean,
@@ -184,7 +184,6 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['close', 'success']);
-const toast = useToast();
 
 const isSubmitting = ref(false);
 const isLoadingStatus = ref(false);
@@ -287,12 +286,20 @@ const handleFileChange = (event, index) => {
 
   filesToProcess.forEach(file => {
     if (!file.type.startsWith('image/')) {
-      toast.warning(`File ${file.name} không phải là hình ảnh!`);
+      Swal.fire({
+        toast: true, position: 'top-end', icon: 'warning',
+        title: `File ${file.name} không phải là hình ảnh!`,
+        showConfirmButton: false, timer: 3000, timerProgressBar: true
+      });
       return;
     }
 
     if (file.size > 2 * 1024 * 1024) {
-      toast.warning(`Ảnh ${file.name} vượt quá 2MB!`);
+      Swal.fire({
+        toast: true, position: 'top-end', icon: 'warning',
+        title: `Ảnh ${file.name} vượt quá 2MB!`,
+        showConfirmButton: false, timer: 3000, timerProgressBar: true
+      });
       return;
     }
 
@@ -349,12 +356,20 @@ const submitAllReviews = async () => {
     }
 
     if (successCount > 0) {
-      toast.success(`Đã gửi ${successCount} đánh giá thành công!`);
+      Swal.fire({
+        toast: true, position: 'top-end', icon: 'success',
+        title: `Đã gửi ${successCount} đánh giá thành công!`,
+        showConfirmButton: false, timer: 3000, timerProgressBar: true
+      });
       emit('success');
     }
 
     if (failCount > 0) {
-      toast.error(`Có ${failCount} đánh giá không gửi được. Vui lòng thử lại sau.`);
+      Swal.fire({
+        toast: true, position: 'top-end', icon: 'error',
+        title: `Có ${failCount} đánh giá không gửi được. Vui lòng thử lại sau.`,
+        showConfirmButton: false, timer: 3000, timerProgressBar: true
+      });
     }
 
     if (successCount > 0 && failCount === 0) {

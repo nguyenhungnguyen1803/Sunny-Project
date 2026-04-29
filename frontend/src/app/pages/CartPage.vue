@@ -307,13 +307,11 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { useToast } from 'vue-toastification';
 import Swal from 'sweetalert2';
 import useStore from '../store/index';
 import { getColorValue, isLightColor } from '../../utils/colorHelper';
 
 const router = useRouter();
-const toast = useToast();
 const { cart, removeFromCart, updateQuantity, updateVariant, clearCart, loadCart } = useStore();
 import voucherService from '../../services/voucherService';
 import { getProductBySlug, getProductById } from '../../services/productService';
@@ -383,7 +381,15 @@ const handleUpdateQuantity = async (item, newQty) => {
     try {
         const success = await updateQuantity(item.id, newQty);
         if (success) {
-            toast.success('Đã cập nhận số lượng');
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: 'Đã cập nhật số lượng',
+                showConfirmButton: false,
+                timer: 2000,
+                timerProgressBar: true
+            });
         }
     } finally {
         loading.value = false;
@@ -406,7 +412,15 @@ const handleRemoveItem = async (cartItemId) => {
         const success = await removeFromCart(cartItemId);
         if (success) {
             selectedIds.value = selectedIds.value.filter(id => id !== cartItemId);
-            toast.success('Đã xóa sản phẩm');
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: 'Đã xóa sản phẩm',
+                showConfirmButton: false,
+                timer: 2000,
+                timerProgressBar: true
+            });
         }
     }
 };
@@ -427,7 +441,15 @@ const handleClearCart = async () => {
         const success = await clearCart();
         if (success) {
             selectedIds.value = [];
-            toast.info('Giỏ hàng đã được làm trống');
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'info',
+                title: 'Giỏ hàng đã được làm trống',
+                showConfirmButton: false,
+                timer: 2000,
+                timerProgressBar: true
+            });
         }
     }
 };
@@ -458,7 +480,15 @@ const handleEditVariant = async (item) => {
         tempProduct.value = data;
     } catch (err) {
         console.error('Error loading item details:', err);
-        toast.error('Không thể tải thông tin sản phẩm');
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'error',
+            title: 'Không thể tải thông tin sản phẩm',
+            showConfirmButton: false,
+            timer: 3000,
+            timerProgressBar: true
+        });
         closeQuickAdd();
     } finally {
         loadingProduct.value = false;
@@ -511,7 +541,15 @@ const editingItemPrice = computed(() => {
 const saveVariantChange = async () => {
     if (!currentVariant.value) return;
     if (currentVariant.value.stockQuantity <= 0) {
-        toast.error('Phân loại này đã hết hàng');
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'error',
+            title: 'Phân loại này đã hết hàng',
+            showConfirmButton: false,
+            timer: 3000,
+            timerProgressBar: true
+        });
         return;
     }
 
@@ -519,7 +557,15 @@ const saveVariantChange = async () => {
     try {
         const success = await updateVariant(editingItem.value.id, currentVariant.value.id);
         if (success) {
-            toast.success('Đã cập nhật phân loại');
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: 'Đã cập nhật phân loại',
+                showConfirmButton: false,
+                timer: 3000,
+                timerProgressBar: true
+            });
             closeQuickAdd();
         }
     } finally {
@@ -531,7 +577,15 @@ const saveVariantChange = async () => {
 
 const handleCheckout = () => {
     if (selectedIds.value.length === 0) {
-        toast.warning('Vui lòng chọn ít nhất một sản phẩm!');
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'warning',
+            title: 'Vui lòng chọn ít nhất một sản phẩm!',
+            showConfirmButton: false,
+            timer: 3000,
+            timerProgressBar: true
+        });
         return;
     }
     // Navigate to checkout with selected cart item IDs
@@ -547,12 +601,20 @@ const handleCheckout = () => {
 
 const applyVoucher = async () => {
     if (!voucherCode.value.trim()) {
-        toast.warning('Vui lòng nhập mã giảm giá!');
+        Swal.fire({
+            toast: true, position: 'top-end', icon: 'warning',
+            title: 'Vui lòng nhập mã giảm giá!',
+            showConfirmButton: false, timer: 3000, timerProgressBar: true
+        });
         return;
     }
 
     if (selectedTotal.value <= 0) {
-        toast.warning('Vui lòng chọn sản phẩm trước khi áp dụng mã!');
+        Swal.fire({
+            toast: true, position: 'top-end', icon: 'warning',
+            title: 'Vui lòng chọn sản phẩm trước khi áp dụng mã!',
+            showConfirmButton: false, timer: 3000, timerProgressBar: true
+        });
         return;
     }
 
@@ -562,10 +624,18 @@ const applyVoucher = async () => {
         if (response.success) {
             appliedVoucher.value = response.code;
             discountAmount.value = response.discountAmount;
-            toast.success(`Đã áp dụng mã giảm giá! Giảm ${formatPrice(discountAmount.value)}`);
+            Swal.fire({
+                toast: true, position: 'top-end', icon: 'success',
+                title: `Đã áp dụng mã giảm giá! Giảm ${formatPrice(discountAmount.value)}`,
+                showConfirmButton: false, timer: 3000, timerProgressBar: true
+            });
         }
     } catch (error) {
-        toast.error(error.response?.data?.message || 'Mã giảm giá không hợp lệ!');
+        Swal.fire({
+            toast: true, position: 'top-end', icon: 'error',
+            title: error.response?.data?.message || 'Mã giảm giá không hợp lệ!',
+            showConfirmButton: false, timer: 3000, timerProgressBar: true
+        });
         removeVoucher();
     } finally {
         isApplyingVoucher.value = false;
@@ -590,7 +660,11 @@ watch(selectedTotal, (newTotal) => {
                 }
             })
             .catch(() => {
-                toast.warning('Mã giảm giá không còn hiệu lực cho đơn hàng này');
+                Swal.fire({
+                    toast: true, position: 'top-end', icon: 'warning',
+                    title: 'Mã giảm giá không còn hiệu lực cho đơn hàng này',
+                    showConfirmButton: false, timer: 3000, timerProgressBar: true
+                });
                 removeVoucher();
             });
     } else if (newTotal === 0) {

@@ -452,7 +452,7 @@
 <script setup>
 import { ref, onMounted, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { useToast } from 'vue-toastification';
+import Swal from 'sweetalert2';
 import { getProductBySlug, getRelatedProducts } from '../../services/productService';
 import { reviewService } from '../../services/reviewService';
 import useStore from '../store/index';
@@ -460,7 +460,6 @@ import ProductCard from '../components/ProductCard.vue';
 
 const route = useRoute();
 const router = useRouter();
-const toast = useToast();
 const { wishlist, addToWishlist, removeFromWishlist, addToCart } = useStore();
 
 // State
@@ -792,21 +791,37 @@ const validateQuantity = () => {
     quantity.value = 1;
   } else if (quantity.value > stockQuantity.value) {
     quantity.value = stockQuantity.value;
-    toast.warning(`Chỉ còn ${stockQuantity.value} sản phẩm trong kho`);
+    Swal.fire({
+      toast: true, position: 'top-end', icon: 'warning',
+      title: `Chỉ còn ${stockQuantity.value} sản phẩm trong kho`,
+      showConfirmButton: false, timer: 3000, timerProgressBar: true
+    });
   }
 };
 
 const validateSelection = () => {
   if (availableSizes.value.length > 0 && !selectedSize.value) {
-    toast.warning('Vui lòng chọn kích thước sản phẩm');
+    Swal.fire({
+      toast: true, position: 'top-end', icon: 'warning',
+      title: 'Vui lòng chọn kích thước sản phẩm',
+      showConfirmButton: false, timer: 3000, timerProgressBar: true
+    });
     return false;
   }
   if (availableColors.value.length > 0 && !selectedColor.value) {
-    toast.warning('Vui lòng chọn màu sắc sản phẩm');
+    Swal.fire({
+      toast: true, position: 'top-end', icon: 'warning',
+      title: 'Vui lòng chọn màu sắc sản phẩm',
+      showConfirmButton: false, timer: 3000, timerProgressBar: true
+    });
     return false;
   }
   if (stockQuantity.value <= 0) {
-    toast.error('Sản phẩm hiện đang hết hàng');
+    Swal.fire({
+      toast: true, position: 'top-end', icon: 'error',
+      title: 'Sản phẩm hiện đang hết hàng',
+      showConfirmButton: false, timer: 3000, timerProgressBar: true
+    });
     return false;
   }
   return true;
@@ -817,7 +832,15 @@ const handleAddToCart = async () => {
 
   const success = await addToCart(product.value, quantity.value, selectedSize.value, selectedColor.value);
   if (success) {
-    toast.success('Đã thêm vào giỏ hàng');
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: 'success',
+      title: 'Đã thêm vào giỏ hàng',
+      showConfirmButton: false,
+      timer: 3000,
+      timerProgressBar: true
+    });
   }
 };
 
@@ -860,11 +883,27 @@ const handleBuyNow = async () => {
 const handleWishlistToggle = () => {
   if (isWishlisted.value) {
     removeFromWishlist(product.value.id);
-    toast.success('Đã xóa khỏi danh sách yêu thích');
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: 'success',
+      title: 'Đã xóa khỏi danh sách yêu thích',
+      showConfirmButton: false,
+      timer: 3000,
+      timerProgressBar: true
+    });
   } else {
     const success = addToWishlist(product.value);
     if (success) {
-      toast.success('Đã thêm vào danh sách yêu thích');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: 'Đã thêm vào danh sách yêu thích',
+        showConfirmButton: false,
+        timer: 3000,
+        timerProgressBar: true
+      });
     }
   }
 };

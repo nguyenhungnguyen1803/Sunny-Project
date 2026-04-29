@@ -513,7 +513,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { useToast } from 'vue-toastification';
+import Swal from 'sweetalert2';
 import { addressService } from '../../services/addressService';
 import { orderService } from '../../services/orderService';
 import voucherService from '../../services/voucherService';
@@ -521,7 +521,6 @@ import useStore from '../store/index';
 
 const route = useRoute();
 const router = useRouter();
-const toast = useToast();
 const { cart, loadCart, systemConfig } = useStore();
 
 // State
@@ -764,7 +763,11 @@ const handleSubmit = async () => {
   try {
     const response = await addressService.createAddress(payload);
     if (response.success) {
-      toast.success('Đã thêm địa chỉ mới!');
+      Swal.fire({
+        toast: true, position: 'top-end', icon: 'success',
+        title: 'Đã thêm địa chỉ mới!',
+        showConfirmButton: false, timer: 3000, timerProgressBar: true
+      });
       closeModal();
       await loadAddresses();
       if (response.address?.id) {
@@ -772,7 +775,11 @@ const handleSubmit = async () => {
       }
     }
   } catch (error) {
-    toast.error(error.message || 'Không thể thêm địa chỉ!');
+    Swal.fire({
+      toast: true, position: 'top-end', icon: 'error',
+      title: error.message || 'Không thể thêm địa chỉ!',
+      showConfirmButton: false, timer: 3000, timerProgressBar: true
+    });
   } finally {
     isSubmitting.value = false;
   }
@@ -780,7 +787,11 @@ const handleSubmit = async () => {
 
 const applyVoucher = async () => {
   if (!voucherCode.value.trim()) {
-    toast.warning('Vui lòng nhập mã giảm giá!');
+    Swal.fire({
+      toast: true, position: 'top-end', icon: 'warning',
+      title: 'Vui lòng nhập mã giảm giá!',
+      showConfirmButton: false, timer: 3000, timerProgressBar: true
+    });
     return;
   }
   
@@ -789,12 +800,24 @@ const applyVoucher = async () => {
     if (response.success) {
       appliedVoucher.value = response.code;
       discountAmount.value = response.discountAmount;
-      toast.success(`Đã áp dụng mã giảm giá! Giảm ${formatPrice(discountAmount.value)}`);
+      Swal.fire({
+        toast: true, position: 'top-end', icon: 'success',
+        title: `Đã áp dụng mã giảm giá! Giảm ${formatPrice(discountAmount.value)}`,
+        showConfirmButton: false, timer: 3000, timerProgressBar: true
+      });
     } else {
-      toast.error(response.message || 'Mã giảm giá không hợp lệ!');
+      Swal.fire({
+        toast: true, position: 'top-end', icon: 'error',
+        title: response.message || 'Mã giảm giá không hợp lệ!',
+        showConfirmButton: false, timer: 3000, timerProgressBar: true
+      });
     }
   } catch (error) {
-    toast.error(error.response?.data?.message || 'Không thể áp dụng mã giảm giá!');
+    Swal.fire({
+      toast: true, position: 'top-end', icon: 'error',
+      title: error.response?.data?.message || 'Không thể áp dụng mã giảm giá!',
+      showConfirmButton: false, timer: 3000, timerProgressBar: true
+    });
     appliedVoucher.value = null;
     discountAmount.value = 0;
   }
@@ -808,12 +831,20 @@ const removeVoucher = () => {
 
 const copyContent = (text) => {
   navigator.clipboard.writeText(text);
-  toast.success('Đã sao chép nội dung chuyển khoản');
+  Swal.fire({
+    toast: true, position: 'top-end', icon: 'success',
+    title: 'Đã sao chép nội dung chuyển khoản',
+    showConfirmButton: false, timer: 2000, timerProgressBar: true
+  });
 };
 
 const handlePlaceOrder = () => {
   if (!canPlaceOrder.value) {
-    toast.warning('Vui lòng điền đầy đủ thông tin!');
+    Swal.fire({
+      toast: true, position: 'top-end', icon: 'warning',
+      title: 'Vui lòng điền đầy đủ thông tin!',
+      showConfirmButton: false, timer: 3000, timerProgressBar: true
+    });
     return;
   }
   showConfirmModal.value = true;
@@ -865,8 +896,12 @@ const processPlaceOrder = async () => {
       
       // If COD, redirect to orders page immediately
       if (paymentMethod.value === 'COD') {
-        toast.success('Đặt hàng thành công!');
-        await loadCart(); // Refresh cart
+        Swal.fire({
+          toast: true, position: 'top-end', icon: 'success',
+          title: 'Đặt hàng thành công!',
+          showConfirmButton: false, timer: 3000, timerProgressBar: true
+        });
+        await loadCart();
         router.push('/checkout/success');
         return;
       }
@@ -889,7 +924,11 @@ const processPlaceOrder = async () => {
       }
     }
   } catch (error) {
-    toast.error(error.message || 'Không thể đặt hàng!');
+    Swal.fire({
+      toast: true, position: 'top-end', icon: 'error',
+      title: error.message || 'Không thể đặt hàng!',
+      showConfirmButton: false, timer: 3000, timerProgressBar: true
+    });
   } finally {
     placingOrder.value = false;
   }
@@ -899,7 +938,11 @@ const finishBankingOrder = async () => {
     // Clear persistence
     localStorage.removeItem('pendingBankingOrder');
     showBankingModal.value = false;
-    toast.success('Đã xác nhận thanh toán! Đang chuyển hướng...');
+    Swal.fire({
+      toast: true, position: 'top-end', icon: 'success',
+      title: 'Đã xác nhận thanh toán! Đang chuyển hướng...',
+      showConfirmButton: false, timer: 3000, timerProgressBar: true
+    });
     await loadCart();
     router.push({
       path: '/checkout/success',
@@ -938,9 +981,8 @@ const initializeCheckoutItems = () => {
   }
   // Fallback: use all cart items
   else if (cart.value.length > 0) {
-    checkoutItems.value = [...cart.value]; // Create a copy so we don't lose items when cart refreshes
+    checkoutItems.value = [...cart.value];
   } else {
-    // No items, redirect to products
     router.push('/products');
   }
 };

@@ -104,7 +104,7 @@
 import { ref, computed, watch } from 'vue';
 import axios from '../../utils/axios.js';
 import useStore from '../store/index';
-import { useToast } from 'vue-toastification';
+import Swal from 'sweetalert2';
 
 const props = defineProps({
   productSlug: {
@@ -119,7 +119,6 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'added']);
 
-const toast = useToast();
 const { addToCart } = useStore();
 
 const product = ref(null);
@@ -219,7 +218,15 @@ const handleAddToCart = () => {
   );
 
   if (success) {
-    toast.success('Đã thêm vào giỏ hàng');
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: 'success',
+      title: 'Đã thêm vào giỏ hàng',
+      showConfirmButton: false,
+      timer: 3000,
+      timerProgressBar: true
+    });
     emit('added');
     emit('close');
   }

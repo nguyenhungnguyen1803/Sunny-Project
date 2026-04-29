@@ -157,14 +157,13 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { useToast } from 'vue-toastification';
+import Swal from 'sweetalert2';
 import { useRouter } from 'vue-router';
 import useStore from '../store/index';
 import productService from '../../services/productService';
 import { getColorValue, isLightColor } from '../../utils/colorHelper';
 
 
-const toast = useToast();
 const router = useRouter();
 const selectedSize = ref(null);
 const selectedColor = ref(null);
@@ -301,11 +300,27 @@ const goToDetail = () => {
 const handleWishlistToggle = () => {
   if (isWishlisted.value) {
     removeFromWishlist(props.product.id);
-    toast.success('Đã xóa khỏi danh sách yêu thích');
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: 'success',
+      title: 'Đã xóa khỏi danh sách yêu thích',
+      showConfirmButton: false,
+      timer: 3000,
+      timerProgressBar: true
+    });
   } else {
     const success = addToWishlist(props.product);
     if (success) {
-      toast.success('Đã thêm vào danh sách yêu thích');
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: 'Đã thêm vào danh sách yêu thích',
+        showConfirmButton: false,
+        timer: 3000,
+        timerProgressBar: true
+      });
     }
   }
 };
@@ -330,7 +345,15 @@ const submitAddToCart = async () => {
 
     const success = await addToCart(fullProduct.value, quantity.value, selectedSize.value, selectedColor.value);
     if (success) {
-        toast.success('Đã thêm vào giỏ hàng');
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: 'Đã thêm vào giỏ hàng',
+            showConfirmButton: false,
+            timer: 3000,
+            timerProgressBar: true
+        });
         showQuickAdd.value = false;
         // Reset state
         selectedSize.value = null;

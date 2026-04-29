@@ -1,12 +1,11 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 import { orderService } from '../../../services/orderService';
-import { useToast } from 'vue-toastification';
+import Swal from 'sweetalert2';
 import ReviewModal from '../../components/ReviewModal.vue';
 import ReturnRequestModal from './ReturnRequestModal.vue';
 import useStore from '../../store/index';
 
-const toast = useToast();
 const { systemConfig } = useStore();
 
 const orders = ref([]);
@@ -76,7 +75,11 @@ const loadOrders = async (page = 0) => {
         }
     } catch (error) {
         console.error('Load orders error:', error);
-        toast.error(error.message || 'Không thể tải danh sách đơn hàng!');
+        Swal.fire({
+            toast: true, position: 'top-end', icon: 'error',
+            title: error.message || 'Không thể tải danh sách đơn hàng!',
+            showConfirmButton: false, timer: 3000, timerProgressBar: true
+        });
     } finally {
         isLoading.value = false;
     }
@@ -91,7 +94,11 @@ const viewOrderDetail = async (orderId) => {
         }
     } catch (error) {
         console.error('Load order detail error:', error);
-        toast.error(error.message || 'Không thể tải chi tiết đơn hàng!');
+        Swal.fire({
+            toast: true, position: 'top-end', icon: 'error',
+            title: error.message || 'Không thể tải chi tiết đơn hàng!',
+            showConfirmButton: false, timer: 3000, timerProgressBar: true
+        });
     }
 };
 
@@ -120,7 +127,11 @@ const confirmCancelOrder = async () => {
         : cancellationData.value.reason;
 
     if (!finalReason.trim()) {
-        toast.warning('Vui lòng chọn hoặc nhập lý do hủy đơn!');
+        Swal.fire({
+            toast: true, position: 'top-end', icon: 'warning',
+            title: 'Vui lòng chọn hoặc nhập lý do hủy đơn!',
+            showConfirmButton: false, timer: 3000, timerProgressBar: true
+        });
         return;
     }
 
@@ -128,14 +139,22 @@ const confirmCancelOrder = async () => {
     try {
         const response = await orderService.cancelOrder(cancellationData.value.orderId, finalReason);
         if (response.success) {
-            toast.success('Đã hủy đơn hàng thành công!');
+            Swal.fire({
+                toast: true, position: 'top-end', icon: 'success',
+                title: 'Đã hủy đơn hàng thành công!',
+                showConfirmButton: false, timer: 3000, timerProgressBar: true
+            });
             closeCancelModal();
             closeModal();
             loadOrders(currentPage.value);
         }
     } catch (error) {
         console.error('Cancel order error:', error);
-        toast.error(error.message || 'Không thể hủy đơn hàng!');
+        Swal.fire({
+            toast: true, position: 'top-end', icon: 'error',
+            title: error.message || 'Không thể hủy đơn hàng!',
+            showConfirmButton: false, timer: 3000, timerProgressBar: true
+        });
     } finally {
         isCancelling.value = false;
     }
@@ -202,12 +221,20 @@ const openReviewModal = async (order) => {
             if (response.success) {
                 orderToReview.value = response.order;
             } else {
-                toast.error('Không thể tải thông tin sản phẩm để đánh giá!');
+                Swal.fire({
+                    toast: true, position: 'top-end', icon: 'error',
+                    title: 'Không thể tải thông tin sản phẩm để đánh giá!',
+                    showConfirmButton: false, timer: 3000, timerProgressBar: true
+                });
                 return;
             }
         } catch (error) {
             console.error('Fetch order detail for review error:', error);
-            toast.error('Có lỗi xảy ra khi tải thông tin đơn hàng!');
+            Swal.fire({
+                toast: true, position: 'top-end', icon: 'error',
+                title: 'Có lỗi xảy ra khi tải thông tin đơn hàng!',
+                showConfirmButton: false, timer: 3000, timerProgressBar: true
+            });
             return;
         }
     } else {
@@ -306,7 +333,11 @@ const qrCodeUrl = computed(() => {
 
 const copyContent = (text) => {
     navigator.clipboard.writeText(text);
-    toast.success('Đã sao chép nội dung');
+    Swal.fire({
+        toast: true, position: 'top-end', icon: 'success',
+        title: 'Đã sao chép nội dung',
+        showConfirmButton: false, timer: 2000, timerProgressBar: true
+    });
 };
 </script>
 

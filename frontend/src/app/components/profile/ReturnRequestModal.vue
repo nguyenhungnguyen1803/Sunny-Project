@@ -1,7 +1,7 @@
 <script setup>
 import { ref, watch, computed } from 'vue';
 import { orderService } from '../../../services/orderService';
-import { useToast } from 'vue-toastification';
+import Swal from 'sweetalert2';
 
 const props = defineProps({
     show: { type: Boolean, default: false },
@@ -9,7 +9,6 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['close', 'success']);
-const toast = useToast();
 
 // Lý do trả hàng phổ biến
 const returnReasons = [
@@ -82,12 +81,20 @@ const handleDrop = (event) => {
 
 const processFiles = (files) => {
     if (uploadedImages.value.length + files.length > 5) {
-        toast.warning('Tối đa 5 ảnh!');
+        Swal.fire({
+            toast: true, position: 'top-end', icon: 'warning',
+            title: 'Tối đa 5 ảnh!',
+            showConfirmButton: false, timer: 2000, timerProgressBar: true
+        });
         files = files.slice(0, 5 - uploadedImages.value.length);
     }
     files.forEach(file => {
         if (file.size > 5 * 1024 * 1024) {
-            toast.warning(`Ảnh "${file.name}" quá lớn (tối đa 5MB).`);
+            Swal.fire({
+                toast: true, position: 'top-end', icon: 'warning',
+                title: `Ảnh "${file.name}" quá lớn (tối đa 5MB).`,
+                showConfirmButton: false, timer: 2000, timerProgressBar: true
+            });
             return;
         }
         const reader = new FileReader();
@@ -108,11 +115,19 @@ const removeImage = (index) => {
 // ====== Submit ======
 const submitReturn = async () => {
     if (!canSubmit.value) {
-        toast.warning('Vui lòng chọn lý do trả hàng!');
+        Swal.fire({
+            toast: true, position: 'top-end', icon: 'warning',
+            title: 'Vui lòng chọn lý do trả hàng!',
+            showConfirmButton: false, timer: 3000, timerProgressBar: true
+        });
         return;
     }
     if (!isWithin24h.value) {
-        toast.error('Đã quá 24 giờ, không thể yêu cầu trả hàng!');
+        Swal.fire({
+            toast: true, position: 'top-end', icon: 'error',
+            title: 'Đã quá 24 giờ, không thể yêu cầu trả hàng!',
+            showConfirmButton: false, timer: 3000, timerProgressBar: true
+        });
         return;
     }
 
@@ -127,14 +142,26 @@ const submitReturn = async () => {
 
         const response = await orderService.createReturnRequest(payload);
         if (response.success) {
-            toast.success('Gửi yêu cầu trả hàng thành công! Vui lòng chờ admin xét duyệt.');
+            Swal.fire({
+                toast: true, position: 'top-end', icon: 'success',
+                title: 'Gửi yêu cầu trả hàng thành công! Vui lòng chờ admin xét duyệt.',
+                showConfirmButton: false, timer: 4000, timerProgressBar: true
+            });
             emit('success', response.returnRequest);
             emit('close');
         } else {
-            toast.error(response.message || 'Không thể gửi yêu cầu!');
+            Swal.fire({
+                toast: true, position: 'top-end', icon: 'error',
+                title: response.message || 'Không thể gửi yêu cầu!',
+                showConfirmButton: false, timer: 3000, timerProgressBar: true
+            });
         }
     } catch (error) {
-        toast.error(error.message || 'Có lỗi xảy ra, vui lòng thử lại!');
+        Swal.fire({
+            toast: true, position: 'top-end', icon: 'error',
+            title: error.message || 'Có lỗi xảy ra, vui lòng thử lại!',
+            showConfirmButton: false, timer: 3000, timerProgressBar: true
+        });
     } finally {
         isSubmitting.value = false;
     }

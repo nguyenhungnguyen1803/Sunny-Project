@@ -78,26 +78,21 @@
 
 <script setup>
 import { computed } from 'vue';
-import { useToast } from 'vue-toastification';
+import Swal from 'sweetalert2';
 import useStore from '../store/index';
 import ProductCard from '../components/ProductCard.vue';
-
-const toast = useToast();
 const { wishlist, removeFromWishlist } = useStore();
 
 const handleRemoveFromWishlist = (productId) => {
   removeFromWishlist(productId);
-  toast.success('Đã xóa khỏi danh sách yêu thích', {
-    timeout: 2000,
-    closeOnClick: true,
-    pauseOnFocusLoss: false,
-    pauseOnHover: false,
-    draggable: true,
-    showCloseButtonOnHover: false,
-    hideProgressBar: true,
-    closeButton: "static",
-    icon: "✨",
-    rtl: false
+  Swal.fire({
+    toast: true,
+    position: 'top-end',
+    icon: 'success',
+    title: 'Đã xóa khỏi danh sách yêu thích',
+    showConfirmButton: false,
+    timer: 3000,
+    timerProgressBar: true
   });
 };
 
