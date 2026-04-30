@@ -25,26 +25,25 @@
     <!-- Search & Filter Area -->
     <div class="filter-cluster-lux mb-4">
       <div class="lux-data-card p-4">
-        <div class="row g-4 align-items-center">
-          <div class="col-md-4">
-            <div class="search-input-lux">
+        <div class="filter-bar-lux">
+          <div class="filter-controls-lux">
+            <div class="search-input-lux filter-control-item">
               <i class="bi bi-search search-icon"></i>
-              <input 
-                v-model="searchQuery" 
-                type="text" 
-                placeholder="Tìm sản phẩm theo tên, SKU..." 
+              <input
+                v-model="searchQuery"
+                type="text"
+                placeholder="Tìm sản phẩm theo tên, SKU..."
                 @input="handleSearch"
                 class="lux-input-field"
               >
             </div>
-          </div>
-          <div class="col-md-3">
-            <el-select 
-              v-model="filterCategoryId" 
-              placeholder="Tất cả danh mục" 
-              clearable 
+
+            <el-select
+              v-model="filterCategoryId"
+              placeholder="Tất cả danh mục"
+              clearable
               @change="handleSearch"
-              class="w-100 lux-select-filter"
+              class="lux-select-filter filter-control-item"
             >
               <el-option
                 v-for="cat in hierarchicalCategories"
@@ -57,21 +56,25 @@
                 </span>
               </el-option>
             </el-select>
+
+            <div class="sale-filter-lux filter-control-item">
+              <span class="sale-filter-label">Đang sale</span>
+              <el-switch v-model="filterOnSale" @change="handleSearch" active-color="#28a745" />
+            </div>
           </div>
-          <div class="col-md-5">
-            <div class="filter-pills d-flex gap-3 justify-content-md-end">
-              <div class="stat-pill-lux info">
-                <span class="label">TỔNG CỘNG</span>
-                <span class="value">{{ filteredProductsList.length }}</span>
-              </div>
-              <div class="stat-pill-lux success">
-                <span class="label">SẴN SÀNG</span>
-                <span class="value">{{ filteredProductsList.filter(p => p.stockQuantity > 0).length }}</span>
-              </div>
-              <div class="stat-pill-lux danger">
-                <span class="label">HẾT HÀNG</span>
-                <span class="value">{{ filteredProductsList.filter(p => !p.stockQuantity).length }}</span>
-              </div>
+
+          <div class="filter-stats-lux">
+            <div class="stat-pill-lux info">
+              <span class="label">TỔNG CỘNG</span>
+              <span class="value">{{ filteredProductsList.length }}</span>
+            </div>
+            <div class="stat-pill-lux success">
+              <span class="label">SẴN SÀNG</span>
+              <span class="value">{{ filteredProductsList.filter(p => p.stockQuantity > 0).length }}</span>
+            </div>
+            <div class="stat-pill-lux danger">
+              <span class="label">HẾT HÀNG</span>
+              <span class="value">{{ filteredProductsList.filter(p => !p.stockQuantity).length }}</span>
             </div>
           </div>
         </div>
@@ -524,14 +527,28 @@ const submitting = ref(false);
 const productFormRef = ref(null);
 
 const filterCategoryId = ref(null);
+const filterOnSale = ref(false);
 
 const filteredProductsList = computed(() => {
-  if (!filterCategoryId.value) return products.value;
-  return products.value.filter(p => {
-    if (p.categoryIds && p.categoryIds.includes(filterCategoryId.value)) return true;
-    if (p.categoryId === filterCategoryId.value) return true;
-    return false;
-  });
+  let list = products.value;
+
+  if (filterCategoryId.value) {
+    list = list.filter(p => {
+      if (p.categoryIds && p.categoryIds.includes(filterCategoryId.value)) return true;
+      if (p.categoryId === filterCategoryId.value) return true;
+      return false;
+    });
+  }
+
+  if (filterOnSale.value) {
+    list = list.filter(p => {
+      const price = Number(p.price || 0);
+      const salePrice = p.salePrice == null ? null : Number(p.salePrice);
+      return salePrice != null && salePrice > 0 && (price <= 0 || salePrice < price);
+    });
+  }
+
+  return list;
 });
 
 const currentPage = ref(1);
@@ -906,6 +923,60 @@ onMounted(() => {
   align-items: center;
 }
 
+.filter-bar-lux {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.filter-controls-lux {
+  flex: 1 1 520px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 280px;
+}
+
+.filter-stats-lux {
+  flex: 0 1 auto;
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: flex-end;
+}
+
+.filter-control-item {
+  flex: 1 1 220px;
+  min-width: 220px;
+}
+
+.lux-select-filter {
+  width: 100%;
+}
+
+.sale-filter-lux {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid #eee;
+  border-radius: 15px;
+  background: #f8f9fa;
+}
+
+.sale-filter-label {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #495057;
+  white-space: nowrap;
+}
+
 .search-icon {
   position: absolute;
   left: 1.25rem;
@@ -934,7 +1005,8 @@ onMounted(() => {
   flex-direction: column;
   padding: 0.6rem 1.25rem;
   border-radius: 12px;
-  min-width: 120px;
+  min-width: 110px;
+  flex: 0 1 120px;
 }
 
 .stat-pill-lux.info { background: #f0f4ff; color: #0052cc; }
@@ -1109,6 +1181,14 @@ onMounted(() => {
 }
 
 .lux-secondary-btn:hover { background: #f8f9fa; border-color: #adb5bd; }
+
+@media (max-width: 992px) {
+  .filter-stats-lux {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+}
 
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(10px); }
