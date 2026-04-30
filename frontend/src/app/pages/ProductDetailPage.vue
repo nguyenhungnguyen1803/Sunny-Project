@@ -747,7 +747,7 @@ const fetchReviews = async () => {
     reviewsLoading.value = true;
     const response = await reviewService.getProductReviews(product.value.id);
     if (response.success) {
-      reviews.value = response.reviews;
+      reviews.value = response.reviews.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     }
   } catch (err) {
     console.error('Error fetching reviews:', err);

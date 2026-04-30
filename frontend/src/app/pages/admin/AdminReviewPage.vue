@@ -25,7 +25,7 @@
               <input 
                 v-model="searchQuery" 
                 type="text" 
-                placeholder="Tìm theo tên khách hàng, nội dung..." 
+                placeholder="Tìm theo tên khách hàng, mã đơn, tên SP..." 
                 class="lux-input-field"
               >
             </div>
@@ -211,8 +211,9 @@ const fetchReviews = async () => {
 const filteredReviews = computed(() => {
   return reviews.value.filter(r => {
     const matchesSearch = !searchQuery.value || 
-      r.userName.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-      r.comment.toLowerCase().includes(searchQuery.value.toLowerCase());
+      r.userName?.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
+      r.orderNumber?.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
+      r.productName?.toLowerCase().includes(searchQuery.value.toLowerCase());
     
     const matchesRating = filterRating.value === null || r.rating === filterRating.value;
     const matchesStatus = filterStatus.value === null || r.isActive === filterStatus.value;
