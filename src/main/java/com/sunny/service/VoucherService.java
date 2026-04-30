@@ -24,7 +24,7 @@ public class VoucherService {
     private final com.sunny.repository.VoucherUsageRepository voucherUsageRepository;
 
     public List<VoucherDTO> getAllVouchers() {
-        return voucherRepository.findAll().stream()
+        return voucherRepository.findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt")).stream()
                 .map(this::mapToDTO)
                 .collect(Collectors.toList());
     }
@@ -34,7 +34,7 @@ public class VoucherService {
             return getAllVouchers();
         }
         String lowerQuery = query.toLowerCase();
-        return voucherRepository.findAll().stream()
+        return voucherRepository.findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt")).stream()
                 .filter(v -> v.getCode().toLowerCase().contains(lowerQuery) ||
                         (v.getDescription() != null && v.getDescription().toLowerCase().contains(lowerQuery)))
                 .map(this::mapToDTO)

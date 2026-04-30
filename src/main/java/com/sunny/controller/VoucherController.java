@@ -15,6 +15,7 @@ import java.util.Map;
 public class VoucherController {
 
     private final VoucherService voucherService;
+    private final com.sunny.service.AuthService authService;
 
     @PostMapping("/apply")
     public ResponseEntity<?> applyVoucher(@RequestBody Map<String, Object> request) {
@@ -23,11 +24,9 @@ public class VoucherController {
 
         Long userId = null;
         try {
-            org.springframework.security.core.Authentication authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-            if (authentication != null && authentication.isAuthenticated() && !authentication.getPrincipal().equals("anonymousUser")) {
-                if (authentication.getPrincipal() instanceof com.sunny.security.CustomUserDetails) {
-                    userId = ((com.sunny.security.CustomUserDetails) authentication.getPrincipal()).getId();
-                }
+            com.sunny.entity.User user = authService.getCurrentUserEntity();
+            if (user != null) {
+                userId = user.getId();
             }
         } catch (Exception e) {
             // Ignore error if user is not authenticated or context is invalid
