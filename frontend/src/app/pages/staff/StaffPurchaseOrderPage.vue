@@ -24,14 +24,7 @@
       >
         <i class="bi bi-list-ul me-2"></i>QUẢN LÝ PHIẾU NHẬP
       </div>
-      <div 
-        class="lux-tab-item" 
-        :class="{ active: activePageTab === 'lowstock' }"
-        @click="activePageTab = 'lowstock'"
-      >
-        <i class="bi bi-exclamation-triangle me-2"></i>CẢNH BÁO HẾT HÀNG
-        <span v-if="lowStockItems.length > 0" class="notif-dot"></span>
-      </div>
+
     </div>
 
     <div v-if="activePageTab === 'orders'">
@@ -139,77 +132,7 @@
       </div>
     </div>
 
-    <!-- Low Stock Tab -->
-    <div v-else-if="activePageTab === 'lowstock'">
-      <div class="table-container-lux">
-        <div class="lux-data-card p-4 mb-4 border-start-warning">
-          <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-             <div class="d-flex align-items-center gap-3">
-                <i class="bi bi-info-circle-fill text-warning fs-4"></i>
-                <p class="mb-0 small text-muted">Danh sách dưới đây bao gồm các sản phẩm có số tồn kho thấp hơn mức an toàn. Vui lòng liên hệ Admin để lập phiếu nhập hàng.</p>
-             </div>
-             <el-button 
-               type="success" 
-               class="lux-export-btn"
-               :disabled="lowStockItems.length === 0"
-               @click="exportLowStockToExcel"
-             >
-               <i class="bi bi-file-earmark-excel me-2"></i>XUẤT EXCEL
-             </el-button>
-          </div>
-        </div>
-        
-        <div class="lux-data-card overflow-hidden">
-          <el-table
-            :data="lowStockItems"
-            v-loading="loadingLowStock"
-            style="width: 100%"
-            class="lux-premium-table"
-          >
-            <el-table-column label="ẢNH" width="100">
-              <template #default="scope">
-                <img 
-                  :src="scope.row.product?.imageUrl || '/placeholder-product.png'" 
-                  class="product-thumb-lux" 
-                />
-              </template>
-            </el-table-column>
-            
-            <el-table-column label="SẢN PHẨM" min-width="250">
-              <template #default="scope">
-                <div class="d-flex flex-column">
-                  <span class="fw-800 text-main">{{ scope.row.product?.name }}</span>
-                  <span class="x-small text-muted">{{ scope.row.sku }}</span>
-                </div>
-              </template>
-            </el-table-column>
-            
-            <el-table-column label="PHÂN LOẠI" width="180">
-              <template #default="scope">
-                <div class="x-small">
-                  <span v-if="scope.row.size">{{ scope.row.size }}</span>
-                  <span v-if="scope.row.color"> / {{ scope.row.color }}</span>
-                </div>
-              </template>
-            </el-table-column>
-            
-            <el-table-column label="TỒN KHO" width="120" align="center">
-              <template #default="scope">
-                <span class="fw-800 text-danger">{{ scope.row.stockQuantity }}</span>
-              </template>
-            </el-table-column>
-            
-            <el-table-column label="TRẠNG THÁI" width="180" align="center">
-              <template #default="scope">
-                <span class="lux-status-badge danger">
-                  {{ scope.row.stockQuantity === 0 ? 'HẾT HÀNG' : 'SẮP HẾT' }}
-                </span>
-              </template>
-            </el-table-column>
-          </el-table>
-        </div>
-      </div>
-    </div>
+
 
     <!-- Inspection form Dialog -->
     <el-dialog
@@ -333,15 +256,12 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import purchaseOrderService from '../../../services/purchaseOrderService';
-import inventoryService from '../../../services/inventoryService';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import Swal from 'sweetalert2';
 
 const purchaseOrders = ref([]);
 const loading = ref(false);
 const activePageTab = ref('orders');
-const lowStockItems = ref([]);
-const loadingLowStock = ref(false);
 const filterStatus = ref('');
 const filterPoNumber = ref('');
 const inspectDialogVisible = ref(false);
@@ -375,62 +295,6 @@ const fetchPurchaseOrders = async () => {
     }
 };
 
-const fetchLowStock = async () => {
-    loadingLowStock.value = true;
-    try {
-        console.log('Fetching low stock items...');
-        const res = await inventoryService.getLowStock();
-        lowStockItems.value = res.lowStock;
-    } catch (error) {
-        console.error('Error fetching low stock:', error);
-        if (error.response) {
-            console.error('Response data:', error.response.data);
-            console.error('Response status:', error.response.status);
-        }
-        ElMessage.error('Không thể tải danh sách sản phẩm sắp hết');
-    } finally {
-        loadingLowStock.value = false;
-    }
-};
-
-const exportLowStockToExcel = () => {
-    if (lowStockItems.value.length === 0) return;
-
-    // Headers
-    const headers = ['SKU', 'Tên Sản Phẩm', 'Phân Loại', 'Số Lượng Tồn', 'Trạng Thái'];
-    
-    // Rows
-    const rows = lowStockItems.value.map(item => [
-        item.sku,
-        item.product?.name || '',
-        `${item.size || ''} ${item.color || ''}`.trim(),
-        item.stockQuantity,
-        item.stockQuantity === 0 ? 'Hết hàng' : 'Sắp hết'
-    ]);
-
-    // Construct CSV content (using semicolon for better Excel compatibility in some locales, but comma is standard)
-    // Adding UTF-8 BOM (\uFEFF) for Excel to recognize UTF-8 encoding
-    let csvContent = '\uFEFF'; 
-    csvContent += headers.join(',') + '\n';
-    rows.forEach(row => {
-        csvContent += row.map(cell => `"${cell}"`).join(',') + '\n';
-    });
-
-    // Create download link
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    const timestamp = new Date().toISOString().slice(0, 10);
-    
-    link.setAttribute('href', url);
-    link.setAttribute('download', `Canh_Bao_Het_Hang_${timestamp}.csv`);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    ElMessage.success('Đã xuất file cảnh báo hết hàng');
-};
 
 const formatDate = (date) => {
     if (!date) return '-';
@@ -560,7 +424,6 @@ const confirmPO = async (po) => {
 
 onMounted(() => {
     fetchPurchaseOrders();
-    fetchLowStock();
 });
 </script>
 
@@ -605,15 +468,7 @@ onMounted(() => {
   background: #111;
 }
 
-.notif-dot {
-  position: absolute;
-  top: 10px;
-  right: -10px;
-  width: 8px;
-  height: 8px;
-  background: #ff4d4f;
-  border-radius: 50%;
-}
+
 
 .bg-accent-soft { background-color: rgba(40, 167, 69, 0.1); }
 .text-accent { color: #28a745; }
@@ -631,21 +486,7 @@ onMounted(() => {
   border: 1px solid rgba(0,0,0,0.04);
 }
 
-.border-start-warning { border-left: 4px solid #ffc107; }
 
-.lux-export-btn {
-  border-radius: 10px !important;
-  font-weight: 800 !important;
-  font-size: 0.75rem !important;
-  letter-spacing: 0.05em !important;
-  padding: 0.6rem 1.2rem !important;
-  transition: all 0.3s !important;
-}
-
-.lux-export-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(40, 167, 69, 0.2);
-}
 
 .lux-premium-table {
   --el-table-border-color: rgba(0,0,0,0.04);
@@ -653,12 +494,7 @@ onMounted(() => {
   --el-table-header-text-color: white;
 }
 
-.product-thumb-lux {
-  width: 60px;
-  height: 60px;
-  object-fit: cover;
-  border-radius: 8px;
-}
+
 
 .sku-tag-lux {
   background: #f1f3f5;

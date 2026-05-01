@@ -129,6 +129,21 @@ const inventoryService = {
       }
     });
     return response.data;
+  },
+
+  // Get sold variants
+  async getSoldVariants(params) {
+    const response = await api.get('/staff/inventory/sold-variants', { params });
+    return response.data;
+  },
+
+  // Export sold variants
+  async exportSoldVariants(params) {
+    const response = await api.get('/staff/inventory/sold-variants/export', {
+      params,
+      responseType: 'blob'
+    });
+    return response.data;
   }
 };
 
