@@ -19,6 +19,12 @@
       >
         Kiểm Kê
       </button>
+      <button 
+        :class="['tab', { active: activeTab === 'sold' }]"
+        @click="activeTab = 'sold'"
+      >
+        Sản Phẩm Đã Bán
+      </button>
     </div>
 
     <!-- Inventory Tab -->
@@ -177,11 +183,125 @@
       </table>
     </div>
 
+    <!-- Sold Products Tab -->
+    <div v-if="activeTab === 'sold'" class="tab-content">
+      <div class="actions-bar" style="display: flex; gap: 10px; align-items: flex-end; margin-bottom: 20px;">
+        <div style="flex: 1;">
+          <label class="form-label" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 5px;">Thời gian</label>
+          <select class="filter-select" v-model="timeRange" @change="handleTimeRangeChange" style="width: 100%;">
+            <option value="TODAY">Hôm nay</option>
+            <option value="THIS_WEEK">Tuần này</option>
+            <option value="THIS_MONTH">Tháng này</option>
+            <option value="LAST_MONTH">Tháng trước</option>
+            <option value="THIS_YEAR">Năm nay</option>
+            <option value="CUSTOM_MONTH">Chọn tháng</option>
+            <option value="CUSTOM_DATE">Tùy chỉnh ngày</option>
+          </select>
+        </div>
 
+        <div v-if="timeRange === 'CUSTOM_MONTH'" style="flex: 1;">
+          <label class="form-label" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 5px;">Tháng / Năm</label>
+          <input type="month" class="search-input" v-model="selectedMonth" @change="fetchSoldVariants" style="width: 100%;" />
+        </div>
 
+        <div v-else-if="timeRange === 'CUSTOM_DATE'" style="flex: 2; display: flex; gap: 10px;">
+          <div style="flex: 1;">
+            <label class="form-label" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 5px;">Từ ngày</label>
+            <input type="date" class="search-input" v-model="customStartDate" @change="fetchSoldVariants" style="width: 100%;" />
+          </div>
+          <div style="flex: 1;">
+            <label class="form-label" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 5px;">Đến ngày</label>
+            <input type="date" class="search-input" v-model="customEndDate" @change="fetchSoldVariants" style="width: 100%;" />
+          </div>
+        </div>
+        
+        <div v-else style="flex: 1;"></div>
 
+        <button @click="exportSoldVariants" class="btn btn-primary" :disabled="loadingSold || soldVariants.length === 0">
+          <i class="bi bi-file-earmark-excel"></i> Xuất Excel
+        </button>
+      </div>
 
-    <!-- Audit Modal -->
+      <div v-if="loadingSold" class="loading">Đang tải...</div>
+      
+      <table v-else class="inventory-table">
+        <thead>
+          <tr>
+            <th>STT</th>
+            <th>Sản Phẩm</th>
+            <th>SKU</th>
+            <th>Phân Loại</th>
+            <th class="text-center">SL Đã Bán</th>
+            <th>Ngày Bán Gần Nhất</th>
+            <th>Thao Tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(item, index) in soldVariants" :key="item.variantId">
+            <td>{{ index + 1 }}</td>
+            <td class="fw-bold">{{ item.productName }}</td>
+            <td><code>{{ item.sku }}</code></td>
+            <td>
+              <span v-if="item.size">{{ item.size }}</span>
+              <span v-if="item.color"> / {{ item.color }}</span>
+            </td>
+            <td class="text-center fw-bold text-success">{{ item.totalQuantitySold }}</td>
+            <td>{{ formatDateTime(item.lastSoldAt) }}</td>
+            <td>
+              <button @click="openSoldDetails(item)" class="btn-sm btn-info">Chi Tiết</button>
+            </td>
+          </tr>
+          <tr v-if="soldVariants.length === 0">
+            <td colspan="7" class="text-center text-muted" style="padding: 20px;">Không có sản phẩm nào bán ra trong khoảng thời gian này.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Sold Details Modal -->
+    <div v-if="showSoldDetailsModal" class="modal-overlay" @click.self="closeSoldDetailsModal">
+      <div class="modal-content" style="width: 600px;">
+        <div class="modal-header">
+          <h3>Chi Tiết Đơn Hàng Đã Bán</h3>
+          <button @click="closeSoldDetailsModal" class="close-btn">&times;</button>
+        </div>
+        
+        <div class="modal-body">
+          <div class="selected-product" v-if="selectedSoldVariant">
+            <div>
+              <strong>{{ selectedSoldVariant.productName }}</strong>
+              <div class="product-attrs">
+                <span class="attr">{{ selectedSoldVariant.sku }}</span>
+                <span v-if="selectedSoldVariant.size" class="attr">{{ selectedSoldVariant.size }}</span>
+                <span v-if="selectedSoldVariant.color" class="attr">{{ selectedSoldVariant.color }}</span>
+                <span class="attr bg-success text-white" style="color: white !important;">Tổng: {{ selectedSoldVariant.totalQuantitySold }}</span>
+              </div>
+            </div>
+          </div>
+          
+          <table class="inventory-table" v-if="selectedSoldVariant">
+            <thead>
+              <tr>
+                <th>Mã Đơn</th>
+                <th>Ngày Bán</th>
+                <th class="text-center">Số Lượng</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="order in selectedSoldVariant.orders" :key="order.orderId">
+                <td><span class="badge badge-primary" style="background-color: #0d6efd; color: white;">{{ order.orderNumber }}</span></td>
+                <td>{{ formatDateTime(order.createdAt) }}</td>
+                <td class="text-center fw-bold">{{ order.quantity }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        
+        <div class="modal-actions" style="padding: 15px;">
+          <button type="button" @click="closeSoldDetailsModal" class="btn btn-cancel">Đóng</button>
+        </div>
+      </div>
+    </div>
     <div v-if="showAuditModal" class="modal-overlay" @click.self="closeAuditModal">
       <div class="modal-content">
         <div class="modal-header">
@@ -243,6 +363,7 @@ import inventoryService from '@/services/inventoryService';
 const activeTab = ref('inventory');
 const loading = ref(false);
 const loadingAudits = ref(false);
+const loadingSold = ref(false);
 const importing = ref(false);
 const fileInput = ref(null);
 
@@ -252,7 +373,16 @@ const selectedIds = ref([]);
 
 const inventory = ref([]);
 const audits = ref([]);
+const soldVariants = ref([]);
 const selectedDraftIds = ref([]);
+
+// Sold Variants state
+const timeRange = ref('TODAY');
+const selectedMonth = ref(new Date().toISOString().slice(0, 7));
+const customStartDate = ref('');
+const customEndDate = ref('');
+const showSoldDetailsModal = ref(false);
+const selectedSoldVariant = ref(null);
 
 // Audit Filters
 const auditSearch = ref('');
@@ -392,6 +522,86 @@ const fetchAudits = async () => {
   }
 };
 
+const fetchSoldVariants = async () => {
+  loadingSold.value = true;
+  try {
+    const params = getDatesByTimeRange();
+    const response = await inventoryService.getSoldVariants(params);
+    soldVariants.value = response;
+  } catch (error) {
+    console.error('Error fetching sold variants:', error);
+  } finally {
+    loadingSold.value = false;
+  }
+};
+
+const handleTimeRangeChange = () => {
+  if (timeRange.value !== 'CUSTOM_MONTH' && timeRange.value !== 'CUSTOM_DATE') {
+    fetchSoldVariants();
+  }
+};
+
+const getDatesByTimeRange = () => {
+  const now = new Date();
+  let startDate = '';
+  let endDate = '';
+  
+  const formatDateToLocalDateTime = (dateObj) => {
+    const tzOffset = dateObj.getTimezoneOffset() * 60000;
+    return new Date(dateObj.getTime() - tzOffset).toISOString().slice(0, 16);
+  };
+
+  if (timeRange.value === 'TODAY') {
+    const firstDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+    const lastDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+    startDate = formatDateToLocalDateTime(firstDay);
+    endDate = formatDateToLocalDateTime(lastDay);
+  } else if (timeRange.value === 'THIS_WEEK') {
+    const day = now.getDay();
+    const diff = now.getDate() - day + (day === 0 ? -6 : 1);
+    const firstDay = new Date(now.getFullYear(), now.getMonth(), diff, 0, 0, 0);
+    const lastDay = new Date(now.getFullYear(), now.getMonth(), diff + 6, 23, 59, 59);
+    startDate = formatDateToLocalDateTime(firstDay);
+    endDate = formatDateToLocalDateTime(lastDay);
+  } else if (timeRange.value === 'THIS_MONTH') {
+    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
+    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+    startDate = formatDateToLocalDateTime(firstDay);
+    endDate = formatDateToLocalDateTime(lastDay);
+  } else if (timeRange.value === 'LAST_MONTH') {
+    const firstDay = new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0);
+    const lastDay = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
+    startDate = formatDateToLocalDateTime(firstDay);
+    endDate = formatDateToLocalDateTime(lastDay);
+  } else if (timeRange.value === 'THIS_YEAR') {
+    const firstDay = new Date(now.getFullYear(), 0, 1, 0, 0, 0);
+    const lastDay = new Date(now.getFullYear(), 11, 31, 23, 59, 59);
+    startDate = formatDateToLocalDateTime(firstDay);
+    endDate = formatDateToLocalDateTime(lastDay);
+  } else if (timeRange.value === 'CUSTOM_MONTH') {
+    if (selectedMonth.value) {
+      const [year, month] = selectedMonth.value.split('-');
+      const firstDay = new Date(year, parseInt(month) - 1, 1, 0, 0, 0);
+      const lastDay = new Date(year, parseInt(month), 0, 23, 59, 59);
+      startDate = formatDateToLocalDateTime(firstDay);
+      endDate = formatDateToLocalDateTime(lastDay);
+    }
+  } else if (timeRange.value === 'CUSTOM_DATE') {
+    if (customStartDate.value) {
+      const parts = customStartDate.value.split('-');
+      const start = new Date(parts[0], parts[1]-1, parts[2], 0, 0, 0);
+      startDate = formatDateToLocalDateTime(start);
+    }
+    if (customEndDate.value) {
+      const parts = customEndDate.value.split('-');
+      const end = new Date(parts[0], parts[1]-1, parts[2], 23, 59, 59);
+      endDate = formatDateToLocalDateTime(end);
+    }
+  }
+  
+  return { startDate, endDate };
+};
+
 const hasDrafts = computed(() => {
   return audits.value.some(a => a.status === 'DRAFT');
 });
@@ -497,6 +707,29 @@ const exportAuditTemplate = async () => {
   }
 };
 
+const exportSoldVariants = async () => {
+  if (soldVariants.value.length === 0) return;
+  try {
+    const params = getDatesByTimeRange();
+    const blob = await inventoryService.exportSoldVariants(params);
+    const url = window.URL.createObjectURL(new Blob([blob]));
+    const link = document.createElement('a');
+    link.href = url;
+    
+    const now = new Date();
+    const timestamp = now.toISOString().slice(0, 10);
+    link.setAttribute('download', `SanPhamDaBan_${timestamp}.xlsx`);
+    
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  } catch (error) {
+    console.error('Error exporting sold variants:', error);
+    alert('❌ Có lỗi xảy ra khi xuất file Excel!');
+  }
+};
+
 const handleFileUpload = async (event) => {
   const file = event.target.files[0];
   if (!file) return;
@@ -555,6 +788,16 @@ const closeAuditModal = () => {
   auditForm.value = { variantId: '', systemQuantity: null, actualQuantity: null, reason: '' };
 };
 
+const openSoldDetails = (item) => {
+  selectedSoldVariant.value = item;
+  showSoldDetailsModal.value = true;
+};
+
+const closeSoldDetailsModal = () => {
+  showSoldDetailsModal.value = false;
+  selectedSoldVariant.value = null;
+};
+
 // Helpers
 const stockStatusClass = (status) => {
   const classes = {
@@ -599,9 +842,21 @@ const formatDate = (date) => {
   return new Date(date).toLocaleString('vi-VN');
 };
 
+const formatDateTime = (dateString) => {
+  if (!dateString) return 'N/A';
+  return new Date(dateString).toLocaleString('vi-VN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+};
+
 onMounted(() => {
   fetchInventory();
   fetchAudits();
+  fetchSoldVariants();
 });
 </script>
 

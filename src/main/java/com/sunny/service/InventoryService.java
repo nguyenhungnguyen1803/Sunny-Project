@@ -32,6 +32,7 @@ public class InventoryService {
     private final InventoryAuditRepository auditRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final OrderRepository orderRepository;
 
     public Map<String, Object> getInventory() {
         List<ProductVariant> variants = variantRepository.findAll();
@@ -611,6 +612,108 @@ public class InventoryService {
                 .staff(staff)
                 .build();
         movementRepository.save(movement);
+    }
+
+    @Transactional(readOnly = true)
+    public List<com.sunny.dto.SoldVariantDTO> getSoldVariants(java.time.LocalDateTime startDate, java.time.LocalDateTime endDate) {
+        List<Order> orders = orderRepository.findByStatusAndCreatedAtBetweenOrderByCreatedAtDesc(
+                Order.Status.DELIVERED, startDate, endDate);
+
+        Map<Long, com.sunny.dto.SoldVariantDTO> variantMap = new HashMap<>();
+
+        for (Order order : orders) {
+            for (OrderItem item : order.getItems()) {
+                if (item.getProductVariant() != null) {
+                    ProductVariant variant = item.getProductVariant();
+                    com.sunny.dto.SoldVariantDTO dto = variantMap.get(variant.getId());
+                    if (dto == null) {
+                        dto = com.sunny.dto.SoldVariantDTO.builder()
+                                .variantId(variant.getId())
+                                .productName(variant.getProduct().getName())
+                                .sku(variant.getSku())
+                                .size(variant.getSize())
+                                .color(variant.getColor())
+                                .totalQuantitySold(0)
+                                .lastSoldAt(order.getCreatedAt())
+                                .orders(new ArrayList<>())
+                                .build();
+                        variantMap.put(variant.getId(), dto);
+                    }
+                    
+                    dto.setTotalQuantitySold(dto.getTotalQuantitySold() + item.getQuantity());
+                    
+                    if (order.getCreatedAt().isAfter(dto.getLastSoldAt())) {
+                        dto.setLastSoldAt(order.getCreatedAt());
+                    }
+
+                    dto.getOrders().add(com.sunny.dto.SoldVariantOrderDTO.builder()
+                            .orderId(order.getId())
+                            .orderNumber(order.getOrderNumber())
+                            .createdAt(order.getCreatedAt())
+                            .quantity(item.getQuantity())
+                            .status(order.getStatus().name())
+                            .build());
+                }
+            }
+        }
+
+        List<com.sunny.dto.SoldVariantDTO> result = new ArrayList<>(variantMap.values());
+        result.sort((a, b) -> b.getLastSoldAt().compareTo(a.getLastSoldAt()));
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] exportSoldVariantsExcel(java.time.LocalDateTime startDate, java.time.LocalDateTime endDate) throws IOException {
+        List<com.sunny.dto.SoldVariantDTO> soldVariants = getSoldVariants(startDate, endDate);
+
+        try (Workbook workbook = new XSSFWorkbook()) {
+            Sheet sheet = workbook.createSheet("San_Pham_Da_Ban");
+
+            CellStyle headerStyle = workbook.createCellStyle();
+            Font font = workbook.createFont();
+            font.setBold(true);
+            headerStyle.setFont(font);
+            headerStyle.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+
+            Row headerRow = sheet.createRow(0);
+            String[] headers = { "STT", "Sản Phẩm", "SKU", "Phân Loại", "SL Đã Bán", "Ngày Bán Gần Nhất" };
+            for (int i = 0; i < headers.length; i++) {
+                Cell cell = headerRow.createCell(i);
+                cell.setCellValue(headers[i]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            int rowNum = 1;
+            for (com.sunny.dto.SoldVariantDTO dto : soldVariants) {
+                Row row = sheet.createRow(rowNum++);
+                row.createCell(0).setCellValue(rowNum - 1);
+                row.createCell(1).setCellValue(dto.getProductName());
+                row.createCell(2).setCellValue(dto.getSku());
+                
+                String variantInfo = "";
+                if (dto.getSize() != null) variantInfo += dto.getSize() + " ";
+                if (dto.getColor() != null) variantInfo += dto.getColor();
+                row.createCell(3).setCellValue(variantInfo.trim());
+                
+                row.createCell(4).setCellValue(dto.getTotalQuantitySold());
+                
+                if (dto.getLastSoldAt() != null) {
+                    java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+                    row.createCell(5).setCellValue(dto.getLastSoldAt().format(formatter));
+                } else {
+                    row.createCell(5).setCellValue("");
+                }
+            }
+
+            for (int i = 0; i < headers.length; i++) {
+                sheet.autoSizeColumn(i);
+            }
+
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            workbook.write(out);
+            return out.toByteArray();
+        }
     }
 
     // --- Private Mappers to avoid JSON recursion ---

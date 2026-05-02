@@ -137,4 +137,30 @@ public class InventoryController {
     public ResponseEntity<?> getStaffList() {
         return ResponseEntity.ok(inventoryService.getStaffList());
     }
+
+    @GetMapping("/sold-variants")
+    public ResponseEntity<?> getSoldVariants(
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME) java.time.LocalDateTime startDate,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME) java.time.LocalDateTime endDate) {
+        
+        java.time.LocalDateTime defaultEndDate = endDate != null ? endDate : java.time.LocalDateTime.now();
+        java.time.LocalDateTime defaultStartDate = startDate != null ? startDate : defaultEndDate.toLocalDate().atStartOfDay();
+
+        return ResponseEntity.ok(inventoryService.getSoldVariants(defaultStartDate, defaultEndDate));
+    }
+
+    @GetMapping("/sold-variants/export")
+    public ResponseEntity<byte[]> exportSoldVariants(
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME) java.time.LocalDateTime startDate,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME) java.time.LocalDateTime endDate) throws IOException {
+        
+        java.time.LocalDateTime defaultEndDate = endDate != null ? endDate : java.time.LocalDateTime.now();
+        java.time.LocalDateTime defaultStartDate = startDate != null ? startDate : defaultEndDate.toLocalDate().atStartOfDay();
+
+        byte[] content = inventoryService.exportSoldVariantsExcel(defaultStartDate, defaultEndDate);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=SanPhamDaBan_" + System.currentTimeMillis() + ".xlsx")
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(content);
+    }
 }
