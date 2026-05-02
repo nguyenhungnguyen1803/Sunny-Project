@@ -25,7 +25,7 @@
               <input 
                 v-model="searchQuery" 
                 type="text" 
-                placeholder="Tìm theo tên khách hàng, mã đơn, tên SP..." 
+                placeholder="Tìm theo tên khách hàng, mã đơn"
                 class="lux-input-field"
               >
             </div>
