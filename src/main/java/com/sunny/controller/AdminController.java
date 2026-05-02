@@ -403,8 +403,8 @@ public class AdminController {
         }
         if (request.price() != null)
             product.setPrice(request.price());
-        if (request.salePrice() != null)
-            product.setSalePrice(request.salePrice());
+        // Luôn áp dụng salePrice từ form (null = hết sale, bán giá niêm yết; đơn cũ vẫn giữ price đã lưu trên order_items)
+        product.setSalePrice(request.salePrice());
         if (request.stockQuantity() != null)
             product.setStockQuantity(request.stockQuantity());
         if (request.categoryIds() != null && !request.categoryIds().isEmpty()) {
