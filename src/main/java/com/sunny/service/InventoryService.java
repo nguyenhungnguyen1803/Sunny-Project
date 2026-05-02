@@ -211,38 +211,46 @@ public class InventoryService {
         try (Workbook workbook = WorkbookFactory.create(file.getInputStream())) {
             Sheet sheet = workbook.getSheetAt(0);
 
-            // Assuming header is at row 0
             // We need to find column indexes for SKU, Actual Quantity, and Note
             int skuIdx = -1;
             int actualQtyIdx = -1;
             int noteIdx = -1;
+            Row headerRow = null;
 
-            Row headerRow = sheet.getRow(0);
+            // Scan first 15 rows to find the header row
+            for (int i = 0; i < 15; i++) {
+                Row row = sheet.getRow(i);
+                if (row == null) continue;
+                
+                for (Cell cell : row) {
+                    if (cell.getCellType() == CellType.STRING) {
+                        String header = cell.getStringCellValue().trim();
+                        if (header.equalsIgnoreCase("SKU")) skuIdx = cell.getColumnIndex();
+                        else if (header.contains("Số Lượng Thực Tế")) actualQtyIdx = cell.getColumnIndex();
+                        else if (header.equalsIgnoreCase("Ghi Chú")) noteIdx = cell.getColumnIndex();
+                    }
+                }
+                
+                if (skuIdx != -1 && actualQtyIdx != -1) {
+                    headerRow = row;
+                    break;
+                } else {
+                    // Reset if we didn't find both required columns in this row
+                    skuIdx = -1;
+                    actualQtyIdx = -1;
+                    noteIdx = -1;
+                }
+            }
+
             if (headerRow == null) {
                 response.put("success", false);
-                response.put("message", "File không có tiêu đề");
-                return response;
-            }
-
-            for (Cell cell : headerRow) {
-                String header = cell.getStringCellValue().trim();
-                if (header.equalsIgnoreCase("SKU"))
-                    skuIdx = cell.getColumnIndex();
-                else if (header.contains("Số Lượng Thực Tế"))
-                    actualQtyIdx = cell.getColumnIndex();
-                else if (header.equalsIgnoreCase("Ghi Chú"))
-                    noteIdx = cell.getColumnIndex();
-            }
-
-            if (skuIdx == -1 || actualQtyIdx == -1) {
-                response.put("success", false);
-                response.put("message", "Không tìm thấy cột SKU hoặc Số Lượng Thực Tế");
+                response.put("message", "Không tìm thấy dòng tiêu đề có cột SKU và Số Lượng Thực Tế");
                 return response;
             }
 
             for (Row row : sheet) {
-                if (row.getRowNum() == 0)
-                    continue; // Skip header
+                if (row.getRowNum() <= headerRow.getRowNum())
+                    continue; // Skip header and anything above it
 
                 Cell skuCell = row.getCell(skuIdx);
                 Cell actualQtyCell = row.getCell(actualQtyIdx);

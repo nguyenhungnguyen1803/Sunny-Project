@@ -42,8 +42,11 @@
           <option value="LOW_STOCK">Sắp hết</option>
           <option value="OUT_OF_STOCK">Hết hàng</option>
         </select>
+        <button @click="exportInventoryExcel" class="btn btn-primary">
+          <i class="bi bi-file-earmark-excel"></i> Xuất Excel Tồn Kho
+        </button>
         <button @click="exportAuditTemplate" class="btn btn-success" :disabled="selectedIds.length === 0">
-          <i class="bi bi-file-earmark-excel"></i> Xuất Excel Kiểm Kê ({{ selectedIds.length }})
+          <i class="bi bi-file-earmark-arrow-down"></i> Mẫu Kiểm Kê ({{ selectedIds.length }})
         </button>
       </div>
 
@@ -359,6 +362,8 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import inventoryService from '@/services/inventoryService';
+import ExcelJS from 'exceljs';
+import { saveAs } from 'file-saver';
 
 const activeTab = ref('inventory');
 const loading = ref(false);
@@ -686,46 +691,412 @@ const exportAuditTemplate = async () => {
   if (selectedIds.value.length === 0) return;
 
   try {
-    const blob = await inventoryService.exportAuditTemplate(selectedIds.value);
-    const url = window.URL.createObjectURL(new Blob([blob]));
-    const link = document.createElement('a');
-    link.href = url;
-    
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'Sunny System';
+    workbook.lastModifiedBy = 'Sunny System';
+    workbook.created = new Date();
+    workbook.modified = new Date();
+
+    const worksheet = workbook.addWorksheet('Mẫu Kiểm Kê');
     const now = new Date();
-    const timestamp = now.toISOString().slice(0, 10);
-    link.setAttribute('download', `KiemKe_${timestamp}.xlsx`);
+    const exportTime = now.toLocaleString('vi-VN');
+
+    // ---- TIÊU ĐỀ LỚN ----
+    worksheet.mergeCells('A1:F1');
+    const titleCell = worksheet.getCell('A1');
+    titleCell.value = '📋 MẪU PHIẾU KIỂM KÊ KHO SUNNY';
+    titleCell.font = { name: 'Arial', size: 16, bold: true, color: { argb: 'FFFFFFFF' } };
+    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF00796B' } };
+    titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
+    worksheet.getRow(1).height = 36;
+
+    // ---- THÔNG TIN HƯỚNG DẪN ----
+    worksheet.mergeCells('A2:F2');
+    const subCell = worksheet.getCell('A2');
+    subCell.value = `Thời gian xuất: ${exportTime} | Hướng dẫn: Chỉ điền vào cột "Số Lượng Thực Tế" và "Ghi Chú". Không sửa "SKU".`;
+    subCell.font = { name: 'Arial', size: 10, italic: true, color: { argb: 'FF004D40' } };
+    subCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0F2F1' } };
+    subCell.alignment = { horizontal: 'center', vertical: 'middle' };
+    worksheet.getRow(2).height = 22;
+
+    worksheet.addRow([]);
+
+    // ---- HEADER BẢNG ----
+    const headerRow = worksheet.addRow([
+      'SKU', 'Tên Sản Phẩm', 'Biến Thể', 'Số Lượng Hệ Thống', 'Số Lượng Thực Tế', 'Ghi Chú'
+    ]);
+    headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' }, name: 'Arial', size: 11 };
+    headerRow.height = 28;
+    headerRow.eachCell((cell) => {
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF00796B' } };
+      cell.alignment = { horizontal: 'center', vertical: 'middle' };
+      cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+    });
+
+    // ---- CỘT WIDTH ----
+    worksheet.columns = [
+      { key: 'sku', width: 20 },
+      { key: 'name', width: 40 },
+      { key: 'variant', width: 20 },
+      { key: 'sysQty', width: 20 },
+      { key: 'actualQty', width: 25 }, // Cột này rộng để dễ nhập
+      { key: 'note', width: 35 } // Rộng để nhập ghi chú
+    ];
+
+    // ---- DATA ROWS ----
+    const selectedVariants = inventory.value.filter(item => selectedIds.value.includes(item.id));
     
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
+    selectedVariants.forEach((item, index) => {
+      let variantName = '';
+      if (item.size) variantName += item.size + ' ';
+      if (item.color) variantName += item.color;
+
+      const row = worksheet.addRow([
+        item.sku || '',
+        item.product?.name || item.name || 'N/A',
+        variantName.trim(),
+        item.stockQuantity || 0,
+        '', // Để trống cho nhân viên nhập
+        ''  // Để trống cho ghi chú
+      ]);
+
+      row.height = 24;
+      const isEven = index % 2 === 0;
+
+      row.eachCell((cell, colNumber) => {
+        cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+        cell.alignment = { vertical: 'middle', horizontal: (colNumber === 1 || colNumber >= 4) ? 'center' : 'left' };
+        if (colNumber === 5 || colNumber === 6) {
+          // Highlight cột cần nhập
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF9C4' } }; 
+        } else if (isEven) {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF9FBE7' } };
+        }
+      });
+
+      // Khoá/Mờ các cột không nên sửa
+      row.getCell(4).font = { color: { argb: 'FF757575' } }; 
+    });
+
+    // ---- FOOTER ----
+    worksheet.addRow([]);
+    const footerRow = worksheet.addRow([`Tài liệu mẫu kiểm kê - Vui lòng nhập thông tin vào cột màu vàng`]);
+    worksheet.mergeCells(`A${footerRow.number}:F${footerRow.number}`);
+    footerRow.getCell(1).font = { italic: true, color: { argb: 'FF90A4AE' }, size: 9 };
+    footerRow.getCell(1).alignment = { horizontal: 'center' };
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    saveAs(blob, `KiemKe_Sunny_${now.toISOString().slice(0, 10)}.xlsx`);
     
-    alert('✅ Đã xuất file mẫu kiểm kê (Excel). Vui lòng điền số lượng thực tế và nhập lại hệ thống.');
+    alert('✅ Đã xuất file mẫu kiểm kê (Excel). Vui lòng điền số lượng thực tế vào các cột màu vàng và nhập lại hệ thống.');
   } catch (error) {
     console.error('Error exporting template:', error);
+    alert('❌ Có lỗi xảy ra khi xuất file Excel mẫu kiểm kê!');
+  }
+};
+
+// ==========================================
+// XUẤT EXCEL TỒN KHO - ExcelJS (Frontend)
+// ==========================================
+const exportInventoryExcel = async () => {
+  try {
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'Sunny System';
+    workbook.lastModifiedBy = 'Sunny System';
+    workbook.created = new Date();
+    workbook.modified = new Date();
+
+    const worksheet = workbook.addWorksheet('Báo Cáo Tồn Kho');
+    const now = new Date();
+    const exportTime = now.toLocaleString('vi-VN');
+
+    // ---- TIÊU ĐỀ LỚN ----
+    worksheet.mergeCells('A1:H1');
+    const titleCell = worksheet.getCell('A1');
+    titleCell.value = '📦 BÁO CÁO TỒN KHO HỆ THỐNG SUNNY';
+    titleCell.font = { name: 'Arial', size: 16, bold: true, color: { argb: 'FFFFFFFF' } };
+    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1565C0' } };
+    titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
+    worksheet.getRow(1).height = 36;
+
+    // ---- THÔNG TIN XUẤT ----
+    worksheet.mergeCells('A2:H2');
+    const subCell = worksheet.getCell('A2');
+    subCell.value = `Thời gian xuất: ${exportTime}   |   Tổng sản phẩm: ${filteredInventory.value.length} biến thể`;
+    subCell.font = { name: 'Arial', size: 10, italic: true, color: { argb: 'FF546E7A' } };
+    subCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE3F2FD' } };
+    subCell.alignment = { horizontal: 'center', vertical: 'middle' };
+    worksheet.getRow(2).height = 22;
+
+    worksheet.addRow([]);
+
+    // ---- BẢNG THỐNG KÊ NHANH ----
+    const totalIn = filteredInventory.value.filter(i => i.stockStatus === 'IN_STOCK').length;
+    const totalLow = filteredInventory.value.filter(i => i.stockStatus === 'LOW_STOCK').length;
+    const totalOut = filteredInventory.value.filter(i => i.stockStatus === 'OUT_OF_STOCK').length;
+    const totalQty = filteredInventory.value.reduce((sum, i) => sum + (i.stockQuantity || 0), 0);
+
+    worksheet.mergeCells('A4:B4');
+    worksheet.getCell('A4').value = 'THỐNG KÊ NHANH';
+    worksheet.getCell('A4').font = { bold: true, size: 11, color: { argb: 'FF1565C0' } };
+    worksheet.getCell('A4').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFBBDEFB' } };
+
+    const statsRow = worksheet.addRow(['Còn hàng', 'Sắp hết', 'Hết hàng', 'Tổng tồn kho']);
+    statsRow.font = { bold: true };
+    statsRow.eachCell((cell) => {
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEEEEE' } };
+      cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+      cell.alignment = { horizontal: 'center' };
+    });
+
+    const statsDataRow = worksheet.addRow([totalIn, totalLow, totalOut, totalQty]);
+    statsDataRow.getCell(1).font = { bold: true, color: { argb: 'FF2E7D32' } };
+    statsDataRow.getCell(2).font = { bold: true, color: { argb: 'FFE65100' } };
+    statsDataRow.getCell(3).font = { bold: true, color: { argb: 'FFC62828' } };
+    statsDataRow.getCell(4).font = { bold: true, color: { argb: 'FF1565C0' } };
+    statsDataRow.eachCell((cell) => {
+      cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+      cell.alignment = { horizontal: 'center' };
+    });
+
+    worksheet.addRow([]);
+    worksheet.addRow([]);
+
+    // ---- TIÊU ĐỀ BẢNG CHÍNH ----
+    worksheet.mergeCells('A8:H8');
+    const tableTitleCell = worksheet.getCell('A8');
+    tableTitleCell.value = 'CHI TIẾT DANH SÁCH TỒN KHO';
+    tableTitleCell.font = { bold: true, size: 12, color: { argb: 'FF1565C0' } };
+    tableTitleCell.alignment = { horizontal: 'left' };
+
+    // ---- HEADER BẢNG ----
+    const headerRow = worksheet.addRow([
+      'STT', 'SKU', 'Tên Sản Phẩm', 'Kích Thước', 'Màu Sắc', 'Tồn Kho', 'Trạng Thái'
+    ]);
+    headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' }, name: 'Arial', size: 11 };
+    headerRow.height = 28;
+    headerRow.eachCell((cell) => {
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1565C0' } };
+      cell.alignment = { horizontal: 'center', vertical: 'middle' };
+      cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+    });
+
+    // ---- CỘT WIDTH ----
+    worksheet.columns = [
+      { key: 'stt', width: 6 },
+      { key: 'sku', width: 18 },
+      { key: 'name', width: 35 },
+      { key: 'size', width: 14 },
+      { key: 'color', width: 14 },
+      { key: 'qty', width: 12 },
+      { key: 'status', width: 16 }
+    ];
+
+    // ---- DATA ROWS ----
+    filteredInventory.value.forEach((item, index) => {
+      const statusLabel = stockStatusLabel(item.stockStatus);
+      const row = worksheet.addRow([
+        index + 1,
+        item.sku || '',
+        item.product?.name || item.name || 'N/A',
+        item.size || '',
+        item.color || '',
+        item.stockQuantity || 0,
+        statusLabel
+      ]);
+
+      row.height = 22;
+      const isEven = index % 2 === 0;
+
+      row.eachCell((cell, colNumber) => {
+        cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+        cell.alignment = { vertical: 'middle', horizontal: colNumber <= 2 || colNumber >= 6 ? 'center' : 'left' };
+        if (isEven) {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FBFF' } };
+        }
+      });
+
+      // Màu trạng thái
+      const statusCell = row.getCell(7);
+      if (item.stockStatus === 'IN_STOCK') {
+        statusCell.font = { bold: true, color: { argb: 'FF2E7D32' } };
+        statusCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8F5E9' } };
+      } else if (item.stockStatus === 'LOW_STOCK') {
+        statusCell.font = { bold: true, color: { argb: 'FFE65100' } };
+        statusCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF3E0' } };
+      } else if (item.stockStatus === 'OUT_OF_STOCK') {
+        statusCell.font = { bold: true, color: { argb: 'FFC62828' } };
+        statusCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFEBEE' } };
+      }
+
+      // Màu số tồn kho
+      const qtyCell = row.getCell(6);
+      if (item.stockStatus === 'OUT_OF_STOCK') {
+        qtyCell.font = { bold: true, color: { argb: 'FFC62828' } };
+      } else if (item.stockStatus === 'LOW_STOCK') {
+        qtyCell.font = { bold: true, color: { argb: 'FFE65100' } };
+      } else {
+        qtyCell.font = { bold: true, color: { argb: 'FF1565C0' } };
+      }
+    });
+
+    // ---- FOOTER ----
+    worksheet.addRow([]);
+    const footerRow = worksheet.addRow([`Tài liệu được tạo bởi Hệ thống Sunny • ${exportTime}`]);
+    worksheet.mergeCells(`A${footerRow.number}:H${footerRow.number}`);
+    footerRow.getCell(1).font = { italic: true, color: { argb: 'FF90A4AE' }, size: 9 };
+    footerRow.getCell(1).alignment = { horizontal: 'center' };
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    saveAs(blob, `TonKho_Sunny_${now.toISOString().slice(0, 10)}.xlsx`);
+  } catch (error) {
+    console.error('Error exporting inventory excel:', error);
     alert('❌ Có lỗi xảy ra khi xuất file Excel!');
   }
 };
 
+// ==========================================
+// XUẤT EXCEL SẢN PHẨM ĐÃ BÁN - ExcelJS (Frontend)
+// ==========================================
 const exportSoldVariants = async () => {
   if (soldVariants.value.length === 0) return;
   try {
-    const params = getDatesByTimeRange();
-    const blob = await inventoryService.exportSoldVariants(params);
-    const url = window.URL.createObjectURL(new Blob([blob]));
-    const link = document.createElement('a');
-    link.href = url;
-    
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'Sunny System';
+    workbook.created = new Date();
+    workbook.modified = new Date();
+
+    const worksheet = workbook.addWorksheet('Sản Phẩm Đã Bán');
     const now = new Date();
-    const timestamp = now.toISOString().slice(0, 10);
-    link.setAttribute('download', `SanPhamDaBan_${timestamp}.xlsx`);
-    
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
+    const exportTime = now.toLocaleString('vi-VN');
+
+    // ---- Lấy tên khoảng thời gian ----
+    const timeRangeLabel = {
+      TODAY: 'Hôm nay',
+      THIS_WEEK: 'Tuần này',
+      THIS_MONTH: 'Tháng này',
+      LAST_MONTH: 'Tháng trước',
+      THIS_YEAR: 'Năm nay',
+      CUSTOM_MONTH: `Tháng ${selectedMonth.value}`,
+      CUSTOM_DATE: `${customStartDate.value} → ${customEndDate.value}`
+    }[timeRange.value] || '';
+
+    // ---- TIÊU ĐỀ LỚN ----
+    worksheet.mergeCells('A1:G1');
+    const titleCell = worksheet.getCell('A1');
+    titleCell.value = '🛍️ BÁO CÁO SẢN PHẨM ĐÃ BÁN - SUNNY';
+    titleCell.font = { name: 'Arial', size: 16, bold: true, color: { argb: 'FFFFFFFF' } };
+    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B5E20' } };
+    titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
+    worksheet.getRow(1).height = 36;
+
+    // ---- THÔNG TIN ----
+    worksheet.mergeCells('A2:G2');
+    const subCell = worksheet.getCell('A2');
+    subCell.value = `Kỳ báo cáo: ${timeRangeLabel}   |   Thời gian xuất: ${exportTime}   |   Tổng: ${soldVariants.value.length} biến thể`;
+    subCell.font = { name: 'Arial', size: 10, italic: true, color: { argb: 'FF1B5E20' } };
+    subCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8F5E9' } };
+    subCell.alignment = { horizontal: 'center', vertical: 'middle' };
+    worksheet.getRow(2).height = 22;
+
+    worksheet.addRow([]);
+
+    // ---- BẢNG THỐNG KÊ ----
+    const totalSold = soldVariants.value.reduce((sum, i) => sum + (i.totalQuantitySold || 0), 0);
+
+    worksheet.mergeCells('A4:B4');
+    worksheet.getCell('A4').value = 'THỐNG KÊ';
+    worksheet.getCell('A4').font = { bold: true, size: 11, color: { argb: 'FF1B5E20' } };
+    worksheet.getCell('A4').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFC8E6C9' } };
+
+    const statHeader = worksheet.addRow(['Tổng Biến Thể Đã Bán', 'Tổng Số Lượng']);
+    statHeader.font = { bold: true };
+    statHeader.eachCell((cell) => {
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEEEEE' } };
+      cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+      cell.alignment = { horizontal: 'center' };
+    });
+    const statData = worksheet.addRow([soldVariants.value.length, totalSold]);
+    statData.eachCell((cell) => {
+      cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+      cell.alignment = { horizontal: 'center' };
+      cell.font = { bold: true, color: { argb: 'FF1B5E20' } };
+    });
+
+    worksheet.addRow([]);
+    worksheet.addRow([]);
+
+    // ---- TIÊU ĐỀ BẢNG ----
+    worksheet.mergeCells('A8:G8');
+    const tableTitleCell = worksheet.getCell('A8');
+    tableTitleCell.value = 'CHI TIẾT SẢN PHẨM ĐÃ BÁN';
+    tableTitleCell.font = { bold: true, size: 12, color: { argb: 'FF1B5E20' } };
+
+    // ---- HEADER ----
+    const headerRow = worksheet.addRow([
+      'STT', 'Tên Sản Phẩm', 'SKU', 'Kích Thước', 'Màu Sắc', 'SL Đã Bán', 'Ngày Bán Gần Nhất'
+    ]);
+    headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' }, name: 'Arial', size: 11 };
+    headerRow.height = 28;
+    headerRow.eachCell((cell) => {
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B5E20' } };
+      cell.alignment = { horizontal: 'center', vertical: 'middle' };
+      cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+    });
+
+    // ---- COLUMNS ----
+    worksheet.columns = [
+      { key: 'stt', width: 6 },
+      { key: 'name', width: 38 },
+      { key: 'sku', width: 18 },
+      { key: 'size', width: 14 },
+      { key: 'color', width: 14 },
+      { key: 'qty', width: 14 },
+      { key: 'lastSold', width: 24 }
+    ];
+
+    // ---- DATA ----
+    soldVariants.value.forEach((item, index) => {
+      const row = worksheet.addRow([
+        index + 1,
+        item.productName || 'N/A',
+        item.sku || '',
+        item.size || '',
+        item.color || '',
+        item.totalQuantitySold || 0,
+        formatDateTime(item.lastSoldAt)
+      ]);
+
+      row.height = 22;
+      const isEven = index % 2 === 0;
+
+      row.eachCell((cell, colNumber) => {
+        cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+        cell.alignment = { vertical: 'middle', horizontal: colNumber === 2 ? 'left' : 'center' };
+        if (isEven) {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1FBF1' } };
+        }
+      });
+
+      // Màu số lượng
+      const qtyCell = row.getCell(6);
+      qtyCell.font = { bold: true, color: { argb: 'FF1B5E20' } };
+    });
+
+    // ---- FOOTER ----
+    worksheet.addRow([]);
+    const footerRow = worksheet.addRow([`Tài liệu được tạo bởi Hệ thống Sunny • ${exportTime}`]);
+    worksheet.mergeCells(`A${footerRow.number}:G${footerRow.number}`);
+    footerRow.getCell(1).font = { italic: true, color: { argb: 'FF90A4AE' }, size: 9 };
+    footerRow.getCell(1).alignment = { horizontal: 'center' };
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    saveAs(blob, `SanPhamDaBan_Sunny_${now.toISOString().slice(0, 10)}.xlsx`);
   } catch (error) {
-    console.error('Error exporting sold variants:', error);
+    console.error('Error exporting sold variants excel:', error);
     alert('❌ Có lỗi xảy ra khi xuất file Excel!');
   }
 };
