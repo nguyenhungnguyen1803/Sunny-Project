@@ -166,7 +166,7 @@ public class ReviewServiceImpl implements ReviewService {
     @Override
     @Transactional(readOnly = true)
     public List<ReviewResponse> getAllReviews() {
-        return reviewRepository.findAll().stream()
+        return reviewRepository.findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt")).stream()
                 .map(this::mapToReviewResponse)
                 .collect(Collectors.toList());
     }
