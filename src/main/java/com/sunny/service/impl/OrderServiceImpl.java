@@ -232,6 +232,7 @@ public class OrderServiceImpl implements OrderService {
                 oi.setPrice(line.unitPrice);
                 oi.setTotalPrice(
                         line.unitPrice.multiply(BigDecimal.valueOf(line.quantity)).setScale(2, RoundingMode.HALF_UP));
+                oi.setCostPrice(snapshotCostPrice(line.product, line.variant));
                 orderItemRepository.save(oi);
             }
 
@@ -430,6 +431,17 @@ public class OrderServiceImpl implements OrderService {
             default:
                 return "Trạng thái đơn hàng đã được cập nhật.";
         }
+    }
+
+    /** Giá vốn tại thời điểm đặt hàng — lưu snapshot để doanh thu/lợi nhuận không đổi khi sửa giá nhập sau này. */
+    private BigDecimal snapshotCostPrice(Product product, ProductVariant variant) {
+        if (variant != null && variant.getCostPrice() != null) {
+            return variant.getCostPrice();
+        }
+        if (product != null && product.getCostPrice() != null) {
+            return product.getCostPrice();
+        }
+        return null;
     }
 
     private BigDecimal getUnitPrice(Product product, ProductVariant variant) {

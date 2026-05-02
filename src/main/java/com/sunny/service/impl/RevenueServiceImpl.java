@@ -363,23 +363,13 @@ public class RevenueServiceImpl implements RevenueService {
     }
 
     private BigDecimal getItemCostPrice(OrderItem item) {
-        // Priority 1: Use current cost price from product variant (most accurate per-variant)
-        if (item.getProductVariant() != null && item.getProductVariant().getCostPrice() != null) {
-            return item.getProductVariant().getCostPrice();
-        }
-
-        // Priority 2: Use current cost price from parent product
-        if (item.getProduct() != null && item.getProduct().getCostPrice() != null) {
-            return item.getProduct().getCostPrice();
-        }
-
-        // Priority 3: Fall back to stored cost price at time of sale
+        // Chỉ dùng giá vốn đã snapshot trên dòng đơn — không lấy giá nhập hiện tại của sản phẩm (tránh đổi lịch sử khi admin sửa giá nhập).
         if (item.getCostPrice() != null) {
             return item.getCostPrice();
         }
 
-        // Default: estimate 70% of selling price as cost
-        return item.getPrice().multiply(BigDecimal.valueOf(0.7));
+        // Đơn cũ chưa có snapshot: ước lượng cố định theo giá bán tại thời điểm đặt (không phụ thuộc giá nhập SP hiện tại).
+        return item.getPrice().multiply(new BigDecimal("0.7")).setScale(2, RoundingMode.HALF_UP);
     }
 
     private RevenueByOrderDTO mapToRevenueByOrderDTO(Order order) {
