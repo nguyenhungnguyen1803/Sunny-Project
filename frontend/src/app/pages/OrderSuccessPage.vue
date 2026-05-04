@@ -36,9 +36,11 @@
           </div>
         </div>
 
-        <div v-else class="row g-4 justify-content-center">
-          <div v-for="product in relatedProducts" :key="product.id" class="col-6 col-md-3">
-            <ProductCard :product="product" />
+        <div v-else class="row g-4 row-cols-1 row-cols-sm-2 row-cols-md-4 justify-content-center">
+          <div v-for="product in relatedProducts" :key="product.id" class="col">
+            <div class="product-card-wrapper">
+              <ProductCard :product="product" />
+            </div>
           </div>
         </div>
       </div>
@@ -49,11 +51,31 @@
 
 <script setup>
 import { ref, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
 import productService from '../../services/productService';
 import ProductCard from '../components/ProductCard.vue';
 
+const route = useRoute();
+const relatedProducts = ref([]);
+const loading = ref(true);
+
 const fetchRelatedProducts = async () => {
   try {
+    const productId = route.query.productId;
+    if (productId) {
+      const product = await productService.getProductById(productId);
+      if (product && product.categoryIds && product.categoryIds.length > 0) {
+        const related = await productService.getRelatedProducts(productId, product.categoryIds, 4);
+        if (Array.isArray(related)) {
+          relatedProducts.value = related.slice(0, 4);
+        } else if (related.content) {
+          relatedProducts.value = related.content.slice(0, 4);
+        }
+        loading.value = false;
+        return;
+      }
+    }
+
     const response = await productService.getAllProducts({ 
         limit: 4,
         sortBy: 'newest'
@@ -72,8 +94,6 @@ const fetchRelatedProducts = async () => {
 
 const copyContent = (text) => {
   navigator.clipboard.writeText(text);
-  // We can use native alert or toast if we had easy access here, 
-  // but let's assume it's fine for now or just silent copy.
 };
 
 const formatPrice = (price) => {
@@ -137,12 +157,12 @@ onMounted(() => {
   box-shadow: 0 10px 20px rgba(212, 175, 55, 0.3);
 }
 
-.product-card {
-  transition: all 0.3s;
+.product-card-wrapper {
+  transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+  height: 100%;
 }
-.product-card:hover {
+.product-card-wrapper:hover {
   transform: translateY(-5px);
-  box-shadow: 0 15px 30px rgba(0,0,0,0.1);
 }
 
 @keyframes scaleIn {

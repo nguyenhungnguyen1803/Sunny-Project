@@ -485,10 +485,18 @@ public class InventoryService {
                 .mapToInt(a -> a.getDiscrepancy())
                 .sum();
 
+        List<Order> todayOrders = orderRepository.findByStatusAndCreatedAtBetweenOrderByCreatedAtDesc(
+                Order.Status.DELIVERED, startOfDay, endOfDay);
+        int totalSoldToday = todayOrders.stream()
+                .flatMap(o -> o.getItems().stream())
+                .mapToInt(OrderItem::getQuantity)
+                .sum();
+
         Map<String, Object> stats = new HashMap<>();
         stats.put("pendingCount", pendingCount);
         stats.put("totalLossToday", totalLossToday);
         stats.put("totalSurplusToday", totalSurplusToday);
+        stats.put("totalSoldToday", totalSoldToday);
         stats.put("totalAuditsToday", todayAudits.size());
 
         Map<String, Object> response = new HashMap<>();

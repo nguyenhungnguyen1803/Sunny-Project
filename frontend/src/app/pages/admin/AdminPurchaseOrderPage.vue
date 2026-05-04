@@ -537,7 +537,7 @@ const searchProducts = async (query) => {
             variantId: variant.id,
             name: product.name,
             variantName: `${variant.size || ''} ${variant.color || ''}`,
-            costPrice: product.costPrice || variant.price || 0,
+            costPrice: variant.costPrice || product.costPrice || 0,
             stockQuantity: variant.stockQuantity
           });
         });
@@ -550,7 +550,7 @@ const searchProducts = async (query) => {
           variantId: null,
           name: product.name,
           variantName: null,
-          costPrice: product.costPrice || product.price || 0,
+          costPrice: product.costPrice || 0,
           stockQuantity: product.stockQuantity
         });
       }
@@ -581,7 +581,7 @@ const handleSearchFocus = async () => {
                  variantId: variant.id,
                  name: product.name,
                  variantName: `${variant.size || ''} ${variant.color || ''}`,
-                 costPrice: product.costPrice || variant.price || 0,
+                 costPrice: variant.costPrice || product.costPrice || 0,
                  stockQuantity: variant.stockQuantity
                });
              }
@@ -595,7 +595,7 @@ const handleSearchFocus = async () => {
              variantId: null,
              name: product.name,
              variantName: null,
-             costPrice: product.costPrice || product.price || 0,
+             costPrice: product.costPrice || 0,
              stockQuantity: product.stockQuantity
            });
          }

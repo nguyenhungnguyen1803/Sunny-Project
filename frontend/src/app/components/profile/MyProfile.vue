@@ -130,6 +130,7 @@
                                 type="tel" 
                                 class="form-input" 
                                 placeholder="0123456789 (không bắt buộc)"
+                                @input="profileForm.phone = profileForm.phone.replace(/[^0-9]/g, '')"
                             />
                         </div>
                     </div>

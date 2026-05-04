@@ -251,14 +251,14 @@
     <!-- Banking instructions now handled via persistent modal -->
     <!-- Banking QR Code Modal -->
     <Teleport to="body">
-      <div v-if="showBankingModal" class="modal-overlay" @click.self="showBankingModal = false">
+      <div v-if="showBankingModal" class="modal-overlay" @click.self="redirectFromBankingModal">
         <div class="modal-content glass-card rounded-4 p-4" style="max-width: 1200px;">
           <div class="d-flex justify-content-between align-items-start mb-4">
             <div class="text-center flex-grow-1 ps-4">
               <h4 class="fw-800 luxury-text-gold ls-wide text-uppercase mb-2">Thanh Toán Chuyển Khoản</h4>
               <p class="text-muted mb-0">Vui lòng quét mã QR bên dưới để hoàn tất đơn hàng</p>
             </div>
-            <button @click="showBankingModal = false" class="btn btn-link p-0 ms-2">
+            <button @click="redirectFromBankingModal" class="btn btn-link p-0 ms-2">
               <i class="bi bi-x-lg text-dark fs-4"></i>
             </button>
           </div>
@@ -902,7 +902,8 @@ const processPlaceOrder = async () => {
           showConfirmButton: false, timer: 3000, timerProgressBar: true
         });
         await loadCart();
-        router.push('/checkout/success');
+        const boughtProductId = checkoutItems.value[0]?.productId || checkoutItems.value[0]?.product?.id || checkoutItems.value[0]?.id;
+        router.push({ path: '/checkout/success', query: { productId: boughtProductId } });
         return;
       }
 
@@ -944,10 +945,23 @@ const finishBankingOrder = async () => {
       showConfirmButton: false, timer: 3000, timerProgressBar: true
     });
     await loadCart();
+    const boughtProductId = checkoutItems.value[0]?.productId || checkoutItems.value[0]?.product?.id || checkoutItems.value[0]?.id;
     router.push({
       path: '/checkout/success',
-      query: { orderNumber: vnpayInfo.value?.orderNumber }
+      query: { orderNumber: vnpayInfo.value?.orderNumber, productId: boughtProductId }
     });
+};
+
+const redirectFromBankingModal = async () => {
+    localStorage.removeItem('pendingBankingOrder');
+    showBankingModal.value = false;
+    Swal.fire({
+      toast: true, position: 'top-end', icon: 'success',
+      title: 'Đặt hàng thành công!',
+      showConfirmButton: false, timer: 3000, timerProgressBar: true
+    });
+    await loadCart();
+    router.push('/account/orders');
 };
 
 const confirmOrder = async () => {
@@ -1018,15 +1032,7 @@ onMounted(async () => {
       const orderData = JSON.parse(savedOrder);
       const response = await orderService.getOrderByNumber(orderData.orderNumber);
       if (response.success && response.order.status === 'PENDING') {
-        vnpayInfo.value = {
-          amount: response.order.totalAmount,
-          content: `SUNNY ${response.order.orderNumber}`,
-          orderNumber: response.order.orderNumber
-        };
-        createdOrderId.value = response.order.id;
-        showBankingModal.value = true;
-        // Also clear checkout items so they don't see the form again behind the modal
-        checkoutItems.value = [];
+        redirectFromBankingModal();
       } else {
         localStorage.removeItem('pendingBankingOrder');
       }

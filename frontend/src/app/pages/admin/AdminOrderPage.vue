@@ -412,6 +412,9 @@
       <template #footer>
         <div class="d-flex gap-3 justify-content-end p-4 border-top">
           <el-button @click="drawerVisible = false">HỦY BỎ</el-button>
+          <el-button type="success" plain @click="handlePrintInvoice(currentOrder)">
+            <i class="bi bi-printer me-2"></i> IN HÓA ĐƠN
+          </el-button>
           <el-button type="primary" class="lux-save-btn" @click="handleSaveOrder">LƯU THÔNG TIN CAN THIỆP</el-button>
         </div>
       </template>
@@ -733,6 +736,145 @@ const handleAssign = async () => {
     console.error('Assignment error:', error);
     ElMessage.error(error.response?.data?.message || 'Lỗi hệ thống khi phân công');
   }
+};
+
+const handlePrintInvoice = (order) => {
+    if (!order) return;
+    const printWindow = window.open('', '_blank');
+    
+    if (!printWindow) {
+        ElMessage.error('Vui lòng cho phép popup để in hóa đơn');
+        return;
+    }
+
+    const invoiceHTML = generateInvoiceHTML(order);
+    printWindow.document.write(invoiceHTML);
+    printWindow.document.close();
+    
+    printWindow.onload = () => {
+        printWindow.print();
+    };
+};
+
+const generateInvoiceHTML = (order) => {
+    const items = order.orderItems || order.items || [];
+    const itemsHTML = items.map(item => `
+        <tr>
+            <td>${item.productName || item.name}</td>
+            <td>${item.productSku || item.sku || 'N/A'}</td>
+            <td>${item.size || 'N/A'}</td>
+            <td>${item.color || 'N/A'}</td>
+            <td class="text-center">${item.quantity}</td>
+        </tr>
+    `).join('');
+
+    return `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="utf-8">
+            <title>Hóa đơn giao hàng - ${order.orderNumber || '#' + order.id}</title>
+            <style>
+                * { margin: 0; padding: 0; box-sizing: border-box; }
+                body { font-family: Arial, sans-serif; padding: 40px; background: #fff; }
+                .invoice { max-width: 800px; margin: 0 auto; }
+                .header { text-align: center; margin-bottom: 40px; padding-bottom: 20px; border-bottom: 3px solid #d4af37; }
+                .header h1 { color: #d4af37; font-size: 32px; margin-bottom: 10px; }
+                .header p { color: #666; }
+                .section { margin-bottom: 30px; }
+                .section h2 { color: #1a1a1a; font-size: 18px; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #eee; }
+                .info-row { display: flex; margin-bottom: 10px; }
+                .info-row label { font-weight: bold; width: 150px; color: #666; }
+                .info-row span { color: #1a1a1a; }
+                table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+                th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+                th { background: #f8f9fa; font-weight: bold; color: #1a1a1a; }
+                .text-center { text-align: center; }
+                .total { text-align: right; margin-top: 20px; font-size: 24px; font-weight: bold; color: #d4af37; }
+                .footer { margin-top: 50px; text-align: center; color: #999; font-size: 14px; }
+                @media print {
+                    body { padding: 20px; }
+                    .no-print { display: none; }
+                }
+            </style>
+        </head>
+        <body>
+            <div class="invoice">
+                <div class="header">
+                    <h1>HÓA ĐƠN GIAO HÀNG</h1>
+                    <p>Mã đơn hàng: ${order.orderNumber || '#' + order.id}</p>
+                    <p>Ngày tạo: ${formatDate(order.createdAt)}</p>
+                </div>
+
+                <div class="section">
+                    <h2>Thông tin người nhận</h2>
+                    <div class="info-row">
+                        <label>Tên người nhận:</label>
+                        <span>${order.shippingName || 'N/A'}</span>
+                    </div>
+                    <div class="info-row">
+                        <label>Số điện thoại:</label>
+                        <span>${order.shippingPhone || 'N/A'}</span>
+                    </div>
+                    <div class="info-row">
+                        <label>Địa chỉ:</label>
+                        <span>${order.shippingAddressText || order.shippingAddress || 'N/A'}</span>
+                    </div>
+                    ${order.note ? `
+                    <div class="info-row">
+                        <label>Ghi chú:</label>
+                        <span>${order.note}</span>
+                    </div>
+                    ` : ''}
+                </div>
+
+                <div class="section">
+                    <h2>Danh sách sản phẩm</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tên sản phẩm</th>
+                                <th>SKU</th>
+                                <th>Size</th>
+                                <th>Màu sắc</th>
+                                <th class="text-center">Số lượng</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${itemsHTML}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="section">
+                    <h2>Thanh toán</h2>
+                    <div class="info-row">
+                        <label>Phương thức:</label>
+                        <span>${getPaymentMethodLabel(order.paymentMethod)}</span>
+                    </div>
+                    <div class="total">
+                        Tổng tiền: ${formatCurrency(order.totalAmount)}
+                    </div>
+                </div>
+
+                <div class="footer">
+                    <p>Cảm ơn quý khách đã mua hàng!</p>
+                    <p>Vui lòng kiểm tra hàng trước khi thanh toán</p>
+                </div>
+            </div>
+        </body>
+        </html>
+    `;
+};
+
+const getPaymentMethodLabel = (method) => {
+    const labels = {
+        'COD': 'Thanh toán khi nhận hàng (COD)',
+        'INTERNET_BANKING': 'Chuyển khoản ngân hàng',
+        'VNPAY': 'VNPay',
+        'CARD': 'Thẻ tín dụng/ghi nợ'
+    };
+    return labels[method] || 'COD';
 };
 
 // ======= Return Request Operations =======

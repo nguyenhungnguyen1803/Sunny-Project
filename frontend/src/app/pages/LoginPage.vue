@@ -80,7 +80,7 @@
                         <input 
                           type="text" 
                           v-model="loginData.username" 
-                          placeholder="nguyenvana@gmail.com"
+                          placeholder="youremail@gmail.com"
                           required
                         >
                       </div>
@@ -148,19 +148,19 @@
                       <div class="col-6">
                         <div class="lux-input-group">
                           <label class="lux-label">Tên</label>
-                          <input type="text" v-model="registerData.lastName" placeholder="An" required>
+                          <input type="text" v-model="registerData.lastName" placeholder="Văn A" required>
                         </div>
                       </div>
                     </div>
 
                     <div class="lux-input-group mb-3">
                       <label class="lux-label">Tên Đăng Nhập</label>
-                      <input type="text" v-model="registerData.username" placeholder="nguyenan99" required>
+                      <input type="text" v-model="registerData.username" placeholder="namelogin" required>
                     </div>
 
                     <div class="lux-input-group mb-3">
                       <label class="lux-label">Địa Chỉ Email</label>
-                      <input type="email" v-model="registerData.email" placeholder="an.nguyenvn@gmail.com" required>
+                      <input type="email" v-model="registerData.email" placeholder="youremail@gmail.com" required>
                     </div>
 
                     <div class="lux-input-group mb-4">

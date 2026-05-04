@@ -23,15 +23,6 @@
             <i class="bi bi-check-all me-2"></i>
             DUYỆT TẤT CẢ CHỌN ({{ selectedRows.length }})
           </el-button>
-          <el-button 
-            type="danger" 
-            @click="handleBulkReject" 
-            :disabled="!selectedRows.length"
-            class="lux-action-btn danger-btn"
-          >
-            <i class="bi bi-x-circle me-2"></i>
-            TỪ CHỐI TẤT CẢ CHỌN
-          </el-button>
         </div>
       </div>
     </div>
@@ -54,7 +45,7 @@
             <div class="stat-icon danger"><i class="bi bi-graph-down-arrow"></i></div>
             <span class="x-small fw-bold ls-widest text-uppercase opacity-50">TỔNG SỐ LƯỢNG BÁN RA</span>
           </div>
-          <h3 class="fw-800 text-danger mb-1">{{ stats.totalLossToday || 0 }}</h3>
+          <h3 class="fw-800 text-danger mb-1">{{ stats.totalSoldToday || 0 }}</h3>
           <p class="text-muted x-small mb-0 ls-wide">Số lượng bán ra (Hôm nay)</p>
         </div>
       </div>
@@ -147,9 +138,6 @@
           <el-table-column label="SẢN PHẨM" min-width="250">
             <template #default="scope">
               <div class="product-cell-lux d-flex align-items-center gap-3 py-2">
-                <div class="product-img-wrap-lux mini">
-                  <img :src="scope.row.product?.imageUrl || '/placeholder.png'" alt="product" />
-                </div>
                 <div class="product-meta-lux">
                   <h6 class="fw-800 text-main mb-0 small">{{ scope.row.product?.name }}</h6>
                   <span class="x-small text-muted">{{ scope.row.variant?.sku }}</span>
@@ -397,28 +385,6 @@ const handleBulkApprove = async () => {
       fetchAudits();
     } catch (error) {
       ElMessage.error('Có lỗi khi duyệt hàng loạt');
-    }
-  }
-};
-
-const handleBulkReject = async () => {
-  if (!selectedRows.value.length) return;
-  
-  const { value: reason } = await Swal.fire({
-    title: `Từ chối ${selectedRows.value.length} phiếu?`,
-    input: 'text',
-    inputLabel: 'Lý do từ chối chung',
-    showCancelButton: true,
-    confirmButtonColor: '#d33'
-  });
-
-  if (reason !== undefined) {
-    try {
-      await inventoryService.bulkReject(selectedRows.value.map(r => r.id), reason);
-      ElMessage.success('Đã từ chối các phiếu đã chọn');
-      fetchAudits();
-    } catch (error) {
-      ElMessage.error('Có lỗi khi từ chối hàng loạt');
     }
   }
 };
