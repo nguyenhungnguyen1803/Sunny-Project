@@ -133,12 +133,18 @@ const submitReturn = async () => {
 
     isSubmitting.value = true;
     try {
-        const payload = {
-            orderId: props.order.id,
-            reason: selectedReason.value,
-            customReason: selectedReason.value === 'Khác' ? customReason.value.trim() : null,
-            imageUrls: uploadedImages.value.map(img => img.dataUrl)
-        };
+        const payload = new FormData();
+        payload.append('orderId', props.order.id);
+        payload.append('reason', selectedReason.value);
+        
+        if (selectedReason.value === 'Khác' && customReason.value.trim()) {
+            payload.append('customReason', customReason.value.trim());
+        }
+
+        // Append each file from uploadedImages
+        uploadedImages.value.forEach(img => {
+            payload.append('images', img.file);
+        });
 
         const response = await orderService.createReturnRequest(payload);
         if (response.success) {
@@ -196,8 +202,8 @@ const submitReturn = async () => {
                             <div class="timer-text">
                                 <span class="timer-label">Thời hạn còn lại để trả hàng</span>
                                 <span class="timer-value">{{ remainingHours }}</span>
+                                <span class="timer-note">Chính sách trả hàng trong 24 giờ</span>
                             </div>
-                            <div class="timer-note">Chính sách trả hàng trong 24 giờ</div>
                         </div>
 
                         <div v-else class="rr-expired-banner">
@@ -481,7 +487,7 @@ const submitReturn = async () => {
     align-items: center;
     gap: 1.25rem;
     position: relative;
-    overflow: hidden;
+    overflow: visible;
 }
 
 .rr-timer-banner::before {
@@ -491,6 +497,8 @@ const submitReturn = async () => {
     height: 2px;
     background: linear-gradient(90deg, transparent, #4caf50, transparent);
     animation: scan 2s linear infinite;
+    border-radius: 16px 16px 0 0;
+    overflow: hidden;
 }
 
 @keyframes scan {
@@ -516,6 +524,8 @@ const submitReturn = async () => {
     display: flex;
     flex-direction: column;
     flex: 1;
+    gap: 0.25rem;
+    min-width: 0;
 }
 
 .timer-label {
@@ -525,6 +535,8 @@ const submitReturn = async () => {
     color: #2f855a;
     text-transform: uppercase;
     letter-spacing: 0.05em;
+    white-space: normal;
+    word-break: break-word;
 }
 
 .timer-value {
@@ -532,16 +544,20 @@ const submitReturn = async () => {
     font-weight: 900;
     color: #1a1a1a;
     letter-spacing: -0.5px;
+    white-space: nowrap;
 }
 
 .timer-note {
+    display: inline-block;
     font-size: 0.75rem;
     font-weight: 700;
     color: #38a169;
     background: #fff;
-    padding: 0.4rem 0.75rem;
+    padding: 0.3rem 0.65rem;
     border-radius: 100px;
-    align-self: flex-end;
+    margin-top: 0.25rem;
+    align-self: flex-start;
+    border: 1px solid #c6f6d5;
 }
 
 .rr-expired-banner {

@@ -75,7 +75,7 @@ public class ReturnRequestServiceImpl implements ReturnRequestService {
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng!"));
 
         // Serialize image URLs thành JSON
-        String imageUrlsJson = null;
+        String imageUrlsJson = "[]";
         if (request.getImageUrls() != null && !request.getImageUrls().isEmpty()) {
             try {
                 imageUrlsJson = objectMapper.writeValueAsString(request.getImageUrls());
@@ -112,12 +112,14 @@ public class ReturnRequestServiceImpl implements ReturnRequestService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ReturnRequestDTO> getMyReturnRequests(Long userId) {
         return returnRequestRepository.findByUserIdOrderByCreatedAtDesc(userId)
                 .stream().map(this::toDTO).collect(Collectors.toList());
     }
 
     @Override
+    @Transactional(readOnly = true)
     public ReturnRequestDTO getReturnRequestByOrderId(Long orderId, Long userId) {
         ReturnRequest rr = returnRequestRepository.findByOrderId(orderId).orElse(null);
         if (rr == null) return null;
@@ -128,6 +130,7 @@ public class ReturnRequestServiceImpl implements ReturnRequestService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ReturnRequestDTO> getAllReturnRequests() {
         return returnRequestRepository.findAllByOrderByCreatedAtDesc()
                 .stream().map(this::toDTO).collect(Collectors.toList());

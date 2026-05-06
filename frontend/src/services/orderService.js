@@ -5,13 +5,11 @@ const USERS_API = 'http://localhost:8080/api/users';
 
 const apiClient = axios.create({
     baseURL: API_URL,
-    headers: { 'Content-Type': 'application/json' },
     withCredentials: true
 });
 
 const usersApiClient = axios.create({
     baseURL: USERS_API,
-    headers: { 'Content-Type': 'application/json' },
     withCredentials: true
 });
 

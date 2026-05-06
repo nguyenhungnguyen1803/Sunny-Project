@@ -226,6 +226,8 @@ public class PurchaseOrderService {
             throw new RuntimeException("Purchase order must be in INSPECTING status to record inspection results");
         }
 
+        BigDecimal newSubtotal = BigDecimal.ZERO;
+
         for (InspectPurchaseOrderRequest.ItemInspection inspection : request.getItems()) {
             PurchaseOrderItem item = po.getItems().stream()
                     .filter(i -> i.getId().equals(inspection.getItemId()))
@@ -235,8 +237,23 @@ public class PurchaseOrderService {
 
             item.setActualQuantity(inspection.getActualQuantity());
             item.setInspectionNote(inspection.getInspectionNote());
+            
+            // Recalculate item total price based on actual quantity
+            Integer finalQty = inspection.getActualQuantity() != null ? inspection.getActualQuantity() : item.getQuantity();
+            item.setTotalPrice(item.getCostPrice().multiply(new BigDecimal(finalQty)));
+            
+            newSubtotal = newSubtotal.add(item.getTotalPrice());
+            
             purchaseOrderItemRepository.save(item);
         }
+
+        // Update Purchase Order totals
+        po.setSubtotal(newSubtotal);
+        po.setTotalAmount(newSubtotal
+            .add(po.getTaxAmount() != null ? po.getTaxAmount() : BigDecimal.ZERO)
+            .add(po.getShippingFee() != null ? po.getShippingFee() : BigDecimal.ZERO));
+            
+        purchaseOrderRepository.save(po);
 
         return toDTO(po);
     }

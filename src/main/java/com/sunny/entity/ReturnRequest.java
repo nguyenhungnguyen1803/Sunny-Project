@@ -37,7 +37,7 @@ public class ReturnRequest {
     private String customReason;
 
     // Danh sách URL ảnh, lưu dạng JSON hoặc comma-separated
-    @Column(name = "image_urls", columnDefinition = "TEXT")
+    @Column(name = "image_urls", columnDefinition = "LONGTEXT")
     private String imageUrls;
 
     @Enumerated(EnumType.STRING)

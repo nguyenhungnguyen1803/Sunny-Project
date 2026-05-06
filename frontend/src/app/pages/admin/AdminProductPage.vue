@@ -351,14 +351,34 @@
                   </div>
                   <div class="col-md-6">
                     <el-form-item label="Giá Sale (Tùy chọn)" class="lux-form-item">
-                      <el-input-number v-model="productForm.salePrice" :min="0" style="width: 100%" :controls="false" />
+                      <el-input-number 
+                        v-model="productForm.salePrice" 
+                        :min="0" 
+                        style="width: 100%" 
+                        :controls="false" 
+                        :readonly="productForm.variants.length > 0"
+                        :style="productForm.variants.length > 0 ? 'pointer-events: none; opacity: 0.9;' : ''"
+                      />
+                      <div class="text-muted x-small mt-1">
+                        <i class="bi bi-info-circle me-1"></i> 
+                        <span v-if="productForm.variants.length > 0">Tự động lấy giá sale thấp nhất</span>
+                        <span v-else>Nhập thủ công (sẽ tự động tính nếu có biến thể)</span>
+                      </div>
                     </el-form-item>
                   </div>
                   <div class="col-md-6">
                     <el-form-item label="Số Lượng Hiện Có" prop="stockQuantity" class="lux-form-item">
-                      <el-input-number v-model="productForm.stockQuantity" :min="0" style="width: 100%" :disabled="productForm.variants.length > 0" />
-                      <div v-if="productForm.variants.length > 0" class="text-muted x-small mt-1">
-                        <i class="bi bi-info-circle me-1"></i> Tự động tính từ các biến thể bên dưới
+                      <el-input-number 
+                        v-model="productForm.stockQuantity" 
+                        :min="0" 
+                        style="width: 100%" 
+                        :readonly="productForm.variants.length > 0"
+                        :style="productForm.variants.length > 0 ? 'pointer-events: none; opacity: 0.9;' : ''"
+                      />
+                      <div class="text-muted x-small mt-1">
+                        <i class="bi bi-info-circle me-1"></i> 
+                        <span v-if="productForm.variants.length > 0">Tự động tính từ các biến thể</span>
+                        <span v-else>Nhập thủ công (sẽ tự động tính nếu có biến thể)</span>
                       </div>
                     </el-form-item>
                   </div>
@@ -797,6 +817,16 @@ watch(() => productForm.value.variants, (newVariants) => {
   if (newVariants && newVariants.length > 0) {
     const total = newVariants.reduce((sum, v) => sum + (v.stockQuantity || 0), 0);
     productForm.value.stockQuantity = total;
+
+    const salePrices = newVariants
+      .filter(v => v.salePrice != null && v.salePrice > 0)
+      .map(v => v.salePrice);
+    
+    if (salePrices.length > 0) {
+      productForm.value.salePrice = Math.min(...salePrices);
+    } else {
+      productForm.value.salePrice = null;
+    }
   }
 }, { deep: true });
 
