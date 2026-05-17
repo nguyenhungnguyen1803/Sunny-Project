@@ -366,6 +366,28 @@
                             </div>
                             <span class="text-muted small">{{ reviews.length }} đánh giá</span>
                         </div>
+
+                        <!-- AI Sentiment Summary -->
+                        <div v-if="sentimentSummary" class="sentiment-box flex-grow-1 ps-4 border-start">
+                            <h6 class="fw-bold mb-2"><i class="bi bi-robot text-accent me-2"></i>AI Phân Tích Cảm Xúc</h6>
+                            <div class="d-flex align-items-center gap-3 mb-2">
+                                <span class="badge" :class="sentimentSummary.overall_sentiment === 'POSITIVE' ? 'bg-success' : (sentimentSummary.overall_sentiment === 'NEGATIVE' ? 'bg-danger' : 'bg-secondary')">
+                                    {{ sentimentSummary.overall_sentiment === 'POSITIVE' ? 'Tích cực' : (sentimentSummary.overall_sentiment === 'NEGATIVE' ? 'Tiêu cực' : 'Trung lập') }}
+                                </span>
+                                <span class="small text-muted">Độ tin cậy: {{ (sentimentSummary.score * 100).toFixed(0) }}%</span>
+                            </div>
+                            <div class="sentiment-bars mt-3">
+                                <div class="d-flex justify-content-between small text-muted mb-1">
+                                    <span>Tích cực ({{ sentimentSummary.sentiment_distribution.POSITIVE || 0 }})</span>
+                                    <span>Tiêu cực ({{ sentimentSummary.sentiment_distribution.NEGATIVE || 0 }})</span>
+                                </div>
+                                <div class="progress" style="height: 6px;">
+                                    <div class="progress-bar bg-success" :style="{ width: ((sentimentSummary.sentiment_distribution.POSITIVE || 0) / sentimentSummary.total_reviews * 100) + '%' }"></div>
+                                    <div class="progress-bar bg-warning" :style="{ width: ((sentimentSummary.sentiment_distribution.NEUTRAL || 0) / sentimentSummary.total_reviews * 100) + '%' }"></div>
+                                    <div class="progress-bar bg-danger" :style="{ width: ((sentimentSummary.sentiment_distribution.NEGATIVE || 0) / sentimentSummary.total_reviews * 100) + '%' }"></div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Individual Reviews -->
@@ -427,20 +449,20 @@
         </div>
       </div>
 
-      <!-- Related Products Section -->
-      <div v-if="relatedProducts.length > 0" class="related-products-section mt-5 px-5">
+      <!-- AI Similar Products Section -->
+      <div v-if="aiSimilarProducts.length > 0" class="related-products-section mt-5 px-5">
         <div class="d-flex justify-content-between align-items-end mb-4">
           <div>
-            <span class="text-accent text-uppercase fw-bold ls-widest small d-block mb-1">CÓ THỂ BẠN CŨNG THÍCH</span>
-            <h2 class="fw-800 text-main mb-0">Sản Phẩm Liên Quan</h2>
+            <span class="text-accent text-uppercase fw-bold ls-widest small d-block mb-1">GỢI Ý TỪ TRÍ TUỆ NHÂN TẠO</span>
+            <h2 class="fw-800 text-main mb-0">Sản Phẩm Tương Tự</h2>
           </div>
-          <router-link to="/products" class="text-decoration-none text-dark fw-bold small ls-wide hover-accent transition">
-            XEM TẤT CẢ <i class="bi bi-arrow-right ms-1"></i>
-          </router-link>
         </div>
         
-        <div class="row g-4">
-          <div v-for="item in relatedProducts" :key="item.id" class="col-6 col-md-4 col-lg-3">
+        <div v-if="aiSimilarLoading" class="text-center py-4">
+            <div class="spinner-border text-gold" role="status"></div>
+        </div>
+        <div v-else class="row g-4">
+          <div v-for="item in aiSimilarProducts.slice(0,4)" :key="item.id" class="col-6 col-md-4 col-lg-3">
             <ProductCard :product="item" />
           </div>
         </div>
@@ -453,8 +475,9 @@
 import { ref, onMounted, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Swal from 'sweetalert2';
-import { getProductBySlug, getRelatedProducts } from '../../services/productService';
+import { getProductBySlug } from '../../services/productService';
 import { reviewService } from '../../services/reviewService';
+import aiService from '../../services/aiService';
 import useStore from '../store/index';
 import ProductCard from '../components/ProductCard.vue';
 
@@ -472,10 +495,12 @@ const selectedColor = ref(null);
 const quantity = ref(1);
 const activeTab = ref('description');
 const rating = ref(4.5); // Mock rating, can be fetched from API later
-const relatedProducts = ref([]);
-const relatedLoading = ref(false);
 const reviews = ref([]);
 const reviewsLoading = ref(false);
+const aiSimilarProducts = ref([]);
+const aiSimilarLoading = ref(false);
+const sentimentSummary = ref(null);
+const sentimentLoading = ref(false);
 
 // Color mapping for color swatches (English and Vietnamese)
 const colorMap = {
@@ -700,6 +725,12 @@ const fetchProductDetail = async () => {
     error.value = null;
     const data = await getProductBySlug(route.params.slug);
     product.value = data;
+    
+    // Fetch AI data
+    if (data && data.id) {
+        fetchAISimilarProducts(data.id);
+        fetchSentimentSummary(data.id);
+    }
 
     // Set default image
     if (data.images && data.images.length > 0) {
@@ -727,20 +758,6 @@ const fetchProductDetail = async () => {
   }
 };
 
-const fetchRelatedProducts = async () => {
-  if (!product.value || !product.value.categoryIds || product.value.categoryIds.length === 0) return;
-  
-  try {
-    relatedLoading.value = true;
-    const data = await getRelatedProducts(product.value.id, product.value.categoryIds, 4);
-    relatedProducts.value = data;
-  } catch (err) {
-    console.error('Error fetching related products:', err);
-  } finally {
-    relatedLoading.value = false;
-  }
-};
-
 const fetchReviews = async () => {
   if (!product.value?.id) return;
   try {
@@ -754,6 +771,41 @@ const fetchReviews = async () => {
   } finally {
     reviewsLoading.value = false;
   }
+};
+
+const fetchAISimilarProducts = async (productId) => {
+    try {
+        aiSimilarLoading.value = true;
+        const res = await aiService.getSimilarProducts(productId);
+        if (res.data && res.data.recommendations) {
+            aiSimilarProducts.value = res.data.recommendations.map(r => ({
+                id: r.product_id,
+                name: r.name,
+                price: r.price,
+                salePrice: r.sale_price,
+                imageUrl: r.image_url,
+                images: r.image_url ? [{ imageUrl: r.image_url, isPrimary: true }] : [],
+                slug: r.slug,
+                shortDescription: r.reason || ''
+            }));
+        }
+    } catch (e) {
+        console.error("Lỗi AI Similar Products", e);
+    } finally {
+        aiSimilarLoading.value = false;
+    }
+};
+
+const fetchSentimentSummary = async (productId) => {
+    try {
+        sentimentLoading.value = true;
+        const res = await aiService.getProductSentimentSummary(productId);
+        sentimentSummary.value = res.data;
+    } catch (e) {
+        console.error("Lỗi AI Sentiment Summary", e);
+    } finally {
+        sentimentLoading.value = false;
+    }
 };
 
 const selectSize = (size) => {
@@ -976,7 +1028,6 @@ const formatDescription = (text) => {
 watch(() => route.params.slug, async (newSlug) => {
   if (newSlug) {
     await fetchProductDetail();
-    fetchRelatedProducts();
     fetchReviews();
   }
 });
@@ -987,7 +1038,6 @@ onMounted(async () => {
     activeTab.value = 'reviews';
   }
   await fetchProductDetail();
-  fetchRelatedProducts();
   fetchReviews();
 });
 </script>

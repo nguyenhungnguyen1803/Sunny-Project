@@ -73,6 +73,28 @@
       </div>
     </section>
 
+    <!-- AI Recommendation Section -->
+    <section v-if="recommendedProducts.length > 0" class="py-5 bg-light product-showcase-section">
+      <div class="container py-5">
+        <div class="d-flex justify-content-between align-items-end mb-5">
+          <div class="section-title-left">
+            <span class="text-accent text-uppercase fw-bold ls-widest small d-block mb-1">GỢI Ý TỪ TRÍ TUỆ NHÂN TẠO</span>
+            <h2 class="fw-800 text-main mb-0">Dành Riêng Cho Bạn</h2>
+            <p class="text-muted mb-0 mt-2">Tuyển chọn các thiết kế dựa trên phong cách của bạn</p>
+          </div>
+        </div>
+
+        <div v-if="aiLoading" class="luxury-loading-stage py-5">
+          <div class="loader-wave"><span></span><span></span><span></span></div>
+        </div>
+        <div v-else class="row g-4 animate-grid-in">
+          <div v-for="product in recommendedProducts.slice(0, 4)" :key="product.id" class="col-sm-6 col-lg-3">
+            <ProductCard :product="product" />
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Luxury Promo Banner -->
     <section class="luxury-promo-banner my-5 d-flex align-items-center">
       <div class="banner-glass-overlay"></div>
@@ -116,11 +138,14 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 import axios from '../../utils/axios';
+import aiService from '../../services/aiService';
 import ProductCard from '../components/ProductCard.vue';
 
 const allProducts = ref([]);
 const homeCategories = ref([]);
+const recommendedProducts = ref([]);
 const loading = ref(true);
+const aiLoading = ref(true);
 const error = ref(null);
 
 const fallbackCategoryImage = 'https://images.unsplash.com/photo-1445205170230-053b83016050?q=80&w=1200';
@@ -175,6 +200,30 @@ onMounted(async () => {
 
     const categoryResponse = await axios.get('/categories');
     homeCategories.value = (categoryResponse.data || []).filter(cat => cat.showOnHomepage);
+    
+    // Load AI Recommendations
+    try {
+      const userStr = localStorage.getItem('user');
+      const user = userStr ? JSON.parse(userStr) : null;
+      const aiResponse = await aiService.getRecommendationsForUser(user ? user.id : null);
+      if (aiResponse.data && aiResponse.data.recommendations) {
+        // Map back to standard product structure matching backend
+        recommendedProducts.value = aiResponse.data.recommendations.map(r => ({
+          id: r.product_id,
+          name: r.name,
+          price: r.price,
+          salePrice: r.sale_price,
+          imageUrl: r.image_url,
+          images: r.image_url ? [{ imageUrl: r.image_url, isPrimary: true }] : [],
+          slug: r.slug,
+          shortDescription: r.reason || ''
+        }));
+      }
+    } catch (e) {
+      console.error('Không thể tải gợi ý AI:', e);
+    } finally {
+      aiLoading.value = false;
+    }
   } catch (err) {
     console.error('Error fetching products:', err);
     error.value = 'Không thể tải dữ liệu trang chủ.';

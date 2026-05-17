@@ -1,0 +1,29 @@
+# Virtual environment
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Environment file (chứa mật khẩu - KHÔNG commit)
+.env
+
+# Model files (thường rất nặng)
+models/*.pkl
+models/*.h5
+models/*.pt
+models/*.bin
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+notebooks/.ipynb_checkpoints/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Logs
+*.log
+logs/
