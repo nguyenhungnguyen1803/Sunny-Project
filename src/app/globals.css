@@ -1,25 +1,17 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/*
+ * Brand tokens. Placeholder = Sunny orange; change these two lines to rebrand.
+ * Dark mode is intentionally off until the new design is decided.
+ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-brand: #fb8c00;
+  --color-brand-dark: #f57c00;
   --font-sans: var(--font-be-vietnam);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: #fafafa;
+  color: #18181b;
   font-family: var(--font-sans), system-ui, sans-serif;
 }

@@ -10,7 +10,7 @@
  * - `inventory_movements.movement_type` includes AUDIT_ADJUSTMENT (the Java
  *   enum had it, the old SQL file did not).
  */
-import { sql } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
@@ -581,3 +581,98 @@ export const systemConfigs = pgTable(
   },
   (t) => [unique("uq_cfg_group_key").on(t.cfgGroup, t.cfgKey)],
 );
+
+// =========================================================================
+// Relations (for db.query.* with `with: {...}`)
+// =========================================================================
+
+export const profilesRelations = relations(profiles, ({ many }) => ({
+  addresses: many(addresses),
+  orders: many(orders, { relationName: "orderCustomer" }),
+  cartItems: many(cartItems),
+}));
+
+export const addressesRelations = relations(addresses, ({ one }) => ({
+  user: one(profiles, { fields: [addresses.userId], references: [profiles.id] }),
+}));
+
+export const categoriesRelations = relations(categories, ({ one, many }) => ({
+  parent: one(categories, {
+    fields: [categories.parentId],
+    references: [categories.id],
+    relationName: "categoryTree",
+  }),
+  children: many(categories, { relationName: "categoryTree" }),
+  productLinks: many(productCategoryAssignment),
+}));
+
+export const productsRelations = relations(products, ({ one, many }) => ({
+  category: one(categories, { fields: [products.categoryId], references: [categories.id] }),
+  categoryLinks: many(productCategoryAssignment),
+  variants: many(productVariants),
+  images: many(productImages),
+  reviews: many(reviews),
+}));
+
+export const productCategoryAssignmentRelations = relations(productCategoryAssignment, ({ one }) => ({
+  product: one(products, {
+    fields: [productCategoryAssignment.productId],
+    references: [products.id],
+  }),
+  category: one(categories, {
+    fields: [productCategoryAssignment.categoryId],
+    references: [categories.id],
+  }),
+}));
+
+export const productVariantsRelations = relations(productVariants, ({ one }) => ({
+  product: one(products, { fields: [productVariants.productId], references: [products.id] }),
+}));
+
+export const productImagesRelations = relations(productImages, ({ one }) => ({
+  product: one(products, { fields: [productImages.productId], references: [products.id] }),
+}));
+
+export const ordersRelations = relations(orders, ({ one, many }) => ({
+  user: one(profiles, {
+    fields: [orders.userId],
+    references: [profiles.id],
+    relationName: "orderCustomer",
+  }),
+  assignedStaff: one(profiles, { fields: [orders.assignedStaffId], references: [profiles.id] }),
+  voucher: one(vouchers, { fields: [orders.voucherId], references: [vouchers.id] }),
+  items: many(orderItems),
+  payment: one(payments, { fields: [orders.id], references: [payments.orderId] }),
+}));
+
+export const orderItemsRelations = relations(orderItems, ({ one }) => ({
+  order: one(orders, { fields: [orderItems.orderId], references: [orders.id] }),
+  product: one(products, { fields: [orderItems.productId], references: [products.id] }),
+  variant: one(productVariants, {
+    fields: [orderItems.productVariantId],
+    references: [productVariants.id],
+  }),
+}));
+
+export const paymentsRelations = relations(payments, ({ one }) => ({
+  order: one(orders, { fields: [payments.orderId], references: [orders.id] }),
+}));
+
+export const cartItemsRelations = relations(cartItems, ({ one }) => ({
+  user: one(profiles, { fields: [cartItems.userId], references: [profiles.id] }),
+  product: one(products, { fields: [cartItems.productId], references: [products.id] }),
+  variant: one(productVariants, {
+    fields: [cartItems.productVariantId],
+    references: [productVariants.id],
+  }),
+}));
+
+export const reviewsRelations = relations(reviews, ({ one, many }) => ({
+  product: one(products, { fields: [reviews.productId], references: [products.id] }),
+  user: one(profiles, { fields: [reviews.userId], references: [profiles.id] }),
+  images: many(reviewImages),
+}));
+
+export const reviewImagesRelations = relations(reviewImages, ({ one }) => ({
+  review: one(reviews, { fields: [reviewImages.reviewId], references: [reviews.id] }),
+}));

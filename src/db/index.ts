@@ -11,15 +11,26 @@ import * as schema from "./schema";
  * It connects as the database owner, so RLS does NOT apply here: every
  * service function must check the caller's role itself (see lib/auth.ts).
  */
-const connectionString = process.env.DATABASE_URL;
-if (!connectionString) throw new Error("DATABASE_URL is not set");
+function connect() {
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error("DATABASE_URL is not set (see .env.example)");
+  // `prepare: false` is required by Supabase's transaction pooler (port 6543).
+  return drizzle(postgres(url, { prepare: false }), { schema });
+}
 
-const globalForDb = globalThis as unknown as { pg?: ReturnType<typeof postgres> };
+type Db = ReturnType<typeof connect>;
+const globalForDb = globalThis as unknown as { db?: Db };
 
-// `prepare: false` is required by Supabase's transaction pooler (port 6543).
-const client = globalForDb.pg ?? postgres(connectionString, { prepare: false });
-if (process.env.NODE_ENV !== "production") globalForDb.pg = client;
+/**
+ * Created on first use, so `next build` can import modules without a database.
+ * Cached on globalThis so dev hot-reloads don't open new pools.
+ */
+export const db: Db = new Proxy({} as Db, {
+  get(_target, prop, receiver) {
+    globalForDb.db ??= connect();
+    return Reflect.get(globalForDb.db, prop, receiver);
+  },
+});
 
-export const db = drizzle(client, { schema, casing: "snake_case" });
-export type DB = typeof db;
+export type DB = Db;
 export { schema };

@@ -38,6 +38,7 @@ export class AuthError extends Error {
     public status: 401 | 403,
   ) {
     super(message);
+    this.name = "AuthError";
   }
 }
 
