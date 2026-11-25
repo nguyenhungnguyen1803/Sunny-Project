@@ -1,118 +1,71 @@
-# Dự Án Sunny - E-commerce
+# Seame
 
-Chào mừng đến với **Sunny**, một dự án thương mại điện tử (E-commerce) hiện đại được xây dựng với kiến trúc Full-stack mạnh mẽ. Dự án này cung cấp trải nghiệm mua sắm trực tuyến mượt mà cho khách hàng và bộ công cụ quản lý toàn diện cho quản trị viên.
+Web bán hàng thời trang. Viết lại từ [Sunny-Project](https://github.com/nguyenhungnguyen1803/Sunny-Project)
+(Spring Boot + MySQL + Vue) sang **Next.js (App Router) + TypeScript + Supabase**, giữ nguyên nghiệp vụ.
 
-## 🚀 Công Nghệ Sử Dụng
+Code Sunny cũ nằm trong [`legacy/`](legacy/) để tham khảo khi port, sẽ xoá dần khi từng module xong.
 
-### Backend
-- **Ngôn ngữ:** Java 17
-- **Framework:** Spring Boot 4.0.1
-- **Cơ sở dữ liệu:** MySQL
-- **Bảo mật:** Spring Security (OAuth2 Client & Resource Server)
-- **ORM:** Spring Data JPA
-- **Công cụ:** Maven, Lombok
+## Công nghệ
 
-### Frontend
-- **Framework:** Vue.js 3 (Composition API)
-- **Build Tool:** Vite
-- **Styling:** Bootstrap 5, CSS tùy chỉnh (Orange Theme)
-- **Tiện ích:** Axios, Vue Router, Vue-Toastification
+| Phần | Dùng |
+|---|---|
+| Web + API | Next.js 16 (React 19), Server Components, Server Functions, Route Handlers |
+| Database | Supabase Postgres, Drizzle ORM (schema: `src/db/schema.ts`, migration: `drizzle/`) |
+| Đăng nhập | Supabase Auth (email/mật khẩu, Google, quên mật khẩu) |
+| Ảnh | Supabase Storage: bucket `products`, `reviews`, `avatars`, `returns` |
+| Thông báo realtime | Supabase Realtime trên bảng `notifications` |
+| Validate | Zod |
 
----
+## Cấu trúc
 
-## 📊 Sơ Đồ Thực Thể (ERD)
-
-Dưới đây là cấu trúc cơ sở dữ liệu của dự án Sunny:
-
-```mermaid
-erDiagram
-    USERS ||--o{ ADDRESSES : "has"
-    USERS ||--o{ ORDERS : "places"
-    USERS ||--o{ REVIEWS : "writes"
-    USERS ||--o{ CART_ITEMS : "has"
-    
-    CATEGORIES ||--o{ PRODUCTS : "contains"
-    CATEGORIES ||--o{ CATEGORIES : "sub-category"
-    
-    PRODUCTS ||--o{ PRODUCT_VARIANTS : "has variants"
-    PRODUCTS ||--o{ PRODUCT_IMAGES : "has images"
-    PRODUCTS ||--o{ REVIEWS : "receives"
-    
-    ORDERS ||--o{ ORDER_ITEMS : "contains"
-    ORDERS ||--|{ PAYMENTS : "tracks"
-    
-    PRODUCT_VARIANTS ||--o{ ORDER_ITEMS : "ordered"
-    PRODUCT_VARIANTS ||--o{ CART_ITEMS : "added to"
-
-    USERS {
-        long id PK
-        string username
-        string email
-        string password
-        string role
-    }
-
-    PRODUCTS {
-        long id PK
-        string name
-        string sku
-        decimal price
-        decimal sale_price
-        int stock_quantity
-    }
-
-    ORDERS {
-        long id PK
-        string order_number
-        decimal total_amount
-        string status
-    }
+```
+src/
+  app/                 # các trang + route handler
+    auth/callback/     # nhận code từ Google / link email
+  db/
+    schema.ts          # 23 bảng, port từ entity JPA
+    index.ts           # Drizzle client (chỉ dùng phía server)
+  lib/
+    auth.ts            # getCurrentProfile, requireRole("ADMIN", ...)
+    supabase/          # client cho server và browser
+  proxy.ts             # làm mới session, chặn route cần đăng nhập
+drizzle/               # SQL migration
+legacy/                # code Sunny (Java/Vue/Python) để tham khảo
 ```
 
----
+Quy tắc: mọi nghiệp vụ chạy phía server qua Drizzle (bỏ qua RLS), nên **mỗi hàm nghiệp vụ phải tự gọi
+`requireRole(...)`**. RLS chỉ mở cho browser đọc catalog công khai, profile và thông báo của chính mình.
 
-## 🛠️ Hướng Dẫn Cài Đặt
+## Cài đặt
 
-### 1. Cơ Sở Dữ Liệu
-1. Mở MySQL Workbench hoặc công cụ tương tự.
-2. Chạy file `sunny_db.sql` để tạo database `sunny_db` và các table cần thiết.
-
-### 2. Backend (Spring Boot)
-1. Mở dự án bằng IntelliJ IDEA hoặc VS Code.
-2. Cấu hình file `src/main/resources/application.properties` với thông tin MySQL của bạn (username/password).
-3. Chạy ứng dụng từ file `SunnyApplication.java`.
-
-### 3. Frontend (Vue.js)
-1. Di chuyển vào thư mục `frontend`:
-   ```bash
-   cd frontend
-   ```
-2. Cài đặt các thư viện:
+1. Tạo project trên [supabase.com](https://supabase.com) (region Singapore).
+2. `cp .env.example .env.local` rồi điền URL, publishable key và 2 connection string.
+3. Chạy migration:
    ```bash
    npm install
+   npm run db:migrate
    ```
-3. Chạy môi trường phát triển:
-   ```bash
-   npm run dev
-   ```
+4. Bật Google trong Supabase: Authentication → Providers → Google. Thêm redirect URL
+   `http://localhost:3000/auth/callback`.
+5. Tạo tài khoản admin: đăng ký bình thường, rồi trong SQL Editor chạy
+   `update profiles set role = 'ADMIN' where email = '...';`
+6. `npm run dev` → http://localhost:3000
 
----
+## Lệnh
 
-## ✨ Tính Năng Chính
-- **Quản lý sản phẩm:** Phân loại theo danh mục, quản lý biến thể (size, color, stock).
-- **Giỏ hàng & Danh sách yêu thích:** Lưu trữ linh hoạt, thông báo (toast) màu cam bắt mắt.
-- **Hệ thống đơn hàng:** Theo dõi tình trạng đơn hàng, tích hợp thanh toán.
-- **Bảo mật:** Phân quyền khách hàng (CUSTOMER) và quản trị viên (ADMIN/STAFF).
+| Lệnh | Việc |
+|---|---|
+| `npm run dev` | chạy local |
+| `npm run build` | build production |
+| `npm run typecheck` | kiểm tra kiểu TS |
+| `npm run db:generate` | sinh migration sau khi sửa `schema.ts` |
+| `npm run db:migrate` | áp migration lên Supabase |
+| `npm run db:studio` | xem dữ liệu bằng Drizzle Studio |
 
----
+## Lộ trình
 
-## 🎨 Tùy Chỉnh Giao Diện
-Dự án sử dụng bộ màu đặc trưng **Orange Theme**:
-- Primary: `#FB8C00` (Cam Sunny)
-- Hover: `#F57C00`
-- Toasts: Tông màu cam đồng bộ cho thông báo thành công.
-
----
-
-### Liên hệ
-Nếu bạn có bất kỳ câu hỏi nào, vui lòng liên hệ thông qua GitHub.
+- [x] **Giai đoạn 0**: khung Next.js, schema Postgres, Supabase Auth/Storage/RLS
+- [ ] **Giai đoạn 1** (MVP): đăng nhập, danh mục, sản phẩm + biến thể, giỏ hàng, wishlist, checkout COD, đơn hàng, admin cơ bản
+- [ ] **Giai đoạn 2**: voucher, đánh giá, đổi trả, báo hết hàng, doanh thu/lợi nhuận, chuyển khoản VietQR
+- [ ] **Giai đoạn 3**: nhà cung cấp, phiếu nhập, kiểm kho, staff
+- [ ] **Giai đoạn 4**: chatbot / gợi ý sản phẩm
