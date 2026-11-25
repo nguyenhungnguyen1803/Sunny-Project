@@ -253,6 +253,8 @@ export const orders = pgTable(
     shippingPhone: varchar("shipping_phone", { length: 20 }),
     note: text("note"),
     cancelReason: text("cancel_reason"),
+    /** Set when the order first becomes DELIVERED (return window starts here). */
+    deliveredAt: ts("delivered_at"),
     assignedStaffId: uuid("assigned_staff_id").references(() => profiles.id, { onDelete: "set null" }),
     voucherId: ref("voucher_id").references(() => vouchers.id, { onDelete: "set null" }),
     createdAt: createdAt(),

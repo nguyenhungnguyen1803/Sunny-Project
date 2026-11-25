@@ -3,10 +3,10 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { AddressForm } from "@/components/address-form";
-import { Alert, Button, Card, Textarea, cn } from "@/components/ui";
+import { Alert, Button, Card, Input, Textarea, cn } from "@/components/ui";
 import { formatVnd, PAYMENT_METHOD_LABEL } from "@/lib/format";
 import type { Address } from "@/services/address";
-import { placeOrderAction } from "../actions";
+import { placeOrderAction, previewVoucherAction } from "../actions";
 
 type Line = {
   name: string;
@@ -36,12 +36,35 @@ export function CheckoutForm(props: {
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [code, setCode] = useState("");
+  const [voucher, setVoucher] = useState<{ code: string; discount: number; description: string | null } | null>(null);
+  const [voucherError, setVoucherError] = useState<string | null>(null);
+  const [checking, startCheck] = useTransition();
+  const discount = voucher?.discount ?? 0;
+
+  function applyVoucher() {
+    startCheck(async () => {
+      setVoucherError(null);
+      const res = await previewVoucherAction(code, props.subtotal);
+      if (res.ok) setVoucher(res.data);
+      else {
+        setVoucher(null);
+        setVoucherError(res.error);
+      }
+    });
+  }
 
   function place() {
     if (!addressId) return setError("Vui lòng chọn hoặc thêm địa chỉ giao hàng");
     start(async () => {
       setError(null);
-      const res = await placeOrderAction({ ...props.source, addressId, note, paymentMethod: payment });
+      const res = await placeOrderAction({
+        ...props.source,
+        addressId,
+        note,
+        paymentMethod: payment,
+        voucherCode: voucher?.code,
+      });
       if (res.ok) router.replace(`/checkout/success?order=${res.data.orderNumber}`);
       else setError(res.error);
     });
@@ -127,11 +150,37 @@ export function CheckoutForm(props: {
             </li>
           ))}
         </ul>
+        <div className="mb-4 border-t border-zinc-200 pt-3">
+          {voucher ? (
+            <div className="flex items-center justify-between rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">
+              <span>
+                <strong className="font-mono">{voucher.code}</strong> −{formatVnd(voucher.discount)}
+                {voucher.description && <span className="block text-xs">{voucher.description}</span>}
+              </span>
+              <button type="button" className="text-xs underline" onClick={() => { setVoucher(null); setCode(""); }}>Bỏ</button>
+            </div>
+          ) : (
+            <div className="flex gap-2">
+              <Input
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                placeholder="Mã giảm giá"
+                className="h-9 font-mono"
+                onKeyDown={(e) => e.key === "Enter" && code && applyVoucher()}
+              />
+              <Button type="button" variant="secondary" className="h-9" disabled={!code || checking} onClick={applyVoucher}>
+                {checking ? "…" : "Áp dụng"}
+              </Button>
+            </div>
+          )}
+          {voucherError && <p className="mt-1 text-xs text-red-600">{voucherError}</p>}
+        </div>
         <dl className="flex flex-col gap-2 border-t border-zinc-200 pt-3 text-sm">
           <div className="flex justify-between"><dt>Tạm tính</dt><dd>{formatVnd(props.subtotal)}</dd></div>
           <div className="flex justify-between"><dt>Phí vận chuyển</dt><dd>{props.shippingFee ? formatVnd(props.shippingFee) : "Miễn phí"}</dd></div>
+          {discount > 0 && <div className="flex justify-between text-green-700"><dt>Giảm giá</dt><dd>−{formatVnd(discount)}</dd></div>}
           <div className="mt-1 flex justify-between text-base font-semibold">
-            <dt>Tổng thanh toán</dt><dd className="text-brand">{formatVnd(props.subtotal + props.shippingFee)}</dd>
+            <dt>Tổng thanh toán</dt><dd className="text-brand">{formatVnd(props.subtotal + props.shippingFee - discount)}</dd>
           </div>
         </dl>
         {error && <div className="mt-4"><Alert>{error}</Alert></div>}

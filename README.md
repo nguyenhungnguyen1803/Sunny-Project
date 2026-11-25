@@ -85,6 +85,18 @@ TEST_DATABASE_URL=postgres://... npm test
 - Giá vốn được chụp lại vào `order_items.cost_price` lúc đặt, không bao giờ gửi xuống trình duyệt.
 - Sản phẩm / phân loại đã có đơn thì bị ẩn chứ không xoá.
 - Wishlist lưu ở localStorage.
+- Voucher: giảm % (có trần) hoặc số tiền, tính trên tạm tính; có đơn tối thiểu, tổng lượt, lượt/khách (mặc định 1).
+  Huỷ đơn thì trả lại lượt. Voucher đã có người dùng thì không xoá được.
+- Đánh giá: chỉ khi đơn đã giao, 1 lần cho mỗi sản phẩm trong mỗi đơn.
+- Trả hàng: trong `returns.windowHours` (mặc định 24h) kể từ lúc giao. Chờ duyệt → Duyệt/Từ chối → Hoàn tiền
+  (đơn thành Đã hoàn trả + Đã hoàn tiền; kho không tự cộng lại, shop kiểm hàng rồi chỉnh tay).
+- Doanh thu = tổng tiền đơn (sau giảm giá, gồm ship); lợi nhuận = doanh thu − giá vốn đã chụp lúc đặt.
+
+## Cấu hình thêm
+
+- **Email:** điền `SMTP_*` trong `.env.local` (Gmail App Password, Resend, Brevo…). Không điền thì email chỉ ghi log.
+- **Chuyển khoản:** vào `/admin/settings` nhập mã ngân hàng VietQR (VCB, MB, TCB…), số tài khoản, tên chủ tài khoản.
+- **Realtime:** bật sẵn trong migration cho bảng `notifications`.
 
 ## Lộ trình
 
@@ -92,7 +104,8 @@ TEST_DATABASE_URL=postgres://... npm test
 - [x] **Giai đoạn 1** (MVP): đăng nhập (email, Google, quên mật khẩu), danh mục, sản phẩm + phân loại, giỏ hàng,
       wishlist, checkout (COD / chuyển khoản thủ công), đơn hàng của tôi, tra cứu đơn, admin: tổng quan, sản phẩm
       (upload ảnh), danh mục, đơn hàng
-  - Còn lại cho GĐ2: email xác nhận / cập nhật đơn (Sunny dùng SMTP), mã QR chuyển khoản
-- [ ] **Giai đoạn 2**: voucher, đánh giá, đổi trả, báo hết hàng, doanh thu/lợi nhuận, chuyển khoản VietQR
+- [x] **Giai đoạn 2**: voucher (áp mã khi thanh toán, khoá lượt cuối khi nhiều người dùng cùng lúc), đánh giá có ảnh
+      + admin trả lời/ẩn, yêu cầu trả hàng có ảnh (duyệt → hoàn tiền), báo khi có hàng, email giao dịch (SMTP),
+      mã QR chuyển khoản VietQR, thông báo realtime, báo cáo doanh thu/lợi nhuận + xuất CSV, trang Cài đặt
 - [ ] **Giai đoạn 3**: nhà cung cấp, phiếu nhập, kiểm kho, staff
 - [ ] **Giai đoạn 4**: chatbot / gợi ý sản phẩm

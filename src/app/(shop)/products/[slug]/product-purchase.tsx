@@ -1,11 +1,11 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { Alert, Button, cn } from "@/components/ui";
+import { Alert, Button, Input, cn } from "@/components/ui";
 import { WishlistButton } from "@/components/wishlist-button";
 import { formatVnd } from "@/lib/format";
 import { listPrice, unitPrice } from "@/lib/pricing";
-import { addToCartAction } from "../../actions";
+import { addToCartAction, notifyWhenInStockAction } from "../../actions";
 
 type Variant = {
   id: number;
@@ -18,6 +18,36 @@ type Variant = {
 type Product = { id: number; price: number; salePrice: number | null; stockQuantity: number };
 
 const uniq = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string => !!x))];
+
+/** "Báo tôi khi có hàng" (Sunny: StockNotificationController). */
+function BackInStock({ productId, variantId }: { productId: number; variantId: number | null }) {
+  const [email, setEmail] = useState("");
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  if (done) return <Alert kind="success">Shop sẽ email cho bạn ngay khi có hàng.</Alert>;
+  return (
+    <form
+      className="flex flex-col gap-2 rounded-md border border-zinc-200 bg-white p-3 text-sm"
+      onSubmit={(e) => {
+        e.preventDefault();
+        start(async () => {
+          setError(null);
+          const res = await notifyWhenInStockAction(email, productId, variantId);
+          if (res.ok) setDone(true);
+          else setError(res.error);
+        });
+      }}
+    >
+      <p className="font-medium">Hết hàng. Nhận email khi có hàng trở lại:</p>
+      <div className="flex gap-2">
+        <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email của bạn" className="h-9" />
+        <Button type="submit" variant="secondary" className="h-9" disabled={pending}>Báo tôi</Button>
+      </div>
+      {error && <p className="text-xs text-red-600">{error}</p>}
+    </form>
+  );
+}
 
 export function ProductPurchase({ product, variants }: { product: Product; variants: Variant[] }) {
   const router = useRouter();
@@ -81,9 +111,9 @@ export function ProductPurchase({ product, variants }: { product: Product; varia
                 key={c}
                 type="button"
                 onClick={() => setColor(c === color ? null : c)}
-                disabled={!available(size, c)}
+                data-soldout={!available(size, c) || undefined}
                 className={cn(
-                  "rounded-md border px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-40 disabled:line-through",
+                  "rounded-md border px-3 py-1.5 text-sm data-soldout:text-zinc-400 data-soldout:line-through",
                   c === color ? "border-brand bg-brand/10 text-brand" : "border-zinc-300 bg-white hover:border-zinc-500",
                 )}
               >
@@ -103,9 +133,9 @@ export function ProductPurchase({ product, variants }: { product: Product; varia
                 key={s}
                 type="button"
                 onClick={() => setSize(s === size ? null : s)}
-                disabled={!available(s, color)}
+                data-soldout={!available(s, color) || undefined}
                 className={cn(
-                  "min-w-12 rounded-md border px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-40 disabled:line-through",
+                  "min-w-12 rounded-md border px-3 py-1.5 text-sm data-soldout:text-zinc-400 data-soldout:line-through",
                   s === size ? "border-brand bg-brand/10 text-brand" : "border-zinc-300 bg-white hover:border-zinc-500",
                 )}
               >
@@ -128,6 +158,8 @@ export function ProductPurchase({ product, variants }: { product: Product; varia
       </div>
 
       {message && <Alert kind={message.kind}>{message.text}</Alert>}
+
+      {!needsChoice && stock < 1 && <BackInStock productId={product.id} variantId={variant?.id ?? null} />}
 
       <div className="flex gap-3">
         <Button variant="secondary" className="flex-1" disabled={pending || (!needsChoice && stock < 1)} onClick={() => submit(false)}>

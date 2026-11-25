@@ -4,6 +4,7 @@ import { ProductGrid } from "@/components/product-card";
 import { getProductBySlug, listRelatedProducts } from "@/services/catalog";
 import { ProductGallery } from "./product-gallery";
 import { ProductPurchase } from "./product-purchase";
+import { ProductReviews } from "./product-reviews";
 
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const product = await getProductBySlug((await params).slug);
@@ -61,6 +62,8 @@ export default async function ProductDetailPage({ params }: PageProps<"/products
             </section>
           ))}
       </div>
+
+      <ProductReviews productId={product.id} />
 
       {related.length > 0 && (
         <section>

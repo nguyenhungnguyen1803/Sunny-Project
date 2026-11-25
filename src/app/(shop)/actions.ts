@@ -2,6 +2,7 @@
 import { eq } from "drizzle-orm";
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { profiles } from "@/db/schema";
@@ -11,7 +12,13 @@ import { createClient } from "@/lib/supabase/server";
 import { deleteAddress, saveAddress, type AddressInput } from "@/services/address";
 import { addToCart, removeFromCart, updateCartQuantity, updateCartVariant } from "@/services/cart";
 import { listProductsByIds } from "@/services/catalog";
+import { sendOrderCancellation, sendOrderConfirmation } from "@/services/email";
 import { cancelMyOrder, createOrder, type CreateOrderInput } from "@/services/order";
+import { markNotificationsRead } from "@/services/notification";
+import { createReturnRequest, type ReturnInput } from "@/services/return-request";
+import { submitReview, type ReviewInput } from "@/services/review";
+import { registerStockNotification } from "@/services/stock-notification";
+import { previewVoucher } from "@/services/voucher";
 
 /**
  * Server Functions for the storefront. Each one re-checks the session itself;
@@ -68,10 +75,18 @@ export async function getWishlistProductsAction(ids: number[]) {
 
 // ---------- checkout / orders ----------
 
+export async function previewVoucherAction(code: string, subtotal: number) {
+  return runAction(async () => {
+    const me = await requireRole();
+    return previewVoucher(z.string().trim().min(1, "Nhập mã voucher").max(50).parse(code), z.number().min(0).parse(subtotal), me.id);
+  });
+}
+
 export async function placeOrderAction(input: CreateOrderInput) {
   return runAction(async () => {
     const me = await requireRole();
     const order = await createOrder(me.id, input);
+    after(() => sendOrderConfirmation(me.email, me.firstName || me.email, order));
     revalidatePath("/account/orders");
     return { orderNumber: order.orderNumber };
   });
@@ -80,8 +95,41 @@ export async function placeOrderAction(input: CreateOrderInput) {
 export async function cancelOrderAction(orderId: number, reason: string) {
   return runAction(async () => {
     const me = await requireRole();
-    await cancelMyOrder(me.id, id.parse(orderId), z.string().trim().max(500).parse(reason));
+    const order = await cancelMyOrder(me.id, id.parse(orderId), z.string().trim().max(500).parse(reason));
+    after(() => sendOrderCancellation(me.email, me.firstName || me.email, order.orderNumber, order.cancelReason));
     refresh();
+  });
+}
+
+// ---------- reviews / returns / back-in-stock ----------
+
+export async function submitReviewAction(input: ReviewInput) {
+  return runAction(async () => {
+    const me = await requireRole();
+    await submitReview(me.id, input);
+    refresh();
+  });
+}
+
+export async function createReturnAction(input: ReturnInput) {
+  return runAction(async () => {
+    const me = await requireRole();
+    await createReturnRequest(me.id, input);
+    refresh();
+  });
+}
+
+/** Public: anyone can ask to be emailed when a product is back. */
+export async function notifyWhenInStockAction(email: string, productId: number, variantId: number | null) {
+  return runAction(async () => {
+    await registerStockNotification(email, id.parse(productId), variantId == null ? null : id.parse(variantId));
+  });
+}
+
+export async function markNotificationsReadAction() {
+  return runAction(async () => {
+    const me = await requireRole();
+    await markNotificationsRead(me.id);
   });
 }
 

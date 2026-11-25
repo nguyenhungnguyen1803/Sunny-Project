@@ -28,6 +28,41 @@ export async function getShippingConfig(): Promise<ShippingConfig> {
   };
 }
 
+export type PaymentConfig = { bankId: string; accountNo: string; accountName: string };
+
+export async function getPaymentConfig(): Promise<PaymentConfig> {
+  const [bankId, accountNo, accountName] = await Promise.all([
+    getConfigValue("payment", "bankId", ""),
+    getConfigValue("payment", "accountNo", ""),
+    getConfigValue("payment", "accountName", ""),
+  ]);
+  return { bankId, accountNo, accountName };
+}
+
+/** VietQR quick-link image (works with every Vietnamese banking app). */
+export function vietQrUrl(cfg: PaymentConfig, amount: number, content: string) {
+  if (!cfg.bankId || !cfg.accountNo) return null;
+  const q = new URLSearchParams({ amount: String(Math.round(amount)), addInfo: content, accountName: cfg.accountName });
+  return `https://img.vietqr.io/image/${encodeURIComponent(cfg.bankId)}-${encodeURIComponent(cfg.accountNo)}-compact2.png?${q}`;
+}
+
+/** All configs as { group: { key: value } } for the settings page. */
+export async function getAllConfigs() {
+  const rows = await db.select().from(systemConfigs).orderBy(systemConfigs.cfgGroup, systemConfigs.id);
+  return rows;
+}
+
+export async function setConfigValues(values: { group: string; key: string; value: string }[]) {
+  await db.transaction(async (tx) => {
+    for (const v of values) {
+      await tx
+        .update(systemConfigs)
+        .set({ configValue: v.value })
+        .where(and(eq(systemConfigs.cfgGroup, v.group), eq(systemConfigs.cfgKey, v.key)));
+    }
+  });
+}
+
 export function shippingFeeFor(subtotal: number, cfg: ShippingConfig): number {
   return cfg.freeShippingEnabled && subtotal >= cfg.freeThreshold ? 0 : cfg.defaultFee;
 }

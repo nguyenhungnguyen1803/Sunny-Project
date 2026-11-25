@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BankTransfer } from "@/components/bank-transfer";
 import { Card } from "@/components/ui";
 import { requirePageRole } from "@/lib/auth";
 import { formatVnd, PAYMENT_METHOD_LABEL } from "@/lib/format";
@@ -25,14 +26,11 @@ export default async function OrderSuccessPage({ searchParams }: PageProps<"/che
         <p><span className="text-zinc-500">Tổng tiền:</span> <strong>{formatVnd(order.totalAmount)}</strong></p>
         <p><span className="text-zinc-500">Thanh toán:</span> {PAYMENT_METHOD_LABEL[order.paymentMethod]}</p>
         <p><span className="text-zinc-500">Giao tới:</span> {order.shippingName} · {order.shippingPhone}<br />{order.shippingAddressText}</p>
-        {order.paymentMethod === "INTERNET_BANKING" && (
-          <p className="mt-3 rounded-md bg-amber-50 p-3 text-amber-800">
-            Vui lòng chuyển khoản <strong>{formatVnd(order.totalAmount)}</strong> với nội dung{" "}
-            <strong className="font-mono">{order.orderNumber}</strong>. Shop sẽ xác nhận khi nhận được tiền.
-            {/* TODO(Phase 2): VietQR image + bank info from system_configs */}
-          </p>
-        )}
+        {order.discountAmount > 0 && <p><span className="text-zinc-500">Đã giảm:</span> {formatVnd(order.discountAmount)}</p>}
       </Card>
+      {order.paymentMethod === "INTERNET_BANKING" && (
+        <div className="w-full text-left"><BankTransfer orderNumber={order.orderNumber} amount={order.totalAmount} /></div>
+      )}
       <div className="flex gap-3">
         <Link href={`/account/orders/${order.orderNumber}`} className="rounded-md border border-zinc-300 bg-white px-4 py-2 text-sm hover:bg-zinc-50">
           Xem đơn hàng

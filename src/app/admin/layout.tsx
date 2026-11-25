@@ -1,13 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import { AdminBell } from "./admin-bell";
 
 export const metadata: Metadata = { title: { default: "Quản trị", template: "%s | Quản trị Seame" } };
 
 const NAV = [
   { href: "/admin", label: "Tổng quan" },
   { href: "/admin/orders", label: "Đơn hàng" },
+  { href: "/admin/returns", label: "Trả hàng" },
+  { href: "/admin/revenue", label: "Doanh thu" },
   { href: "/admin/products", label: "Sản phẩm" },
   { href: "/admin/categories", label: "Danh mục" },
+  { href: "/admin/vouchers", label: "Voucher" },
+  { href: "/admin/reviews", label: "Đánh giá" },
+  { href: "/admin/settings", label: "Cài đặt" },
 ] as const;
 
 /**
@@ -29,9 +36,16 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
         <Link href="/" className="mt-auto px-5 py-4 text-sm text-zinc-500 hover:text-brand">← Về cửa hàng</Link>
       </aside>
       <div className="flex flex-1 flex-col">
-        <nav className="flex gap-4 overflow-x-auto border-b border-zinc-200 bg-white px-4 py-3 text-sm md:hidden">
-          {NAV.map((n) => <Link key={n.href} href={n.href}>{n.label}</Link>)}
-        </nav>
+        <div className="flex items-center gap-4 border-b border-zinc-200 bg-white px-4 py-3">
+          <nav className="flex flex-1 gap-4 overflow-x-auto text-sm md:hidden">
+            {NAV.map((n) => <Link key={n.href} href={n.href} className="whitespace-nowrap">{n.label}</Link>)}
+          </nav>
+          <div className="ml-auto">
+            <Suspense fallback={null}>
+              <AdminBell />
+            </Suspense>
+          </div>
+        </div>
         <main className="flex-1 p-6">{children}</main>
       </div>
     </div>

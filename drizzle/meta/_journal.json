@@ -15,6 +15,20 @@
       "when": 1795617703097,
       "tag": "0001_auth_rls_storage",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795620029131,
+      "tag": "0002_order_delivered_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795620033471,
+      "tag": "0003_default_configs",
+      "breakpoints": true
     }
   ]
 }

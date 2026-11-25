@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { signOutAction } from "@/app/(shop)/actions";
 import { getCurrentProfile } from "@/lib/auth";
 import { getCartCount } from "@/services/cart";
+import { listNotifications } from "@/services/notification";
+import { NotificationBell } from "./notification-bell";
 
 /** Static chrome renders in the shell; the user part streams in (reads cookies). */
 export function Header() {
@@ -48,10 +50,11 @@ async function UserNav() {
       </>
     );
   }
-  const cartCount = await getCartCount(me.id);
+  const [cartCount, notes] = await Promise.all([getCartCount(me.id), listNotifications(me.id, 20)]);
   const isStaff = me.role === "ADMIN" || me.role === "STAFF";
   return (
     <>
+      <NotificationBell userId={me.id} initial={notes} />
       <Link href="/cart" className="relative hover:text-brand">
         Giỏ hàng
         {cartCount > 0 && (

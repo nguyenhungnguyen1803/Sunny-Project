@@ -20,6 +20,7 @@ import { costPrice, primaryImage, unitPrice } from "@/lib/pricing";
 import { formatAddress, getOwnAddress } from "./address";
 import { getShippingConfig, shippingFeeFor } from "./config";
 import { updateStockForOrder } from "./inventory";
+import { calculateDiscount, normalizeCode, validateVoucher } from "./voucher";
 import { createNotification, notifyStaff } from "./notification";
 
 /** Ported from OrderServiceImpl + AdminOrderController. */
@@ -47,6 +48,7 @@ export const createOrderInput = z
     shippingAddressText: z.string().trim().max(500).optional(),
     note: z.string().trim().max(1000).optional(),
     paymentMethod: z.enum(["COD", "INTERNET_BANKING"]).default("COD"),
+    voucherCode: z.string().trim().max(50).optional(),
   })
   .refine((v) => v.cartItemIds?.length || v.buyNow, {
     message: "Vui lòng chọn sản phẩm từ giỏ hàng hoặc Mua ngay!",
@@ -143,11 +145,24 @@ export async function createOrder(userId: string, raw: CreateOrderInput) {
   // 3) Money
   const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
   const shippingFee = shippingFeeFor(subtotal, await getShippingConfig());
-  const discountAmount = 0; // Vouchers: Phase 2
-  const totalAmount = subtotal + shippingFee - discountAmount;
 
   // 4) Persist atomically
   const order = await db.transaction(async (tx) => {
+    // Voucher: lock the row so two orders can't both take the last use (Sunny: findByCodeWithLock).
+    let voucher: typeof vouchers.$inferSelect | null = null;
+    let discountAmount = 0;
+    if (input.voucherCode) {
+      [voucher] = await tx
+        .select()
+        .from(vouchers)
+        .where(eq(vouchers.code, normalizeCode(input.voucherCode)))
+        .for("update");
+      if (!voucher) throw new AppError("Mã voucher không hợp lệ!");
+      await validateVoucher(voucher, subtotal, userId, tx);
+      discountAmount = calculateDiscount(voucher, subtotal);
+    }
+    const totalAmount = subtotal + shippingFee - discountAmount;
+
     const [order] = await tx
       .insert(orders)
       .values({
@@ -162,8 +177,17 @@ export async function createOrder(userId: string, raw: CreateOrderInput) {
         shippingPhone,
         shippingAddressText,
         note: input.note || null,
+        voucherId: voucher?.id ?? null,
       })
       .returning();
+
+    if (voucher) {
+      await tx
+        .update(vouchers)
+        .set({ usageCount: sql`${vouchers.usageCount} + 1` })
+        .where(eq(vouchers.id, voucher.id));
+      await tx.insert(voucherUsages).values({ voucherId: voucher.id, userId, orderId: order.id });
+    }
 
     await tx.insert(orderItems).values(
       lines.map((l) => ({
@@ -208,7 +232,6 @@ export async function createOrder(userId: string, raw: CreateOrderInput) {
     return order;
   });
 
-  // TODO(Phase 2): order confirmation email (Sunny: EmailService.sendOrderConfirmation)
   return order;
 }
 
@@ -299,7 +322,7 @@ export async function trackOrder(orderNumber: string) {
 // ---------------------------------------------------------------------------
 
 export async function cancelMyOrder(userId: string, orderId: number, reason: string) {
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     const [order] = await tx
       .select()
       .from(orders)
@@ -323,6 +346,7 @@ export async function cancelMyOrder(userId: string, orderId: number, reason: str
       },
       tx,
     );
+    return { ...order, status: "CANCELLED" as const, cancelReason: reason || null };
   });
 }
 
@@ -422,9 +446,9 @@ export async function updateOrderStatus(
   orderId: number,
   newStatus: OrderStatus,
   newPaymentStatus?: Order["paymentStatus"],
-) {
+): Promise<{ statusChanged: boolean; order: Order; restocked: boolean }> {
   try {
-    await db.transaction(async (tx) => {
+    return await db.transaction(async (tx) => {
       const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for("update");
       if (!order) throw new AppError("Đơn hàng không tồn tại");
       if (order.status === "CANCELLED") {
@@ -432,16 +456,25 @@ export async function updateOrderStatus(
       }
 
       const old = order.status;
+      let restocked = false;
       if (newStatus === "SHIPPING" && old !== "SHIPPING" && old !== "DELIVERED") {
         await updateStockForOrder(tx, order, true, staffId);
       } else if (newStatus === "CANCELLED" && (old === "SHIPPING" || old === "DELIVERED")) {
         await updateStockForOrder(tx, order, false, staffId);
+        restocked = true;
       }
 
       let paymentStatus = newPaymentStatus ?? order.paymentStatus;
       if (newStatus === "DELIVERED" && order.paymentMethod === "COD") paymentStatus = "PAID";
 
-      await tx.update(orders).set({ status: newStatus, paymentStatus }).where(eq(orders.id, order.id));
+      await tx
+        .update(orders)
+        .set({
+          status: newStatus,
+          paymentStatus,
+          deliveredAt: newStatus === "DELIVERED" && !order.deliveredAt ? new Date() : order.deliveredAt,
+        })
+        .where(eq(orders.id, order.id));
       if (paymentStatus === "PAID" && order.paymentStatus !== "PAID") {
         await tx
           .update(payments)
@@ -462,6 +495,7 @@ export async function updateOrderStatus(
           tx,
         );
       }
+      return { statusChanged: newStatus !== old, order: { ...order, status: newStatus, paymentStatus }, restocked };
     });
   } catch (err) {
     // variant_stock_non_negative check constraint (Drizzle wraps the pg error in `cause`).
@@ -470,7 +504,6 @@ export async function updateOrderStatus(
     }
     throw err;
   }
-  // TODO(Phase 2): status email (Sunny: EmailService.sendOrderStatusUpdate)
 }
 
 export async function adminDashboardStats() {
