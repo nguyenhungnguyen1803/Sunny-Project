@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { PageTitle, cn } from "@/components/ui";
+import { DataTable, EmptyRow, FilterTabs, PageTitle } from "@/components/admin-ui";
 import { requirePageRole } from "@/lib/auth";
 import { adminListReviews } from "@/services/review";
 import { ReviewRow } from "./review-row";
@@ -17,22 +16,33 @@ export default async function AdminReviewsPage({ searchParams }: PageProps<"/adm
   const filter = FILTERS.find((x) => x.key === f)?.key ?? "";
   let rows = await adminListReviews({ unreplied: filter === "unreplied", hidden: filter === "hidden" ? true : undefined });
   if (filter === "low") rows = rows.filter((r) => r.rating <= 2);
+  const avg = rows.length ? rows.reduce((s, r) => s + r.rating, 0) / rows.length : 0;
 
   return (
     <>
-      <PageTitle>Đánh giá</PageTitle>
-      <div className="mb-4 flex flex-wrap gap-2 text-sm">
-        {FILTERS.map((x) => (
-          <Link
-            key={x.key}
-            href={x.key ? `/admin/reviews?f=${x.key}` : "/admin/reviews"}
-            className={cn("rounded-full border px-3 py-1", x.key === filter ? "border-brand bg-brand text-white" : "border-zinc-300 bg-white")}
-          >
-            {x.label}
-          </Link>
-        ))}
-      </div>
-      <div className="flex flex-col gap-3">
+      <PageTitle icon="star" subtitle="Phản hồi khách hàng và ẩn các đánh giá không phù hợp">Đánh giá</PageTitle>
+      <DataTable
+        minWidth={1000}
+        toolbar={
+          <>
+            <FilterTabs items={FILTERS.map((x) => ({ href: x.key ? `/admin/reviews?f=${x.key}` : "/admin/reviews", label: x.label, active: x.key === filter }))} />
+            {rows.length > 0 && (
+              <span className="text-sm text-ink-soft">
+                {rows.length} đánh giá · trung bình <span className="font-medium text-amber-500">★ {avg.toFixed(1)}</span>
+              </span>
+            )}
+          </>
+        }
+        columns={[
+          { label: "Sản phẩm" },
+          { label: "Khách hàng" },
+          { label: "Đánh giá" },
+          { label: "Nội dung" },
+          { label: "Ngày" },
+          { label: "Trạng thái" },
+          { label: "", align: "right" },
+        ]}
+      >
         {rows.map((r) => (
           <ReviewRow
             key={r.id}
@@ -50,8 +60,8 @@ export default async function AdminReviewsPage({ searchParams }: PageProps<"/adm
             }}
           />
         ))}
-        {!rows.length && <p className="py-10 text-center text-zinc-500">Không có đánh giá.</p>}
-      </div>
+        {!rows.length && <EmptyRow colSpan={7} icon="star">Không có đánh giá nào.</EmptyRow>}
+      </DataTable>
     </>
   );
 }

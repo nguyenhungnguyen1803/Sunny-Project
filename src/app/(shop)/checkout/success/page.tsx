@@ -1,41 +1,46 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BankTransfer } from "@/components/bank-transfer";
-import { Card } from "@/components/ui";
 import { requirePageRole } from "@/lib/auth";
 import { formatVnd, PAYMENT_METHOD_LABEL } from "@/lib/format";
+import { getStoreConfig } from "@/services/config";
 import { getMyOrderByNumber } from "@/services/order";
+
+export const metadata: Metadata = { title: "Đặt hàng thành công", robots: { index: false } };
 
 export default async function OrderSuccessPage({ searchParams }: PageProps<"/checkout/success">) {
   const me = await requirePageRole();
   const { order: orderNumber } = await searchParams;
   if (typeof orderNumber !== "string") notFound();
-  const order = await getMyOrderByNumber(me.id, orderNumber);
+  const [order, store] = await Promise.all([getMyOrderByNumber(me.id, orderNumber), getStoreConfig()]);
   if (!order) notFound();
 
   return (
-    <div className="mx-auto flex max-w-lg flex-col items-center gap-6 py-10 text-center">
-      <div className="flex size-16 items-center justify-center rounded-full bg-green-100 text-3xl text-green-600">✓</div>
-      <div>
-        <h1 className="text-2xl font-semibold">Đặt hàng thành công!</h1>
-        <p className="mt-2 text-zinc-600">
-          Mã đơn hàng: <span className="font-mono font-semibold">{order.orderNumber}</span>
-        </p>
-      </div>
-      <Card className="w-full text-left text-sm">
-        <p><span className="text-zinc-500">Tổng tiền:</span> <strong>{formatVnd(order.totalAmount)}</strong></p>
-        <p><span className="text-zinc-500">Thanh toán:</span> {PAYMENT_METHOD_LABEL[order.paymentMethod]}</p>
-        <p><span className="text-zinc-500">Giao tới:</span> {order.shippingName} · {order.shippingPhone}<br />{order.shippingAddressText}</p>
-        {order.discountAmount > 0 && <p><span className="text-zinc-500">Đã giảm:</span> {formatVnd(order.discountAmount)}</p>}
-      </Card>
-      {order.paymentMethod === "INTERNET_BANKING" && (
-        <div className="w-full text-left"><BankTransfer orderNumber={order.orderNumber} amount={order.totalAmount} /></div>
-      )}
-      <div className="flex gap-3">
-        <Link href={`/account/orders/${order.orderNumber}`} className="rounded-md border border-zinc-300 bg-white px-4 py-2 text-sm hover:bg-zinc-50">
+    <div className="mx-auto w-full max-w-lg space-y-6 px-5 py-16 text-center">
+      <h1 className="text-[28px] tracking-[0.04em]">Cảm ơn bạn đã đặt hàng!</h1>
+      <p>
+        Mã đơn của bạn: <strong className="font-medium tracking-[0.08em]">{order.orderNumber}</strong>
+      </p>
+      <p className="text-ink-soft">{store.name.toUpperCase()} sẽ gọi hoặc nhắn tin xác nhận đơn trong thời gian sớm nhất.</p>
+
+      <dl className="space-y-1 border border-line p-6 text-left text-[14px]">
+        <div className="flex justify-between gap-4"><dt className="text-ink-soft">Tổng tiền</dt><dd>{formatVnd(order.totalAmount)}</dd></div>
+        {order.discountAmount > 0 && (
+          <div className="flex justify-between gap-4"><dt className="text-ink-soft">Đã giảm</dt><dd>−{formatVnd(order.discountAmount)}</dd></div>
+        )}
+        <div className="flex justify-between gap-4"><dt className="text-ink-soft">Thanh toán</dt><dd>{PAYMENT_METHOD_LABEL[order.paymentMethod]}</dd></div>
+        <div className="flex justify-between gap-4"><dt className="text-ink-soft">Người nhận</dt><dd className="text-right">{order.shippingName} · {order.shippingPhone}</dd></div>
+        <div className="pt-1 text-ink/75">{order.shippingAddressText}</div>
+      </dl>
+
+      {order.paymentMethod === "INTERNET_BANKING" && <BankTransfer orderNumber={order.orderNumber} amount={order.totalAmount} />}
+
+      <div className="flex flex-wrap justify-center gap-3">
+        <Link href={`/account/orders/${order.orderNumber}`} className="inline-flex h-12 items-center border border-ink px-8 text-[13px] tracking-[0.08em] hover:outline hover:outline-1">
           Xem đơn hàng
         </Link>
-        <Link href="/products" className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark">
+        <Link href="/products" className="inline-flex h-12 items-center bg-brand px-8 text-[13px] tracking-[0.08em] text-white hover:bg-brand/90">
           Tiếp tục mua sắm
         </Link>
       </div>

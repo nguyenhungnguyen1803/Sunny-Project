@@ -23,9 +23,9 @@ export default function WishlistPage() {
   }, [ids]);
 
   return (
-    <>
-      <h1 className="mb-6 text-2xl font-semibold">Sản phẩm yêu thích</h1>
+    <div className="mx-auto w-full max-w-[1400px] px-5 pb-16 pt-10 lg:px-12 lg:pt-14">
+      <h1 className="mb-8 text-[28px] font-normal tracking-[0.04em] lg:text-[34px]">Yêu thích</h1>
       {products === null ? <Spinner /> : <ProductGrid products={products} empty="Bạn chưa thích sản phẩm nào." />}
-    </>
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-import { PageTitle } from "@/components/ui";
+import { PageTitle } from "@/components/admin-ui";
 import { requirePageRole } from "@/lib/auth";
 import { getAllConfigs } from "@/services/config";
 import { SettingsForm } from "./settings-form";
@@ -26,7 +26,7 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageTitle>Cài đặt</PageTitle>
+      <PageTitle icon="settings" subtitle="Thông tin cửa hàng, vận chuyển, thanh toán và đổi trả">Cấu hình shop</PageTitle>
       <SettingsForm groups={groups} />
     </>
   );

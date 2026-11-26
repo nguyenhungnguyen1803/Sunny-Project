@@ -2,29 +2,28 @@ import Image from "next/image";
 import { formatVnd } from "@/lib/format";
 import { getPaymentConfig, vietQrUrl } from "@/services/config";
 
-/** Bank transfer instructions + VietQR (Sunny: /orders/vnpay-qr-info). */
+/** Bank transfer instructions + VietQR (SEAME_shop success page style). */
 export async function BankTransfer({ orderNumber, amount }: { orderNumber: string; amount: number }) {
   const cfg = await getPaymentConfig();
   const qr = vietQrUrl(cfg, amount, orderNumber);
   return (
-    <div className="flex flex-col items-center gap-4 rounded-md bg-amber-50 p-4 text-sm text-amber-900 sm:flex-row sm:items-start">
-      {qr && (
-        <Image src={qr} alt={`Mã QR chuyển khoản đơn ${orderNumber}`} width={200} height={240} unoptimized className="rounded bg-white" />
+    <div className="space-y-3 border border-line p-6 text-center">
+      <p>Quét mã để chuyển khoản {formatVnd(amount)}</p>
+      {qr ? (
+        <Image src={qr} alt={`Mã QR chuyển khoản đơn ${orderNumber}`} width={300} height={300} unoptimized className="mx-auto" />
+      ) : (
+        <p className="text-[13px] text-ink-soft">Shop sẽ nhắn thông tin tài khoản cho bạn.</p>
       )}
-      <div className="flex flex-col gap-1">
-        <p className="font-semibold">Chuyển khoản để hoàn tất đơn hàng</p>
-        <p>Số tiền: <strong>{formatVnd(amount)}</strong></p>
-        <p>Nội dung: <strong className="font-mono">{orderNumber}</strong></p>
-        {cfg.accountNo ? (
-          <p>
-            {cfg.bankId} · <span className="font-mono">{cfg.accountNo}</span>
-            {cfg.accountName && <> · {cfg.accountName}</>}
-          </p>
-        ) : (
-          <p>Shop sẽ liên hệ gửi thông tin tài khoản.</p>
+      <dl className="space-y-1 text-left text-sm">
+        {cfg.accountName && (
+          <div className="flex justify-between gap-4"><dt className="text-ink-soft">Chủ tài khoản</dt><dd>{cfg.accountName}</dd></div>
         )}
-        <p className="text-xs opacity-80">Quét mã bằng app ngân hàng. Shop xác nhận khi nhận được tiền.</p>
-      </div>
+        {cfg.accountNo && (
+          <div className="flex justify-between gap-4"><dt className="text-ink-soft">Số tài khoản</dt><dd>{cfg.accountNo} ({cfg.bankId})</dd></div>
+        )}
+        <div className="flex justify-between gap-4"><dt className="text-ink-soft">Nội dung</dt><dd className="tracking-[0.06em]">{orderNumber}</dd></div>
+      </dl>
+      <p className="text-xs text-ink-soft">Nhớ ghi đúng nội dung chuyển khoản để shop đối soát nhanh nhé.</p>
     </div>
   );
 }

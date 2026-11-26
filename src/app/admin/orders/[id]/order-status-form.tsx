@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import { Alert, Button, Field, Select } from "@/components/ui";
+import { Alert, Button, Field, Select } from "@/components/admin-ui";
 import { ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL } from "@/lib/format";
 import { updateOrderStatusAction } from "../../actions";
 
@@ -21,7 +21,7 @@ export function OrderStatusForm(props: { orderId: number; status: Status; paymen
   const [pending, start] = useTransition();
 
   if (props.status === "CANCELLED") {
-    return <p className="text-sm text-zinc-600">Đơn đã huỷ, không thể thay đổi trạng thái.</p>;
+    return <p className="text-sm text-ink/75">Đơn đã huỷ, không thể thay đổi trạng thái.</p>;
   }
 
   function save() {

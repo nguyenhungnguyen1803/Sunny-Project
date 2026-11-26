@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { PageTitle, cn } from "@/components/ui";
+import { DataTable, EmptyRow, FilterTabs, PageTitle } from "@/components/admin-ui";
 import { requirePageRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { adminListReturns, adminReturnDetails } from "@/services/return-request";
@@ -31,16 +30,19 @@ export default async function AdminReturnsPage({ searchParams }: PageProps<"/adm
 
   return (
     <>
-      <PageTitle>Yêu cầu trả hàng</PageTitle>
-      <div className="mb-4 flex flex-wrap gap-2 text-sm">
-        <Link href="/admin/returns" className={cn("rounded-full border px-3 py-1", !status ? "border-brand bg-brand text-white" : "border-zinc-300 bg-white")}>Tất cả</Link>
-        {TABS.map((t) => (
-          <Link key={t.key} href={`/admin/returns?status=${t.key}`} className={cn("rounded-full border px-3 py-1", t.key === status ? "border-brand bg-brand text-white" : "border-zinc-300 bg-white")}>
-            {t.label}
-          </Link>
-        ))}
-      </div>
-      <div className="flex flex-col gap-3">
+      <PageTitle icon="arrowLeftRight" subtitle="Duyệt yêu cầu trả hàng và xác nhận hoàn tiền">Đổi trả</PageTitle>
+      <DataTable
+        minWidth={900}
+        toolbar={
+          <FilterTabs
+            items={[
+              { href: "/admin/returns", label: "Tất cả", active: !status },
+              ...TABS.map((t) => ({ href: `/admin/returns?status=${t.key}`, label: t.label, active: t.key === status })),
+            ]}
+          />
+        }
+        columns={[{ label: "Đơn hàng" }, { label: "Khách hàng" }, { label: "Lý do" }, { label: "Ngày gửi" }, { label: "Trạng thái" }, { label: "", align: "right" }]}
+      >
         {rows.map((r) => {
           const o = orders.find((x) => x.id === r.orderId);
           return (
@@ -59,8 +61,8 @@ export default async function AdminReturnsPage({ searchParams }: PageProps<"/adm
             />
           );
         })}
-        {!rows.length && <p className="py-10 text-center text-zinc-500">Không có yêu cầu nào.</p>}
-      </div>
+        {!rows.length && <EmptyRow colSpan={6} icon="arrowLeftRight">Không có yêu cầu nào.</EmptyRow>}
+      </DataTable>
     </>
   );
 }

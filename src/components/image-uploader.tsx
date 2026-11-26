@@ -53,7 +53,7 @@ export function ImageUploader({
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
         {value.map((img, i) => (
-          <div key={img.ref} className="relative size-16 overflow-hidden rounded-md bg-zinc-100">
+          <div key={img.ref} className="relative size-16 overflow-hidden rounded-md bg-muted">
             <Image src={img.preview} alt="" fill sizes="64px" className="object-cover" unoptimized />
             <button
               type="button"
@@ -66,7 +66,7 @@ export function ImageUploader({
           </div>
         ))}
         {value.length < max && (
-          <label className="flex size-16 cursor-pointer items-center justify-center rounded-md border-2 border-dashed border-zinc-300 text-xs text-zinc-500 hover:border-brand">
+          <label className="flex size-16 cursor-pointer items-center justify-center rounded-md border-2 border-dashed border-ink/25 text-xs text-ink-soft hover:border-ink">
             {uploading ? "…" : "+ Ảnh"}
             <input
               type="file"
@@ -83,7 +83,7 @@ export function ImageUploader({
           </label>
         )}
       </div>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-xs text-warn">{error}</p>}
     </div>
   );
 }

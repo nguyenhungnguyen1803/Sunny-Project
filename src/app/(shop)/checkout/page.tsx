@@ -55,9 +55,11 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
 
   if (!lines.length) {
     return (
-      <div className="py-16 text-center">
-        <p className="mb-4 text-zinc-600">Chưa có sản phẩm nào để thanh toán.</p>
-        <Link href="/cart" className="text-brand hover:underline">← Về giỏ hàng</Link>
+      <div className="px-5 py-20 text-center">
+        <h1 className="text-[28px] tracking-[0.04em] lg:text-[34px]">Chưa có sản phẩm để thanh toán</h1>
+        <Link href="/cart" className="mt-8 inline-flex h-12 items-center bg-brand px-10 text-[13px] tracking-[0.08em] text-white hover:bg-brand/90">
+          Về giỏ hàng
+        </Link>
       </div>
     );
   }
@@ -67,17 +69,21 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
   const shippingFee = shippingFeeFor(subtotal, shipping);
 
   return (
-    <>
-      <h1 className="mb-6 text-2xl font-semibold">Thanh toán</h1>
+    <div className="mx-auto w-full max-w-[1400px] px-5 pb-16 pt-10 lg:px-12 lg:pt-14">
+      <div className="mb-8 flex items-end justify-between">
+        <h1 className="text-[28px] tracking-[0.04em] lg:text-[34px]">Thanh toán</h1>
+        <Link href="/cart" className="text-[13px] underline underline-offset-4">Quay lại giỏ hàng</Link>
+      </div>
       <CheckoutForm
         source={source}
         lines={lines}
         addresses={addresses}
         subtotal={subtotal}
         shippingFee={shippingFee}
+        freeThreshold={shipping.freeShippingEnabled ? shipping.freeThreshold : null}
         defaultName={[me.lastName, me.firstName].filter(Boolean).join(" ")}
         defaultPhone={me.phone ?? ""}
       />
-    </>
+    </div>
   );
 }

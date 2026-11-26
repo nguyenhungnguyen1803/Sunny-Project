@@ -46,13 +46,13 @@ export function ReturnRequestSection(props: {
     return (
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <Button variant="secondary" onClick={() => setOpen(true)}>Yêu cầu trả hàng / hoàn tiền</Button>
-        <span className="text-zinc-500">Hạn: {formatDateTime(props.deadline)}</span>
+        <span className="text-ink-soft">Hạn: {formatDateTime(props.deadline)}</span>
       </div>
     );
   }
   return (
     <Card className="flex max-w-lg flex-col gap-3">
-      <h2 className="font-semibold">Yêu cầu trả hàng</h2>
+      <h2 className="tracking-[0.04em]">Yêu cầu trả hàng</h2>
       <Field label="Lý do">
         <Select value={reason} onChange={(e) => setReason(e.target.value)}>
           {props.reasons.map((r) => <option key={r}>{r}</option>)}

@@ -1,82 +1,123 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { signOutAction } from "@/app/(shop)/actions";
 import { getCurrentProfile } from "@/lib/auth";
 import { getCartCount } from "@/services/cart";
+import { listActiveCategories } from "@/services/catalog";
+import { getStoreConfig } from "@/services/config";
 import { listNotifications } from "@/services/notification";
+import { AccountButton } from "./account-button";
+import { AnnouncementTicker, HeaderBar } from "./header-bar";
+import { icon, userIcon } from "./icons";
 import { NotificationBell } from "./notification-bell";
 
-/** Static chrome renders in the shell; the user part streams in (reads cookies). */
+/**
+ * Static shell + streamed slots: the bar renders instantly, while the
+ * announcement, category menu and account/cart icons read the DB / session
+ * behind their own Suspense boundaries.
+ */
 export function Header() {
   return (
-    <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4">
-        <Link href="/" className="text-2xl font-bold tracking-tight text-brand">
-          Seame
-        </Link>
-        <nav className="hidden gap-5 text-sm font-medium text-zinc-700 md:flex">
-          <Link href="/products" className="hover:text-brand">Sản phẩm</Link>
-          <Link href="/products?new=1" className="hover:text-brand">Hàng mới</Link>
-          <Link href="/track" className="hover:text-brand">Tra cứu đơn</Link>
-        </nav>
-        <form action="/products" className="ml-auto hidden max-w-xs flex-1 sm:block">
-          <input
-            name="q"
-            type="search"
-            placeholder="Tìm sản phẩm…"
-            className="h-9 w-full rounded-full border border-zinc-300 bg-zinc-50 px-4 text-sm outline-none focus:border-brand"
-          />
-        </form>
-        <div className="ml-auto flex items-center gap-4 text-sm sm:ml-0">
-          <Link href="/wishlist" className="hover:text-brand" aria-label="Yêu thích">♡</Link>
-          <Suspense fallback={<span className="w-24" />}>
-            <UserNav />
+    <>
+      <Suspense fallback={null}>
+        <Announcement />
+      </Suspense>
+      <HeaderBar
+        shopLinks={
+          <Suspense fallback={<BaseShopLinks variant="desktop" />}>
+            <ShopLinks variant="desktop" />
           </Suspense>
-        </div>
-      </div>
-    </header>
+        }
+        shopLinksMobile={
+          <Suspense fallback={<BaseShopLinks variant="mobile" />}>
+            <ShopLinks variant="mobile" />
+          </Suspense>
+        }
+        actions={
+          <Suspense fallback={<CartIcon count={0} />}>
+            <HeaderActions />
+          </Suspense>
+        }
+        instagram={
+          <Suspense fallback={null}>
+            <InstagramLink />
+          </Suspense>
+        }
+      />
+    </>
   );
 }
 
-async function UserNav() {
+async function Announcement() {
+  const store = await getStoreConfig();
+  return <AnnouncementTicker messages={store.announcement} />;
+}
+
+async function InstagramLink() {
+  const { instagram } = await getStoreConfig();
+  return instagram ? <a href={instagram} className="text-[13px] text-ink-soft">Instagram</a> : null;
+}
+
+const linkCls = {
+  desktop: "block px-5 py-2 text-[13px] text-ink/75 hover:text-ink hover:underline hover:underline-offset-4",
+  mobile: "block py-1.5 text-[15px] text-ink/75",
+};
+
+function BaseShopLinks({ variant }: { variant: "desktop" | "mobile" }) {
+  return (
+    <>
+      <li><Link href="/products" className={linkCls[variant]}>Tất cả</Link></li>
+      <li><Link href="/products?sale=1" className={linkCls[variant]}>Đang giảm giá</Link></li>
+      <li><Link href="/products?new=1" className={linkCls[variant]}>Hàng mới</Link></li>
+    </>
+  );
+}
+
+async function ShopLinks({ variant }: { variant: "desktop" | "mobile" }) {
+  const categories = (await listActiveCategories()).filter((c) => c.parentId == null);
+  return (
+    <>
+      <BaseShopLinks variant={variant} />
+      {categories.map((c) => (
+        <li key={c.id}>
+          <Link href={`/products?category=${c.slug}`} className={linkCls[variant]}>{c.name}</Link>
+        </li>
+      ))}
+    </>
+  );
+}
+
+function CartIcon({ count }: { count: number }) {
+  return (
+    <Link href="/cart" className="relative -mr-2 p-2" aria-label={`Giỏ hàng${count ? `, ${count} sản phẩm` : ""}`}>
+      <svg {...icon}><path d="M5.5 8h13l-1 12.5h-11L5.5 8Z" strokeLinejoin="round" /><path d="M9 8V6.5a3 3 0 0 1 6 0V8" /></svg>
+      {count > 0 && (
+        <span className="absolute bottom-1 right-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-brand px-1 text-[10px] font-medium text-white">
+          {count}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+async function HeaderActions() {
   const me = await getCurrentProfile();
   if (!me) {
     return (
       <>
-        <Link href="/cart" className="hover:text-brand">Giỏ hàng</Link>
-        <Link href="/login" className="rounded-md bg-brand px-3 py-1.5 font-medium text-white hover:bg-brand-dark">
-          Đăng nhập
-        </Link>
+        <AccountButton />
+        <CartIcon count={0} />
       </>
     );
   }
-  const [cartCount, notes] = await Promise.all([getCartCount(me.id), listNotifications(me.id, 20)]);
+  const [count, notes] = await Promise.all([getCartCount(me.id), listNotifications(me.id, 20)]);
   const isStaff = me.role === "ADMIN" || me.role === "STAFF";
   return (
     <>
       <NotificationBell userId={me.id} initial={notes} />
-      <Link href="/cart" className="relative hover:text-brand">
-        Giỏ hàng
-        {cartCount > 0 && (
-          <span className="absolute -right-4 -top-2 rounded-full bg-brand px-1.5 text-[10px] font-semibold text-white">
-            {cartCount}
-          </span>
-        )}
+      <Link href={isStaff ? "/admin" : "/account"} className="p-2" aria-label={isStaff ? "Trang quản lý" : "Tài khoản"} title={isStaff ? "Trang quản lý" : "Tài khoản"}>
+        {userIcon}
       </Link>
-      <details className="relative">
-        <summary className="cursor-pointer list-none pl-2 hover:text-brand">
-          {me.firstName || me.email.split("@")[0]} ▾
-        </summary>
-        <div className="absolute right-0 mt-2 flex w-48 flex-col rounded-md border border-zinc-200 bg-white py-1 shadow-lg">
-          <Link href="/account" className="px-4 py-2 hover:bg-zinc-50">Tài khoản</Link>
-          <Link href="/account/orders" className="px-4 py-2 hover:bg-zinc-50">Đơn hàng của tôi</Link>
-          <Link href="/account/addresses" className="px-4 py-2 hover:bg-zinc-50">Sổ địa chỉ</Link>
-          {isStaff && <Link href="/admin" className="px-4 py-2 hover:bg-zinc-50">Trang quản trị</Link>}
-          <form action={signOutAction}>
-            <button className="w-full px-4 py-2 text-left text-red-600 hover:bg-zinc-50">Đăng xuất</button>
-          </form>
-        </div>
-      </details>
+      <CartIcon count={count} />
     </>
   );
 }

@@ -1,8 +1,9 @@
 import type { ComponentProps, ReactNode } from "react";
 
 /**
- * Minimal UI primitives. Kept deliberately plain so the visual design can be
- * redone later (e.g. swap for shadcn/ui) without touching business code.
+ * Storefront UI primitives in the SEAME style (D:\SEAME_shop): square corners,
+ * ink buttons, hairline borders, wide letter-spacing. Admin pages use
+ * components/admin-ui.tsx (same API, admin look).
  */
 
 export function cn(...parts: (string | false | null | undefined)[]) {
@@ -10,10 +11,10 @@ export function cn(...parts: (string | false | null | undefined)[]) {
 }
 
 const buttonVariants = {
-  primary: "bg-brand text-white hover:bg-brand-dark disabled:bg-brand/50",
-  secondary: "border border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-50 disabled:opacity-50",
-  ghost: "text-zinc-700 hover:bg-zinc-100 disabled:opacity-50",
-  danger: "bg-red-600 text-white hover:bg-red-700 disabled:opacity-50",
+  primary: "bg-brand text-white hover:bg-brand/90",
+  secondary: "border border-ink bg-surface hover:outline hover:outline-1",
+  ghost: "px-2 underline-offset-4 hover:underline",
+  danger: "border border-warn/40 text-warn hover:bg-warn hover:text-white",
 } as const;
 
 export function Button({
@@ -24,7 +25,8 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed",
+        "inline-flex h-12 items-center justify-center gap-2 px-8 text-[13px] tracking-[0.08em] transition disabled:cursor-not-allowed disabled:opacity-40",
+        variant === "ghost" && "h-auto",
         buttonVariants[variant],
         className,
       )}
@@ -34,14 +36,14 @@ export function Button({
 }
 
 export const inputClass =
-  "h-10 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-zinc-100";
+  "h-12 w-full border border-ink/25 bg-surface px-4 text-[14px] outline-none transition focus:border-ink disabled:opacity-60";
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(inputClass, className)} {...props} />;
 }
 
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
-  return <textarea className={cn(inputClass, "h-auto min-h-24 py-2", className)} {...props} />;
+  return <textarea className={cn(inputClass, "h-auto min-h-24 py-3", className)} {...props} />;
 }
 
 export function Select({ className, ...props }: ComponentProps<"select">) {
@@ -50,41 +52,49 @@ export function Select({ className, ...props }: ComponentProps<"select">) {
 
 export function Field({ label, error, children, hint }: { label: string; error?: string; hint?: string; children: ReactNode }) {
   return (
-    <label className="flex flex-col gap-1.5 text-sm">
-      <span className="font-medium text-zinc-800">{label}</span>
+    <label className="flex flex-col gap-2">
+      <span className="text-[13px] tracking-[0.04em] text-ink/75">{label}</span>
       {children}
-      {hint && !error && <span className="text-xs text-zinc-500">{hint}</span>}
-      {error && <span className="text-xs text-red-600">{error}</span>}
+      {hint && !error && <span className="text-[12px] text-ink-soft">{hint}</span>}
+      {error && <span className="text-[12px] text-warn">{error}</span>}
     </label>
   );
 }
 
 export function Alert({ kind = "error", children }: { kind?: "error" | "success" | "info"; children: ReactNode }) {
   const styles = {
-    error: "border-red-200 bg-red-50 text-red-800",
-    success: "border-green-200 bg-green-50 text-green-800",
-    info: "border-blue-200 bg-blue-50 text-blue-800",
+    error: "border-warn/30 text-warn",
+    success: "border-ink/20 text-ink",
+    info: "border-line text-ink/75",
   };
-  return <div className={cn("rounded-md border px-3 py-2 text-sm", styles[kind])}>{children}</div>;
+  return (
+    <div role={kind === "error" ? "alert" : "status"} className={cn("border bg-surface px-4 py-3 text-[13px]", styles[kind])}>
+      {kind === "success" && "✓ "}
+      {children}
+    </div>
+  );
 }
 
 export function Card({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("rounded-lg border border-zinc-200 bg-white p-5", className)} {...props} />;
+  return <div className={cn("border border-line bg-card p-6", className)} {...props} />;
 }
 
 export function Badge({ className, ...props }: ComponentProps<"span">) {
   return (
     <span
-      className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium", className)}
+      className={cn("inline-flex items-center whitespace-nowrap rounded-full px-3 py-1 text-[11px] tracking-[0.06em]", className)}
       {...props}
     />
   );
 }
 
-export function PageTitle({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
+export function PageTitle({ children, actions, eyebrow }: { children: ReactNode; actions?: ReactNode; eyebrow?: string }) {
   return (
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-semibold tracking-tight">{children}</h1>
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        {eyebrow && <p className="text-[11px] uppercase tracking-[0.2em] text-ink-soft">{eyebrow}</p>}
+        <h1 className={cn("text-[28px] font-normal tracking-[0.04em] lg:text-[34px]", eyebrow && "mt-2")}>{children}</h1>
+      </div>
       {actions}
     </div>
   );
@@ -92,8 +102,11 @@ export function PageTitle({ children, actions }: { children: ReactNode; actions?
 
 export function Spinner() {
   return (
-    <div className="flex flex-1 items-center justify-center py-20" role="status" aria-label="Đang tải">
-      <div className="size-6 animate-spin rounded-full border-2 border-zinc-300 border-t-brand" />
+    <div className="flex flex-1 items-center justify-center py-24" role="status" aria-label="Đang tải">
+      <div className="size-5 animate-spin rounded-full border border-ink/20 border-t-ink" />
     </div>
   );
 }
+
+/** Underlined text link in the SEAME style. */
+export const linkClass = "underline underline-offset-4 hover:text-ink";

@@ -29,6 +29,13 @@
       "when": 1795620033471,
       "tag": "0003_default_configs",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795625730287,
+      "tag": "0004_storefront_configs",
+      "breakpoints": true
     }
   ]
 }

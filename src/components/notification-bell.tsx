@@ -43,27 +43,27 @@ export function NotificationBell({ userId, initial }: { userId: string; initial:
 
   return (
     <div className="relative">
-      <button type="button" onClick={toggle} className="relative px-1 hover:text-brand" aria-label={`Thông báo${unread ? `, ${unread} chưa đọc` : ""}`}>
-        🔔
+      <button type="button" onClick={toggle} className="relative p-2" aria-label={`Thông báo${unread ? `, ${unread} chưa đọc` : ""}`}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z" strokeLinejoin="round" /><path d="M10 20a2 2 0 0 0 4 0" /></svg>
         {unread > 0 && (
-          <span className="absolute -right-2 -top-1.5 rounded-full bg-red-600 px-1.5 text-[10px] font-semibold text-white">{unread}</span>
+          <span className="absolute right-0.5 top-1 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-brand px-1 text-[10px] font-medium text-white">{unread}</span>
         )}
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-2 max-h-96 w-80 overflow-y-auto rounded-md border border-zinc-200 bg-white shadow-lg">
-          {notes.length === 0 && <p className="p-4 text-center text-sm text-zinc-500">Chưa có thông báo.</p>}
+        <div className="page-ink animate-drop-in absolute right-0 z-40 mt-2 max-h-96 w-80 overflow-y-auto border border-line bg-surface text-left shadow-[0_12px_32px_rgba(0,0,0,0.08)]">
+          {notes.length === 0 && <p className="p-4 text-center text-sm text-ink-soft">Chưa có thông báo.</p>}
           {notes.map((n) => {
             const body = (
               <>
                 <p className="font-medium">{n.title}</p>
-                <p className="text-zinc-600">{n.message}</p>
-                <p className="mt-0.5 text-xs text-zinc-400">{formatDateTime(n.createdAt)}</p>
+                <p className="text-ink/75">{n.message}</p>
+                <p className="mt-0.5 text-xs text-ink/40">{formatDateTime(n.createdAt)}</p>
               </>
             );
             return n.targetUrl ? (
-              <Link key={n.id} href={n.targetUrl} onClick={() => setOpen(false)} className="block border-b border-zinc-100 px-4 py-3 text-sm hover:bg-zinc-50">{body}</Link>
+              <Link key={n.id} href={n.targetUrl} onClick={() => setOpen(false)} className="block border-b border-line px-4 py-3 text-sm hover:bg-muted/40">{body}</Link>
             ) : (
-              <div key={n.id} className="border-b border-zinc-100 px-4 py-3 text-sm">{body}</div>
+              <div key={n.id} className="border-b border-line px-4 py-3 text-sm">{body}</div>
             );
           })}
         </div>

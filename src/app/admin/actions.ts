@@ -22,6 +22,7 @@ import {
   type ProductInput,
 } from "@/services/admin-catalog";
 import { updateOrderStatus } from "@/services/order";
+import { adminUpdateUser } from "@/services/admin-user";
 
 /**
  * Admin Server Functions. Catalog = ADMIN only; orders = ADMIN or STAFF
@@ -161,6 +162,21 @@ export async function deleteVoucherAction(voucherId: number) {
   return runAction(async () => {
     await requireRole("ADMIN");
     await deleteVoucher(id.parse(voucherId));
+    refresh();
+  });
+}
+
+// ---------- users (ADMIN only) ----------
+
+const userPatch = z.object({
+  role: z.enum(["CUSTOMER", "STAFF", "ADMIN"]).optional(),
+  isActive: z.boolean().optional(),
+});
+
+export async function updateUserAction(userId: string, patch: { role?: "CUSTOMER" | "STAFF" | "ADMIN"; isActive?: boolean }) {
+  return runAction(async () => {
+    const me = await requireRole("ADMIN");
+    await adminUpdateUser(me.id, z.string().uuid().parse(userId), userPatch.parse(patch));
     refresh();
   });
 }

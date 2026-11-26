@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PageTitle } from "@/components/ui";
+import { ButtonLink, PageTitle } from "@/components/admin-ui";
 import { requirePageRole } from "@/lib/auth";
 import { adminGetProduct, adminListCategories } from "@/services/admin-catalog";
 import { ProductForm } from "../product-form";
@@ -16,8 +15,12 @@ export default async function EditProductPage({ params }: PageProps<"/admin/prod
 
   return (
     <>
-      <Link href="/admin/products" className="mb-2 inline-block text-sm text-zinc-500 hover:text-brand">← Sản phẩm</Link>
-      <PageTitle actions={<Link href={`/products/${product.slug}`} target="_blank" className="text-sm text-brand hover:underline">Xem trên cửa hàng ↗</Link>}>
+      <PageTitle
+        icon="tag"
+        back={{ href: "/admin/products", label: "Sản phẩm" }}
+        subtitle={<span className="font-mono">{product.sku}</span>}
+        actions={<ButtonLink href={`/products/${product.slug}`} target="_blank" variant="secondary" icon="external">Xem trên cửa hàng</ButtonLink>}
+      >
         {product.name}
       </PageTitle>
       <ProductForm

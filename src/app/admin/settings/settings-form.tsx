@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import { Alert, Button, Card, Field, Input } from "@/components/ui";
+import { Alert, Button, Card, Field, Input } from "@/components/admin-ui";
 import { saveSettingsAction } from "../actions";
 
 type Group = { group: string; label: string; items: { key: string; value: string; type: string; description: string }[] };

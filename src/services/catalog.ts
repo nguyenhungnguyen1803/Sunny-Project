@@ -19,6 +19,10 @@ export type ProductCard = {
   price: number;
   originalPrice: number;
   imageUrl: string | null;
+  /** Second photo, shown on hover (SEAME product card). */
+  hoverImageUrl: string | null;
+  /** Distinct variant colours, for the image placeholder tint. */
+  colors: string[];
   isNew: boolean;
   inStock: boolean;
 };
@@ -33,6 +37,8 @@ export type ProductFilters = {
   search?: string;
   featured?: boolean;
   isNew?: boolean;
+  /** Only products with a sale price below the list price. */
+  onSale?: boolean;
   limit?: number;
 };
 
@@ -96,6 +102,7 @@ export async function listProducts(filters: ProductFilters = {}): Promise<Produc
   }
   if (filters.featured) where.push(eq(products.isFeatured, true));
   if (filters.isNew) where.push(eq(products.isNew, true));
+  if (filters.onSale) where.push(sql`${products.salePrice} > 0 and ${products.salePrice} < ${products.price}`);
 
   const order =
     filters.sortBy === "price_asc"
@@ -112,7 +119,7 @@ export async function listProducts(filters: ProductFilters = {}): Promise<Produc
       images: { columns: { imageUrl: true, isPrimary: true, sortOrder: true } },
       variants: {
         where: eq(productVariants.isActive, true),
-        columns: { stockQuantity: true },
+        columns: { stockQuantity: true, color: true },
       },
     },
   });
@@ -129,11 +136,12 @@ function toCard(p: {
   isNew: boolean;
   stockQuantity: number;
   images: { imageUrl: string; isPrimary: boolean; sortOrder: number }[];
-  variants: { stockQuantity: number }[];
+  variants: { stockQuantity: number; color?: string | null }[];
 }): ProductCard {
   const stock = p.variants.length
     ? p.variants.reduce((s, v) => s + v.stockQuantity, 0)
     : p.stockQuantity;
+  const ordered = [...p.images].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary) || a.sortOrder - b.sortOrder);
   return {
     id: p.id,
     name: p.name,
@@ -141,6 +149,8 @@ function toCard(p: {
     price: unitPrice(p),
     originalPrice: listPrice(p),
     imageUrl: primaryImage(p.images),
+    hoverImageUrl: ordered[1]?.imageUrl ?? null,
+    colors: [...new Set(p.variants.map((v) => v.color).filter((c): c is string => !!c))],
     isNew: p.isNew,
     inStock: stock > 0,
   };
@@ -204,7 +214,7 @@ export async function listProductsByIds(ids: number[]): Promise<ProductCard[]> {
     where: and(inArray(products.id, ids.slice(0, 100)), eq(products.isActive, true)),
     with: {
       images: { columns: { imageUrl: true, isPrimary: true, sortOrder: true } },
-      variants: { where: eq(productVariants.isActive, true), columns: { stockQuantity: true } },
+      variants: { where: eq(productVariants.isActive, true), columns: { stockQuantity: true, color: true } },
     },
   });
   return rows.map(toCard);

@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { db } from "@/db";
 import { profiles } from "@/db/schema";
 import { createClient } from "@/lib/supabase/server";
@@ -14,6 +15,8 @@ export type Profile = typeof profiles.$inferSelect;
  * Replaces Sunny's CustomUserDetailsService + SecurityContext lookups.
  */
 export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
+  // Session checks compare token expiry with the clock: always a request-time read.
+  await connection();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;

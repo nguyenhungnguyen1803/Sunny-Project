@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OrderStatusBadge } from "@/components/order-status";
-import { Card, PageTitle } from "@/components/ui";
+import { Avatar, DataTable, EmptyRow, IconLink, PageTitle, StatCard, Td, Tr } from "@/components/admin-ui";
 import { requirePageRole } from "@/lib/auth";
 import { formatDateTime, formatVnd } from "@/lib/format";
 import { adminGetVoucher, voucherUsage } from "@/services/voucher";
@@ -13,32 +13,46 @@ export default async function VoucherUsagePage({ params }: PageProps<"/admin/vou
   if (!voucher) notFound();
   const usage = await voucherUsage(voucher.id);
   const totalDiscount = usage.reduce((s, u) => s + u.discountAmount, 0);
+  const totalRevenue = usage.reduce((s, u) => s + u.totalAmount, 0);
 
   return (
     <>
-      <Link href="/admin/vouchers" className="mb-2 inline-block text-sm text-zinc-500 hover:text-brand">← Voucher</Link>
-      <PageTitle>Lịch sử dùng <span className="font-mono">{voucher.code}</span></PageTitle>
-      <p className="mb-4 text-sm text-zinc-600">{usage.length} đơn · tổng giảm {formatVnd(totalDiscount)}</p>
-      <Card className="overflow-x-auto p-0">
-        <table className="w-full text-sm">
-          <thead className="bg-zinc-50 text-left text-xs uppercase text-zinc-500">
-            <tr><th className="px-4 py-3">Đơn</th><th className="px-4 py-3">Khách</th><th className="px-4 py-3">Ngày</th><th className="px-4 py-3 text-right">Giảm</th><th className="px-4 py-3 text-right">Tổng đơn</th><th className="px-4 py-3">Trạng thái</th></tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-100">
-            {usage.map((u) => (
-              <tr key={u.orderId}>
-                <td className="px-4 py-3"><Link href={`/admin/orders/${u.orderId}`} className="font-mono text-brand hover:underline">{u.orderNumber}</Link></td>
-                <td className="px-4 py-3">{[u.lastName, u.firstName].filter(Boolean).join(" ")}<br /><span className="text-xs text-zinc-500">{u.email}</span></td>
-                <td className="px-4 py-3 text-zinc-600">{formatDateTime(u.createdAt)}</td>
-                <td className="px-4 py-3 text-right tabular-nums">{formatVnd(u.discountAmount)}</td>
-                <td className="px-4 py-3 text-right tabular-nums">{formatVnd(u.totalAmount)}</td>
-                <td className="px-4 py-3"><OrderStatusBadge status={u.status} /></td>
-              </tr>
-            ))}
-            {!usage.length && <tr><td colSpan={6} className="px-4 py-10 text-center text-zinc-500">Chưa có đơn nào dùng mã này.</td></tr>}
-          </tbody>
-        </table>
-      </Card>
+      <PageTitle icon="ticket" back={{ href: "/admin/vouchers", label: "Mã giảm giá" }} subtitle={voucher.description ?? undefined}>
+        Lịch sử dùng mã <span className="font-mono text-brand">{voucher.code}</span>
+      </PageTitle>
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <StatCard icon="receipt" label="Số đơn đã dùng" value={`${usage.length}${voucher.usageLimit != null ? ` / ${voucher.usageLimit}` : ""}`} />
+        <StatCard icon="tag" label="Tổng tiền đã giảm" value={formatVnd(totalDiscount)} />
+        <StatCard icon="money" label="Doanh thu từ các đơn" value={formatVnd(totalRevenue)} />
+      </div>
+      <DataTable
+        minWidth={760}
+        columns={[{ label: "Đơn hàng" }, { label: "Khách hàng" }, { label: "Ngày" }, { label: "Giảm", align: "right" }, { label: "Tổng đơn", align: "right" }, { label: "Trạng thái" }, { label: "", align: "right" }]}
+      >
+        {usage.map((u) => {
+          const name = [u.lastName, u.firstName].filter(Boolean).join(" ") || u.email;
+          return (
+            <Tr key={u.orderId}>
+              <Td><Link href={`/admin/orders/${u.orderId}`} className="font-mono text-[13px] font-medium hover:text-brand">{u.orderNumber}</Link></Td>
+              <Td>
+                <div className="flex items-center gap-2.5">
+                  <Avatar name={name} className="size-8 text-xs" />
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{name}</p>
+                    <p className="truncate text-xs text-ink-soft">{u.email}</p>
+                  </div>
+                </div>
+              </Td>
+              <Td className="whitespace-nowrap text-ink/75">{formatDateTime(u.createdAt)}</Td>
+              <Td align="right" className="text-brand">-{formatVnd(u.discountAmount)}</Td>
+              <Td align="right" className="font-medium">{formatVnd(u.totalAmount)}</Td>
+              <Td><OrderStatusBadge status={u.status} /></Td>
+              <Td align="right"><IconLink href={`/admin/orders/${u.orderId}`} icon="eye" label="Xem đơn" /></Td>
+            </Tr>
+          );
+        })}
+        {!usage.length && <EmptyRow colSpan={7} icon="ticket">Chưa có đơn nào dùng mã này.</EmptyRow>}
+      </DataTable>
     </>
   );
 }

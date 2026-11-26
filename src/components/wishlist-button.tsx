@@ -2,6 +2,7 @@
 import { cn } from "@/components/ui";
 import { useWishlist } from "@/lib/wishlist";
 
+/** Thin heart, SEAME style. Wishlist ids live in localStorage. */
 export function WishlistButton({ productId, className }: { productId: number; className?: string }) {
   const { has, toggle } = useWishlist();
   const active = has(productId);
@@ -14,13 +15,10 @@ export function WishlistButton({ productId, className }: { productId: number; cl
         e.preventDefault();
         toggle(productId);
       }}
-      className={cn(
-        "inline-flex size-9 items-center justify-center rounded-full bg-white/90 shadow-sm transition hover:scale-105",
-        className,
-      )}
+      className={cn("inline-flex size-9 items-center justify-center transition hover:scale-105", className)}
     >
-      <svg viewBox="0 0 24 24" className={cn("size-5", active ? "fill-red-500 stroke-red-500" : "fill-none stroke-zinc-700")} strokeWidth={2}>
-        <path d="M12 21s-7.5-4.6-9.5-9.3C1 8.2 3.2 4.5 6.9 4.5c2 0 3.4 1.1 4.1 2.3.7-1.2 2.1-2.3 4.1-2.3 3.7 0 5.9 3.7 4.4 7.2C19.5 16.4 12 21 12 21Z" />
+      <svg viewBox="0 0 24 24" className={cn("size-[18px]", active ? "fill-ink stroke-ink" : "fill-none stroke-ink")} strokeWidth={1.4} aria-hidden>
+        <path d="M12 20.5s-7.5-4.6-9.5-9.3C1 7.7 3.2 4 6.9 4c2 0 3.4 1.1 4.1 2.3C11.7 5.1 13.1 4 15.1 4c3.7 0 5.9 3.7 4.4 7.2-2 4.7-7.5 9.3-7.5 9.3Z" />
       </svg>
     </button>
   );

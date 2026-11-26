@@ -2,7 +2,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ChangeEvent } from "react";
-import { Alert, Button, Card, Field, Input, Textarea, cn } from "@/components/ui";
+import { Alert, Button, Card, Field, Input, Textarea, cn } from "@/components/admin-ui";
 import { slugify } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import type { ProductInput } from "@/services/admin-catalog";
@@ -191,7 +191,7 @@ export function ProductForm({ productId, categories, initial }: { productId?: nu
           <h2 className="mb-3 font-semibold">Hình ảnh</h2>
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
             {f.images.map((img, i) => (
-              <div key={img.imageUrl} className={cn("relative aspect-square overflow-hidden rounded-md border-2", img.isPrimary ? "border-brand" : "border-zinc-200")}>
+              <div key={img.imageUrl} className={cn("relative aspect-square overflow-hidden rounded-md border-2", img.isPrimary ? "border-ink" : "border-line")}>
                 <Image src={img.imageUrl} alt="" fill sizes="150px" className="object-cover" />
                 <div className="absolute inset-x-0 bottom-0 flex justify-between bg-black/60 px-1 py-0.5 text-[11px] text-white">
                   <button type="button" onClick={() => moveImage(i, i - 1)} aria-label="Lên">◀</button>
@@ -201,7 +201,7 @@ export function ProductForm({ productId, categories, initial }: { productId?: nu
                 </div>
               </div>
             ))}
-            <label className="flex aspect-square cursor-pointer items-center justify-center rounded-md border-2 border-dashed border-zinc-300 text-sm text-zinc-500 hover:border-brand">
+            <label className="flex aspect-square cursor-pointer items-center justify-center rounded-md border-2 border-dashed border-ink/25 text-sm text-ink-soft hover:border-ink">
               {uploading ? "Đang tải…" : "+ Ảnh"}
               <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={upload} disabled={uploading} />
             </label>
@@ -214,11 +214,11 @@ export function ProductForm({ productId, categories, initial }: { productId?: nu
             <VariantGenerator onGenerate={generateVariants} />
           </div>
           {f.variants.length === 0 ? (
-            <p className="text-sm text-zinc-500">Không có phân loại: dùng giá và tồn kho chung của sản phẩm.</p>
+            <p className="text-sm text-ink-soft">Không có phân loại: dùng giá và tồn kho chung của sản phẩm.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-left text-xs text-zinc-500">
+                <thead className="text-left text-[11px] font-semibold uppercase tracking-wider text-ink-soft">
                   <tr><th className="pb-2">Màu</th><th className="pb-2">Size</th><th className="pb-2">SKU</th><th className="pb-2">Giá riêng</th><th className="pb-2">Giá KM</th><th className="pb-2">Giá nhập</th><th className="pb-2">Tồn</th><th /></tr>
                 </thead>
                 <tbody>
@@ -231,7 +231,7 @@ export function ProductForm({ productId, categories, initial }: { productId?: nu
                       <td className="pr-2 py-1"><Input type="number" min={0} value={v.salePrice ?? ""} onChange={(e) => setVariant(i, { salePrice: e.target.value })} className="h-8 w-28" /></td>
                       <td className="pr-2 py-1"><Input type="number" min={0} value={v.costPrice ?? ""} onChange={(e) => setVariant(i, { costPrice: e.target.value })} className="h-8 w-28" /></td>
                       <td className="pr-2 py-1"><Input type="number" min={0} value={v.stockQuantity ?? 0} onChange={(e) => setVariant(i, { stockQuantity: e.target.value })} className="h-8 w-20" /></td>
-                      <td className="py-1"><button type="button" className="text-red-600" onClick={() => set("variants", f.variants.filter((_, j) => j !== i))} aria-label="Xoá phân loại">✕</button></td>
+                      <td className="py-1"><button type="button" className="text-warn" onClick={() => set("variants", f.variants.filter((_, j) => j !== i))} aria-label="Xoá phân loại">✕</button></td>
                     </tr>
                   ))}
                 </tbody>
@@ -262,7 +262,7 @@ export function ProductForm({ productId, categories, initial }: { productId?: nu
 
         <Card className="text-sm">
           <h2 className="mb-2 font-semibold">Danh mục</h2>
-          {!categories.length && <p className="text-zinc-500">Chưa có danh mục.</p>}
+          {!categories.length && <p className="text-ink-soft">Chưa có danh mục.</p>}
           <ul className="flex flex-col gap-1">
             {roots.map((c) => (
               <li key={c.id}>
@@ -277,7 +277,7 @@ export function ProductForm({ productId, categories, initial }: { productId?: nu
 
         {error && <Alert>{error}</Alert>}
         <Button onClick={save} disabled={pending || uploading}>{pending ? "Đang lưu…" : productId ? "Lưu thay đổi" : "Tạo sản phẩm"}</Button>
-        {productId && <Button variant="ghost" className="text-red-600" onClick={remove} disabled={pending}>Xoá sản phẩm</Button>}
+        {productId && <Button variant="ghost" className="text-warn" onClick={remove} disabled={pending}>Xoá sản phẩm</Button>}
       </div>
     </div>
   );

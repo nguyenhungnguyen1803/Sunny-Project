@@ -28,7 +28,44 @@ export async function getShippingConfig(): Promise<ShippingConfig> {
   };
 }
 
-export type PaymentConfig = { bankId: string; accountNo: string; accountName: string };
+export type StoreConfig = {
+  name: string;
+  tagline: string;
+  phone: string;
+  email: string;
+  address: string;
+  zalo: string;
+  facebook: string;
+  instagram: string;
+  heroEyebrow: string;
+  announcement: string[];
+};
+
+/** Texts and contact links for the storefront (header, footer, home). One query. */
+export async function getStoreConfig(): Promise<StoreConfig> {
+  const rows = await db
+    .select({ key: systemConfigs.cfgKey, value: systemConfigs.configValue })
+    .from(systemConfigs)
+    .where(eq(systemConfigs.cfgGroup, "store"));
+  const get = (k: string, fallback = "") => rows.find((r) => r.key === k)?.value ?? fallback;
+  return {
+    name: get("name", "SEAME"),
+    tagline: get("tagline", "Quần áo nữ xinh xắn, giá dễ thương"),
+    phone: get("phone"),
+    email: get("email"),
+    address: get("address"),
+    zalo: get("zalo"),
+    facebook: get("facebook"),
+    instagram: get("instagram"),
+    heroEyebrow: get("heroEyebrow", "Bộ sưu tập mới"),
+    announcement: get("announcement")
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean),
+  };
+}
+
+export type PaymentConfig ={ bankId: string; accountNo: string; accountName: string };
 
 export async function getPaymentConfig(): Promise<PaymentConfig> {
   const [bankId, accountNo, accountName] = await Promise.all([

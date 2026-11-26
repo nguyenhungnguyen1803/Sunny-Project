@@ -17,14 +17,14 @@ export function ReviewButton({ orderId, productId, userId, reviewed }: { orderId
   if (!open) return <Button variant="secondary" className="h-8 text-xs" onClick={() => setOpen(true)}>Đánh giá</Button>;
 
   return (
-    <div className="mt-2 flex w-full flex-col gap-3 rounded-md border border-zinc-200 bg-zinc-50 p-3">
+    <div className="mt-2 flex w-full flex-col gap-3 rounded-md border border-line bg-surface p-3">
       <div className="flex gap-1 text-2xl" onMouseLeave={() => setHover(0)}>
         {[1, 2, 3, 4, 5].map((n) => (
           <button
             key={n}
             type="button"
             aria-label={`${n} sao`}
-            className={cn((hover || rating) >= n ? "text-amber-400" : "text-zinc-300")}
+            className={cn((hover || rating) >= n ? "text-amber-400" : "text-ink/40")}
             onMouseEnter={() => setHover(n)}
             onClick={() => setRating(n)}
           >

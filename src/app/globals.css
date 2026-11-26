@@ -1,17 +1,110 @@
 @import "tailwindcss";
 
 /*
- * Brand tokens. Placeholder = Sunny orange; change these two lines to rebrand.
- * Dark mode is intentionally off until the new design is decided.
+ * SEAME design tokens (from D:\SEAME_shop). Default palette = "porcelain" in
+ * src/lib/themes.ts; other palettes override these via <html data-theme / data-text / data-header>.
  */
+:root {
+  --surface: #fcf9f4; /* nền chính – Porcelain Cream */
+  --card: #fcf9f4;
+  --ink: #121212; /* chữ chính, nút, logo */
+  --ink-soft: #7d8d9a; /* chữ phụ */
+  --line: #e9e2d9; /* viền / phân cách */
+  --muted: #dcd1c2; /* beige phụ: khung ảnh, khối nền */
+  --accent: #121212;
+  --brand: #121212; /* màu thương hiệu: logo, nút chính (bộ màu ghi đè) */
+  --warn: #b3261e;
+  --brown: #121212;
+  --cream: #fcf9f4;
+
+  /* Header: mặc định cùng màu nền trang. Bộ màu header (data-header) ghi đè. */
+  --header-bg: var(--surface);
+  --header-fg: var(--ink);
+  --header-brand: var(--brand); /* logo/nút trong header; header tối = màu chữ header */
+  --page-ink: var(--ink);
+  --page-brand: var(--brand);
+}
+
+/* Inside the header bar: text, icons and logo use the header ink. */
+.header-ink { --ink: var(--header-fg); --brand: var(--header-brand); color: var(--ink); }
+/* Light panels that drop out of the header: back to the page ink. */
+.page-ink { --ink: var(--page-ink); --brand: var(--page-brand); color: var(--ink); }
+
 @theme inline {
-  --color-brand: #fb8c00;
-  --color-brand-dark: #f57c00;
-  --font-sans: var(--font-be-vietnam);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-muted: var(--muted);
+  --color-header: var(--header-bg);
+  --color-accent: var(--accent);
+  --color-brand: var(--brand);
+  --color-warn: var(--warn);
+  --color-brown: var(--brown);
+  --color-cream: var(--cream);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-body);
 }
 
 body {
-  background: #fafafa;
-  color: #18181b;
-  font-family: var(--font-sans), system-ui, sans-serif;
+  background: var(--surface);
+  color: var(--ink);
+  letter-spacing: 0.02em;
 }
+
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Horizontal product rows: hide the scrollbar */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes drop-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-drop-in { animation: drop-in 0.25s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-drop-in { animation: none; }
+  html { scroll-behavior: auto; }
+}
+
+/* Accordion chevron */
+details > summary { list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details[open] .chevron { transform: rotate(180deg); }
+
+/* Admin (/admin): neutral surfaces + the SEAME brand green as accent, independent of the shop palette. */
+.admin-theme {
+  --surface: #f5f5f1; /* page background */
+  --card: #ffffff;
+  --cream: #ffffff;
+  --ink: #1c2016;
+  --ink-soft: #6b7064;
+  --line: #e7e6df;
+  --muted: #f0efe9;
+  --brand: #4a6716;
+  --accent: #4a6716;
+  --brown: #1c2016;
+  --warn: #b3261e;
+  background: var(--surface);
+  color: var(--ink);
+  letter-spacing: normal;
+}
+body:has(.admin-theme) {
+  background: #f5f5f1;
+}
+

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Badge, Button, Card, Input, PageTitle, cn } from "@/components/ui";
+import { Badge, ButtonLink, DataTable, EmptyRow, IconLink, Pagination, PageTitle, SearchBox, Td, Tr, cn } from "@/components/admin-ui";
+import { Icon } from "@/components/icons";
 import { requirePageRole } from "@/lib/auth";
 import { formatVnd } from "@/lib/format";
 import { primaryImage } from "@/lib/pricing";
@@ -12,68 +13,88 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
   const q = typeof sp.q === "string" ? sp.q : "";
   const page = Number(sp.page) || 1;
   const { rows, total, pageSize } = await adminListProducts({ search: q, page });
-  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const href = (p: number) => `/admin/products?${new URLSearchParams({ ...(q && { q }), page: String(p) })}`;
 
   return (
     <>
-      <PageTitle actions={<Link href="/admin/products/new" className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark">+ Thêm sản phẩm</Link>}>
-        Sản phẩm <span className="text-base font-normal text-zinc-500">({total})</span>
+      <PageTitle icon="tag" subtitle={`${total} sản phẩm`} actions={<ButtonLink href="/admin/products/new" icon="plus">Thêm sản phẩm</ButtonLink>}>
+        Sản phẩm
       </PageTitle>
-      <form className="mb-4 flex max-w-md gap-2">
-        <Input name="q" defaultValue={q} placeholder="Tên hoặc SKU" />
-        <Button type="submit" variant="secondary">Tìm</Button>
-      </form>
-      <Card className="overflow-x-auto p-0">
-        <table className="w-full text-sm">
-          <thead className="bg-zinc-50 text-left text-xs uppercase text-zinc-500">
-            <tr>
-              <th className="px-4 py-3">Sản phẩm</th>
-              <th className="px-4 py-3">SKU</th>
-              <th className="px-4 py-3 text-right">Giá</th>
-              <th className="px-4 py-3 text-right">Tồn kho</th>
-              <th className="px-4 py-3">Trạng thái</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-100">
-            {rows.map((p) => {
-              const img = primaryImage(p.images);
-              const low = p.stockQuantity <= p.minStockLevel;
-              return (
-                <tr key={p.id} className="hover:bg-zinc-50">
-                  <td className="px-4 py-3">
-                    <Link href={`/admin/products/${p.id}`} className="flex items-center gap-3 hover:text-brand">
-                      <span className="relative size-10 shrink-0 overflow-hidden rounded bg-zinc-100">
-                        {img && <Image src={img} alt="" fill sizes="40px" className="object-cover" />}
-                      </span>
-                      <span>{p.name}{p.variants.length > 0 && <span className="ml-1 text-xs text-zinc-500">({p.variants.length} phân loại)</span>}</span>
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3 font-mono text-xs">{p.sku}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">
-                    {p.salePrice ? <><span>{formatVnd(p.salePrice)}</span><br /><span className="text-xs text-zinc-400 line-through">{formatVnd(p.price)}</span></> : formatVnd(p.price)}
-                  </td>
-                  <td className={cn("px-4 py-3 text-right tabular-nums", low && "font-semibold text-red-600")}>{p.stockQuantity}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex flex-wrap gap-1">
-                      <Badge className={p.isActive ? "bg-green-100 text-green-800" : "bg-zinc-200 text-zinc-600"}>{p.isActive ? "Đang bán" : "Ẩn"}</Badge>
-                      {p.isFeatured && <Badge className="bg-amber-100 text-amber-800">Nổi bật</Badge>}
-                      {p.isNew && <Badge className="bg-blue-100 text-blue-800">Mới</Badge>}
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-            {!rows.length && <tr><td colSpan={5} className="px-4 py-10 text-center text-zinc-500">Chưa có sản phẩm.</td></tr>}
-          </tbody>
-        </table>
-      </Card>
-      {pages > 1 && (
-        <div className="mt-4 flex justify-center gap-2 text-sm">
-          {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
-            <Link key={p} href={`/admin/products?${new URLSearchParams({ ...(q && { q }), page: String(p) })}`} className={cn("rounded px-3 py-1", p === page ? "bg-brand text-white" : "bg-white hover:bg-zinc-100")}>{p}</Link>
-          ))}
-        </div>
-      )}
+      <DataTable
+        minWidth={820}
+        toolbar={
+          <>
+            <SearchBox defaultValue={q} placeholder="Tìm theo tên hoặc SKU" />
+            <span className="flex items-center gap-1.5 text-xs text-ink-soft"><Icon name="alert" size={14} className="text-warn" /> Tồn kho tô đỏ = dưới mức tối thiểu</span>
+          </>
+        }
+        columns={[
+          { label: "Sản phẩm" },
+          { label: "SKU" },
+          { label: "Giá bán", align: "right" },
+          { label: "Tồn kho", align: "right" },
+          { label: "Trạng thái" },
+          { label: "", align: "right" },
+        ]}
+        footer={<Pagination page={page} pageSize={pageSize} total={total} href={href} />}
+      >
+        {rows.map((p) => {
+          const img = primaryImage(p.images);
+          const low = p.stockQuantity <= p.minStockLevel;
+          return (
+            <Tr key={p.id} muted={!p.isActive}>
+              <Td>
+                <Link href={`/admin/products/${p.id}`} className="group flex items-center gap-3">
+                  <span className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-muted">
+                    {img ? <Image src={img} alt="" fill sizes="44px" className="object-cover" /> : <Icon name="image" size={18} className="absolute inset-0 m-auto text-ink-soft" />}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium group-hover:text-brand">{p.name}</span>
+                    {p.variants.length > 0 && <span className="text-xs text-ink-soft">{p.variants.length} phân loại</span>}
+                  </span>
+                </Link>
+              </Td>
+              <Td className="font-mono text-xs text-ink/75">{p.sku}</Td>
+              <Td align="right">
+                {p.salePrice ? (
+                  <>
+                    <span className="font-medium text-brand">{formatVnd(p.salePrice)}</span>
+                    <p className="text-xs text-ink-soft line-through">{formatVnd(p.price)}</p>
+                  </>
+                ) : (
+                  <span className="font-medium">{formatVnd(p.price)}</span>
+                )}
+              </Td>
+              <Td align="right">
+                <span className={cn("inline-flex items-center gap-1", low && "font-semibold text-warn")}>
+                  {low && <Icon name="alert" size={13} />}
+                  {p.stockQuantity}
+                </span>
+              </Td>
+              <Td>
+                <div className="flex flex-wrap gap-1">
+                  {p.isActive ? <Badge tone="good" dot>Đang bán</Badge> : <Badge tone="muted" dot>Ẩn</Badge>}
+                  {p.isFeatured && <Badge tone="amber">Nổi bật</Badge>}
+                  {p.isNew && <Badge tone="info">Mới</Badge>}
+                </div>
+              </Td>
+              <Td align="right">
+                <div className="flex justify-end gap-0.5">
+                  <IconLink href={`/admin/products/${p.id}`} icon="edit" label="Sửa sản phẩm" />
+                  <a href={`/products/${p.slug}`} target="_blank" title="Xem trên cửa hàng" aria-label="Xem trên cửa hàng" className="inline-flex size-8 items-center justify-center rounded-lg text-ink-soft transition hover:bg-brand/10 hover:text-brand">
+                    <Icon name="external" size={17} />
+                  </a>
+                </div>
+              </Td>
+            </Tr>
+          );
+        })}
+        {!rows.length && (
+          <EmptyRow colSpan={6} icon="tag" action={!q && <ButtonLink href="/admin/products/new" icon="plus">Thêm sản phẩm đầu tiên</ButtonLink>}>
+            {q ? `Không tìm thấy sản phẩm nào cho "${q}".` : "Chưa có sản phẩm."}
+          </EmptyRow>
+        )}
+      </DataTable>
     </>
   );
 }

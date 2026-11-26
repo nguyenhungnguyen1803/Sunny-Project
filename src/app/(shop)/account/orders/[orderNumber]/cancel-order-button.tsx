@@ -12,7 +12,7 @@ export function CancelOrderButton({ orderId }: { orderId: number }) {
   const [pending, start] = useTransition();
 
   if (!open) {
-    return <Button variant="secondary" className="self-start text-red-600" onClick={() => setOpen(true)}>Huỷ đơn hàng</Button>;
+    return <Button variant="secondary" className="self-start text-warn" onClick={() => setOpen(true)}>Huỷ đơn hàng</Button>;
   }
   return (
     <Card className="flex max-w-md flex-col gap-3">

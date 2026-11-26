@@ -66,7 +66,7 @@ export function RevenueChart({ data, group }: { data: Point[]; group: "day" | "w
         {ticks.map((t) => (
           <g key={t}>
             <line x1={pad.left} x2={width - pad.right} y1={y(t)} y2={y(t)} stroke="#e4e4e7" strokeWidth={1} />
-            <text x={pad.left - 8} y={y(t)} textAnchor="end" dominantBaseline="middle" className="fill-zinc-500 text-[11px] tabular-nums">
+            <text x={pad.left - 8} y={y(t)} textAnchor="end" dominantBaseline="middle" className="fill-ink-soft text-[11px] tabular-nums">
               {shortVnd(t)}
             </text>
           </g>
@@ -100,7 +100,7 @@ export function RevenueChart({ data, group }: { data: Point[]; group: "day" | "w
                 className="outline-none"
               />
               {i % labelEvery === 0 && (
-                <text x={cx} y={height - 8} textAnchor="middle" className="fill-zinc-500 text-[11px] tabular-nums">
+                <text x={cx} y={height - 8} textAnchor="middle" className="fill-ink-soft text-[11px] tabular-nums">
                   {periodLabel(d.period, group)}
                 </text>
               )}
@@ -111,13 +111,13 @@ export function RevenueChart({ data, group }: { data: Point[]; group: "day" | "w
       </svg>
       {a && (
         <div
-          className="pointer-events-none absolute z-10 w-48 rounded-md border border-zinc-200 bg-white p-2.5 text-xs shadow-lg"
+          className="pointer-events-none absolute z-10 w-48 rounded-md border border-line bg-card p-2.5 text-xs shadow-lg"
           style={{ left: Math.min(Math.max(ax - 96, 0), width - 192), top: 0 }}
         >
-          <p className="mb-1 font-medium text-zinc-900">{periodLabel(a.period, group, true)}</p>
-          <p className="flex justify-between"><span className="flex items-center gap-1.5 text-zinc-600"><span className="size-2 rounded-sm bg-[#2a78d6]" />Doanh thu</span><span className="tabular-nums text-zinc-900">{formatVnd(a.revenue)}</span></p>
-          <p className="flex justify-between text-zinc-600"><span>Lợi nhuận</span><span className="tabular-nums text-zinc-900">{formatVnd(a.profit)}</span></p>
-          <p className="flex justify-between text-zinc-600"><span>Số đơn</span><span className="tabular-nums text-zinc-900">{a.orders}</span></p>
+          <p className="mb-1 font-medium text-ink">{periodLabel(a.period, group, true)}</p>
+          <p className="flex justify-between"><span className="flex items-center gap-1.5 text-ink/75"><span className="size-2 rounded-sm bg-[#2a78d6]" />Doanh thu</span><span className="tabular-nums text-ink">{formatVnd(a.revenue)}</span></p>
+          <p className="flex justify-between text-ink/75"><span>Lợi nhuận</span><span className="tabular-nums text-ink">{formatVnd(a.profit)}</span></p>
+          <p className="flex justify-between text-ink/75"><span>Số đơn</span><span className="tabular-nums text-ink">{a.orders}</span></p>
         </div>
       )}
     </div>
